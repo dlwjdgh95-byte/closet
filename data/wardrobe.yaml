@@ -653,6 +653,89 @@ items:
       care: [찬물 기계세탁 30°, 단독 세탁·건조, 담가두지 않기, 젖은 채 쌓아두지 않기]
     notes: 시어서커 질감 체크, 가슴 포켓. 포멀·핏·보온도는 사진 기준 추정
 
+  - id: top-022
+    name: 차콜 체크 리넨 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: charcoal, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: linen
+    photo: clothes/top-022.webp
+    label:
+      size: "48 (180/96A)"
+      model: Above Shirt
+      code: M2262AP
+      composition:
+        shell: { linen: 100 }
+      made_in: 포르투갈
+      fabric_from: 이탈리아
+      care: [손세탁 단독, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 가능(트리클로로에틸렌 제외), 평건조]
+    notes: 워싱 느낌 리넨 체크, 자개 단추. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-023
+    name: 화이트 핀스트라이프 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: white, secondary: navy, tone: light }
+    formality: 3
+    fit: relaxed
+    warmth: 1
+    pattern: stripe
+    material: other
+    photo: clothes/top-023.webp
+    label:
+      size: "50"
+      composition:
+        shell: { polyester: 100 }
+      made_in: 포르투갈
+      fabric_from: 이탈리아
+      care: [30° 중성세제 세탁, 유사 색상과 세탁, 표백 금지, 건조기 금지, 평건조 권장]
+    notes: 'Our Legacy Shirting 원단, 얇고 섬세한 소재(취급 주의), 자개 단추. 품번 라벨 미촬영. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-024
+    name: 블루 스트라이프 BD 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: skyblue, secondary: navy, tone: light }
+    formality: 3
+    fit: oversized
+    warmth: 1
+    pattern: stripe
+    material: cotton
+    photo: clothes/top-024.webp
+    label:
+      model: Borrowed BD Shirt
+      code: M2212BBMS
+    notes: '보로우드 버튼다운, 드롭 숄더 오버사이즈. 사이즈·혼용률·케어 라벨 미촬영(소재 면 추정). 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-025
+    name: 브라운 체크 BD 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: brown, secondary: charcoal, tone: dark }
+    formality: 2
+    fit: oversized
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-025.webp
+    label:
+      size: "50"
+      model: Borrowed BD Shirt
+      code: M4202BOG
+      composition:
+        shell: { cotton: 100 }
+      fabric_from: 프랑스
+      care: [찬물 약한 세탁, 표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 금지]
+    notes: '거즈 질감 체크, 안쪽 오렌지 체크 컬러, 자개 단추. 생산국 미확인. 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
