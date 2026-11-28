@@ -53,7 +53,7 @@ def load(data_dir=DATA_DIR):
     )
 
 
-LABEL_KEYS = ("size", "model", "code", "season", "composition", "made_in", "fabric_from", "care")
+LABEL_KEYS = ("size", "model", "fit_name", "code", "season", "composition", "made_in", "fabric_from", "care")
 
 
 def _check_label(label):

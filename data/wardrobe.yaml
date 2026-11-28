@@ -383,6 +383,26 @@ items:
     photo: clothes/outer-022.webp
     notes: Laminar(GORE-TEX) 라인. 방수·방풍·투습·경량 표기, 후드, 지퍼 여밈. 케어·사이즈 라벨 없음, 소재는 겉감 정보가 없어 other
 
+  - id: top-017
+    name: 블랙 울 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/top-017.webp
+    label:
+      size: "EUR L (CN 185/108A)"
+      fit_name: Relaxed
+      composition:
+        shell: { wool: 100 }
+      care: [물세탁 금지, 필요할 때만 염소계 아닌 표백제, 그늘에 걸어 말림, 중온 다림질(150℃), 드라이클리닝]
+    notes: 릴랙스드 핏 울 셔츠
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
