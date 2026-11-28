@@ -525,6 +525,134 @@ items:
       care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
     notes: 샤브레이 웨스턴 셔츠(스냅 버튼, 플랩 포켓). (포멀/핏/보온도는 사진 기준 추정)
 
+  - id: outer-028
+    name: 베이지 부클 하프집 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: beige, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/outer-028.webp
+    label:
+      size: XL
+      composition:
+        shell: { polyester: 70, wool: 30 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [드라이클리닝 전용, 스팀 금지]
+    notes: 부클 질감 보아 하프집 셔츠 자켓, 가슴 포켓, 니트 안감. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: outer-029
+    name: 올리브 MA-1 스타일 봄버
+    slot: outer
+    category: bomber
+    brand: ymc
+    color: { primary: olive, secondary: brown, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-029.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 50, nylon: 50 }
+        rib: { acrylic: 100 }
+      made_in: 폴란드
+      fabric_from: 일본
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 담가두지 않기, 직사광선 피해 건조]
+    notes: 브라운 립 카라·소매·밑단, 소매 지퍼 포켓, 플랩 포켓. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: outer-030
+    name: 네이비 코듀로이 블루종
+    slot: outer
+    category: blouson
+    brand: ymc
+    color: { primary: navy, secondary: green, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-030.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 74, linen: 26 }
+        lining: { cotton: 100 }
+        rib: { cotton: 100 }
+      made_in: 폴란드
+      fabric_from: 프랑스
+      care: [찬물 기계세탁 30°, 직사광선 피해 건조, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기]
+    notes: 굵은 골 코듀로이, 그린 스트라이프 립, 가슴 'You Must Create' 자수. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-019
+    name: 카키 오가닉 코튼 셔츠
+    slot: top
+    category: shirt
+    brand: ymc
+    color: { primary: khaki, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-019.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 100 }
+      made_in: 폴란드
+      care: [찬물 기계세탁, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 오가닉 코튼 포플린, 가슴 패치 포켓, 둥근 칼라. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-020
+    name: 아이보리 네이비 빅체크 셔츠
+    slot: top
+    category: shirt
+    brand: ymc
+    color: { primary: beige, secondary: navy, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-020.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 99, elastane: 1 }
+      made_in: 포르투갈
+      fabric_from: 포르투갈
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 젖은 채 쌓아두지 않기]
+    notes: 주름진 질감의 큰 체크. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-021
+    name: 네이비 카키 체크 시어서커 셔츠
+    slot: top
+    category: shirt
+    brand: ymc
+    color: { primary: navy, secondary: khaki, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-021.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 98, elastane: 2 }
+      made_in: 포르투갈
+      fabric_from: 포르투갈
+      care: [찬물 기계세탁 30°, 단독 세탁·건조, 담가두지 않기, 젖은 채 쌓아두지 않기]
+    notes: 시어서커 질감 체크, 가슴 포켓. 포멀·핏·보온도는 사진 기준 추정
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
