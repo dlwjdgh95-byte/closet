@@ -417,7 +417,11 @@ items:
     photo: clothes/outer-023.webp
     label:
       size: M
-    notes: 베드포드 자켓(Bedford Jacket). 케어 라벨 사진 없음, 혼용률 미확인. 질감 있는 면·리넨 느낌. (포멀/핏/보온도는 사진 기준 추정)
+      composition:
+        shell: { cotton: 90, linen: 10 }
+      made_in: 미국
+      care: [기계세탁 불가, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 베드포드 자켓(Bedford Jacket). 케어 라벨은 크림 퍼티그 팬츠와 동일하다고 사용자 확인. (포멀/핏/보온도는 사진 기준 추정)
 
   - id: outer-024
     name: 올리브 베드포드 자켓
