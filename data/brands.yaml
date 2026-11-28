@@ -172,3 +172,15 @@ brands:
     formality: [2, 4]
     silhouette: relaxed
     note: 영국 디자이너 브랜드, 유니클로와의 협업 라인 포함
+  aspesi:
+    name: aspesi
+    moods: [classic, minimal]
+    formality: [2, 4]
+    silhouette: regular
+    note: 이탈리아 레냐노의 아우터 브랜드, 담백한 셔츠와 기능성 재킷
+  the_north_face:
+    name: the north face
+    moods: [techwear, sporty]
+    formality: [1, 2]
+    silhouette: relaxed
+    note: 미국 아웃도어, 눕시 같은 다운이 대표

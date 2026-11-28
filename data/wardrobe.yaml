@@ -591,6 +591,53 @@ items:
       care: [찬물 기계세탁 30°, 직사광선 피해 건조, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기]
     notes: 굵은 골 코듀로이, 그린 스트라이프 립, 가슴 'You Must Create' 자수. 포멀·핏·보온도는 사진 기준 추정
 
+  - id: outer-031
+    name: 블랙 패디드 워크 자켓
+    slot: outer
+    category: jacket
+    brand: aspesi
+    color: { primary: black, secondary: red, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-031.webp
+    label:
+      size: XL
+      composition:
+        shell: { cotton: 100 }
+        fill: { polyester: 100 }
+        lining_body: { polyester: 65, viscose: 35 }
+        lining_sleeve: { nylon: 100 }
+      made_in: 이탈리아
+      care: [30도 세탁, 표백 금지, 건조기 금지, 110도 이하 다림질, 드라이클리닝 P]
+    notes: '몰스킨 같은 기모 면, 레드 타탄 안감, 스탠드 칼라와 스냅 플랩 포켓. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-032
+    name: 블랙 후드 다운 재킷
+    slot: outer
+    category: down
+    brand: the_north_face
+    color: { primary: black, tone: dark }
+    formality: 1
+    fit: relaxed
+    warmth: 5
+    pattern: solid
+    material: nylon
+    photo: clothes/outer-032.webp
+    label:
+      size: US XL (ASIA XXL)
+      code: NF0A4QYX
+      season: F20
+      composition:
+        shell: { nylon: 100 }
+        lining: { polyester: 100 }
+        fill: { down: 75, feather: 25 }
+      made_in: 베트남
+      care: [미지근한 물 약한 세탁, 뒤집어서 단독 세탁, 중성세제, 표백 금지, 건조기 저온, 다림질 금지, 드라이클리닝 금지]
+    notes: '후드 달린 숏 다운. 충전재 다운 비율은 라벨이 일부 가려져 75%로 읽음. 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-019
     name: 카키 오가닉 코튼 셔츠
     slot: top
@@ -1496,6 +1543,43 @@ items:
       made_in: 포르투갈
       care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
     notes: 오가닉 코튼, 헤링본 질감 드로스트링 팬츠. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-026
+    name: 올리브 새틴 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: olive, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: other
+    photo: clothes/bottom-026.webp
+    label:
+      size: M
+    notes: '광택 있는 워싱 원단, 밴딩 허리에 단추 하나. 혼용률·생산국은 라벨 사진이 없어 미등록. 소재·포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-027
+    name: 네이비 시어서커 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: polyester
+    photo: clothes/bottom-027.webp
+    label:
+      size: S
+      composition:
+        shell: { polyester: 40, cotton: 35, wool: 20, nylon: 4, elastane: 1 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝만 P]
+    notes: '울 섞인 오돌토돌한 원단, 밴딩에 끈 허리. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: shoes-001
     name: 블랙 더비 슈즈
