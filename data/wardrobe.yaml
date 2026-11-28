@@ -122,6 +122,49 @@ items:
     pattern: solid
     material: nylon
 
+  # ---- 실제 옷 (사진 입력). 격식·보온도·핏은 사진으로 추정한 값입니다.
+  - id: outer-011
+    name: 브라운 스트라이프 초어 자켓
+    slot: outer
+    category: jacket
+    brand: kapital
+    color: { primary: brown, secondary: navy, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 3
+    pattern: stripe
+    material: cotton
+    photo: clothes/outer-011.webp
+    notes: 사이즈 2, 품번 K2510LJ142. 겉감 면65·울30·나일론5, 안감 큐프라. 래글런 소매, 포켓 4개, 스냅 버튼. 손세탁
+
+  - id: outer-012
+    name: 블랙 체크 보아 플리스 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: black, secondary: olive, tone: dark }
+    formality: 2
+    fit: regular
+    warmth: 4
+    pattern: check
+    material: polyester
+    photo: clothes/outer-012.webp
+    notes: 사이즈 L. 겉감 폴리에스터100(이탈리아 원단, 폴란드 생산), 안감 면100. 숄칼라, 버튼 여밈
+
+  - id: outer-013
+    name: 브라운 노칼라 인너 다운
+    slot: outer
+    category: down
+    brand: nanga
+    color: { primary: brown, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: nylon
+    photo: clothes/outer-013.webp
+    notes: JPN L, 품번 NAG-F20-BL003. 겉감·안감 나일론100, 다운80·페더20. 스냅 여밈, 가슴 포켓. 코트 안에 이너로도 입음
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top

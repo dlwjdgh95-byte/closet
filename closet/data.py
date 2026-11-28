@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+ASSETS_DIR = DATA_DIR.parent / "web" / "assets"   # 옷의 photo는 이 폴더 기준 경로
 
 SLOTS = ("outer", "top", "bottom", "shoes", "accessory")
 FITS = ("slim", "regular", "relaxed", "oversized")
@@ -108,6 +109,8 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: pattern은 {list(PATTERNS)} 중 하나")
         if "material" in it and it["material"] not in MATERIALS:
             errors.append(f"{where}: material은 {list(MATERIALS)} 중 하나")
+        if "photo" in it and not (ASSETS_DIR / str(it["photo"])).is_file():
+            errors.append(f"{where}: web/assets/{it['photo']} 사진이 없음")
         for f in ("formality", "warmth"):
             if f in it and not _is_level(it[f]):
                 errors.append(f"{where}: {f}는 1~5 정수")

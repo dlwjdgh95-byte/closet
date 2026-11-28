@@ -99,3 +99,21 @@ brands:
     formality: [3, 4]
     silhouette: regular
     note: 투박하지만 격식 있는 프랑스 구두
+  kapital:
+    name: kapital
+    moods: [amekaji, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 오카야마 코지마의 손맛 나는 데님·워크웨어, 빈티지를 비틀어 만든 옷
+  ymc:
+    name: ymc
+    moods: [contemporary, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 런던의 실용적인 캐주얼, 기능적인 디테일을 담백하게
+  nanga:
+    name: nanga
+    moods: [techwear, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 일본 침낭 공방에서 시작한 다운, 아웃도어 기능을 일상복으로

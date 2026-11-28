@@ -41,7 +41,7 @@ def build():
                     "total": o.total, "scores": o.scores, "reasons": o.reasons,
                 } for o in outfits]
                 used |= {it["id"] for o in outfits for it in o.items.values()}
-    keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material")
+    keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material", "photo")
     payload = {
         "tpo": {k: v["label"] for k, v in closet.tpo.items()},
         "warmth_by_temp": closet.scoring["warmth_by_temp"],
