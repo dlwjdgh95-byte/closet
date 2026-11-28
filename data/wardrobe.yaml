@@ -736,6 +736,156 @@ items:
       care: [찬물 약한 세탁, 표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 금지]
     notes: '거즈 질감 체크, 안쪽 오렌지 체크 컬러, 자개 단추. 생산국 미확인. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: top-026
+    name: 블루 블랙 체크 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: navy, secondary: blue, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-026.webp
+    label:
+      size: L
+      fit_name: relaxed
+      composition:
+        shell: { cotton: 99, elastane: 1 }
+      made_in: 튀르키예
+      care: [찬물 약한 세탁, 염소 표백 금지, 그늘 건조, 저온 다림질, 드라이클리닝 가능]
+    notes: '포멀·핏·보온도는 사진 기준 추정'
+  - id: top-027
+    name: 블랙 셔츠
+    slot: top
+    category: shirt
+    brand: uniqlo
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-027.webp
+    label:
+      care: [40도 세탁]
+    notes: '유니클로 U. 큰 가슴 주머니 2개. 사이즈·혼용률·생산국은 라벨 판독 불가라 미등록. 소재·포멀·핏·보온도는 사진 기준 추정'
+  - id: top-028
+    name: 토프 브라운 셔츠
+    slot: top
+    category: shirt
+    brand: uniqlo
+    color: { primary: brown, secondary: beige, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-028.webp
+    label:
+      size: L
+      made_in: 중국
+      care: [40도 세탁]
+    notes: '유니클로 U. 혼용률 미확인. 소재·포멀·핏·보온도는 사진 기준 추정'
+  - id: top-029
+    name: 라이트블루 릴랙스드 BD 셔츠
+    slot: top
+    category: shirt
+    brand: arket
+    color: { primary: skyblue, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-029.webp
+    label:
+      size: EUR 50
+      fit_name: relaxed fit
+      code: 1299919-003
+      composition:
+        shell: { cotton: 100 }
+      made_in: 중국
+      care: [40도 세탁, 표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 P]
+    notes: '첫 생산 2025-02-18. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-030
+    name: 그레이 블랙 레드 체크 셔츠
+    slot: top
+    category: shirt
+    brand: meanswhile
+    color: { primary: gray, secondary: black, tone: medium }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-030.webp
+    label:
+      size: "01"
+      code: MW-SH22204
+      composition:
+        shell: { cotton: 100 }
+      made_in: 일본
+      care: [40도 세탁, 표백 금지, 건조기 금지, 그늘 건조, 다림질 가능, 드라이클리닝 F, 웨트클리닝 W]
+    notes: '레드 포인트 체크. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-031
+    name: 데님 셔츠
+    slot: top
+    category: shirt
+    brand: wrangler
+    color: { primary: indigo, tone: medium }
+    formality: 1
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: denim
+    photo: clothes/top-031.webp
+    label:
+      size: M
+      code: HLB1WMN / DK211E-MMTH35113
+      care: [찬물 세탁 뒤집어서 같은 색과, 염소 표백 금지, 건조기 저온 또는 그늘 건조, 저온 다림질]
+    notes: '혼용률·생산국 라벨 미확인(면 데님 추정). 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-032
+    name: 라이트블루 체크 BD 셔츠
+    slot: top
+    category: shirt
+    brand: ll_bean
+    color: { primary: skyblue, secondary: ivory, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-032.webp
+    label:
+      size: L-REG
+      code: "278081"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 스리랑카
+      care: [찬물 세탁 같은 색과, 염소 표백 금지, 건조기 저온, 필요시 중온 다림질]
+    notes: '연한 블루·핑크 체크. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-033
+    name: 화이트 옥스포드 BD 셔츠
+    slot: top
+    category: shirt
+    brand: jw_anderson
+    color: { primary: white, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-033.webp
+    label:
+      size: L
+      code: 331-479996
+      composition:
+        shell: { cotton: 60, rayon: 40 }
+      made_in: 캄보디아
+      care: [30도 세탁 네트 사용, 건조기 금지]
+    notes: 'JW Anderson x 유니클로 협업. 가슴 주머니. 포멀·핏·보온도는 사진 기준 추정'
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
