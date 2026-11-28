@@ -123,3 +123,10 @@ brands:
     formality: [2, 4]
     silhouette: relaxed
     note: 스톡홀름의 절제된 테일러링, 클래식을 느슨하게 비튼 옷
+
+  acne_studios:
+    name: acne studios
+    moods: [minimal, contemporary]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 스톡홀름의 컨템포러리, 데님과 오버사이즈 실루엣이 강점
