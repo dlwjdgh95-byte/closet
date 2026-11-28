@@ -965,6 +965,169 @@ items:
       care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구와 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조, 건조기 금지, 다림질 저온]
     notes: 투턱, 밑단 턴업, 시어서커 질감의 미세 체크. 포멀·핏·보온도는 사진 기준 추정
 
+  - id: bottom-018
+    name: 블랙 울혼방 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-018.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 40, wool: 40, polyamide: 15, other: 5 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [드라이클리닝 전용, 스팀 금지]
+    notes: 드로스트링·밴딩 허리, 질감 있는 면·울 혼방. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-019
+    name: 블랙 새틴 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-019.webp
+    label:
+      size: "30"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 폴란드
+      care: [찬물 손세탁, 단독 세탁·건조, 스팀 금지, 밝은 색 직물 접촉 주의, 젖은 채 쌓아두지 않기, 그늘에서 건조]
+    notes: 광택 있는 와이드 핏, 드로스트링·밴딩 허리, 투턱. 라벨 사진이 흐려 혼용률(면 100%)과 세탁법은 확인 필요. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-020
+    name: 블랙 울혼방 드로스트링 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-020.webp
+    label:
+      size: "S"
+      composition:
+        shell: { wool: 44, polyester: 40, polyamide: 15, elastane: 1 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 드로스트링·밴딩 허리. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-021
+    name: 그레이 코튼 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: gray, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-021.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 폴란드
+      care: [찬물 기계세탁 30°, 뒤집어 세탁·건조, 비슷한 색과 세탁, 젖은 상태에서 모양 잡기, 뒷면 다림질]
+    notes: 트윌 질감 드로스트링 팬츠, 밑단 슬릿. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-022
+    name: 네이비 코튼 큐프라 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-022.webp
+    label:
+      size: "L"
+      composition:
+        shell: { cotton: 73, cupro: 27 }
+      made_in: 폴란드
+      care: [찬물 기계세탁, 비슷한 색과 세탁, 밝은 색 직물 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 광택 있는 와이드 핏, 밴딩 허리. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-023
+    name: 네이비 코튼 실크 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-023.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 72, silk: 28 }
+      made_in: 중국
+      care: [찬물 기계세탁 30°, 뒤집어 세탁·건조, 비틀어 짜지 않기, 직사광선 피해 건조, 비슷한 색과 세탁, 중성세제]
+    notes: 버튼 2개 여밈, 밴딩 허리, 와이드 핏. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-024
+    name: 올리브 코튼 팬츠
+    slot: bottom
+    category: workpants
+    brand: ymc
+    color: { primary: olive, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-024.webp
+    label:
+      size: "30"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 포르투갈
+      fabric_from: 프랑스
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 담가두지 않기]
+    notes: 버튼 플라이, 측면 툴 루프, 베이커 팬츠형. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-025
+    name: 올리브 오가닉 코튼 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: ymc
+    color: { primary: olive, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-025.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 포르투갈
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 오가닉 코튼, 헤링본 질감 드로스트링 팬츠. 포멀·핏·보온도는 사진 기준 추정
+
   - id: shoes-001
     name: 블랙 더비 슈즈
     slot: shoes
