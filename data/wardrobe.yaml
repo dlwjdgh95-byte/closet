@@ -1262,6 +1262,110 @@ items:
       made_in: 튀르키예
     notes: 'top-042와 같은 모델, 라벨은 사용자 지시로 동일하게. 사진이 전달되지 않아 누끼 없음, 라벨은 대화로 받은 내용 반영. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: top-044
+    name: 옐로 옥스퍼드 셔츠
+    slot: top
+    category: shirt
+    brand: ll_bean
+    color: { primary: yellow, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-044.webp
+    label:
+      size: 16-34
+      code: '209410'
+      composition:
+        shell: { cotton: 100 }
+      made_in: 말레이시아
+      care: [중온 물세탁(같은 색끼리), 비염소계 표백제만, 저온 텀블 건조 후 바로 꺼내기, 필요 시 중온 다림질]
+    notes: 'Wrinkle Resistant 라벨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-045
+    name: 화이트 밴드칼라 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: white, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-045.webp
+    label:
+      size: EUR XL (CN 185/116A)
+      fit_name: Regular
+      composition:
+        shell: { cotton: 100 }
+      care: [40도 물세탁, 표백 금지, 건조기 금지, 다림질 3(180-210도)]
+    notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-046
+    name: 블루 옥스퍼드 셔츠
+    slot: top
+    category: shirt
+    brand: ll_bean
+    color: { primary: blue, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-046.webp
+    label:
+      size: XL-REG
+      fit_name: Traditional Fit
+      code: '509429'
+      composition:
+        shell: { cotton: 78, polyester: 19, spandex: 3 }
+      made_in: 중국
+      care: [찬물 세탁(같은 색끼리), 표백 금지, 섬유유연제 금지, 저온 텀블 건조 후 바로 꺼내기, 필요 시 중온 다림질, 드라이클리닝 금지]
+    notes: '포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-039
+    name: 올리브 퀼팅 베스트
+    slot: outer
+    category: vest
+    brand: espionage
+    color: { primary: olive, tone: dark }
+    formality: 1
+    fit: relaxed
+    warmth: 3
+    pattern: other
+    material: nylon
+    photo: clothes/outer-039.webp
+    label:
+      size: Large
+      care: [3M Thinsulate 단열재 사용]
+    notes: '혼용률·생산국 라벨 미확인(소재 나일론 추정). 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-040
+    name: 그레이 울 셋업 블레이저
+    slot: outer
+    category: blazer
+    brand: arket
+    color: { primary: gray, tone: medium }
+    formality: 4
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/outer-040.webp
+    label:
+      size: '50'
+      code: 140006-164
+      composition:
+        shell: { wool: 100 }
+        lining: { viscose: 100 }
+        sleeve_lining: { viscose: 96, acetate: 4 }
+      made_in: 루마니아
+      fabric_from: 이탈리아(Marzotto)
+      care: [물세탁 금지, 드라이클리닝]
+    notes: 'Tessuto Marzotto 원단, Wool Plain Weave. bottom-030과 한 벌. 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
@@ -1454,6 +1558,26 @@ items:
     pattern: solid
     material: cotton
     mood_override: [classic, minimal]
+
+  - id: bottom-030
+    name: 그레이 울 셋업 팬츠
+    slot: bottom
+    category: slacks
+    brand: arket
+    color: { primary: gray, tone: medium }
+    formality: 4
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    label:
+      size: '46'
+      code: 131007-164
+      composition:
+        shell: { wool: 100 }
+        lining: { viscose: 100 }
+      made_in: 루마니아
+    notes: 'outer-040과 한 벌. 전체 사진이 전달되지 않아 누끼 없음. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: bottom-001
     name: 차콜 울 슬랙스

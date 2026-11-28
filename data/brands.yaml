@@ -136,6 +136,12 @@ brands:
     formality: [2, 3]
     silhouette: relaxed
     note: 스톡홀름의 컨템포러리, 데님과 오버사이즈 실루엣이 강점
+  espionage:
+    name: espionage
+    moods: [workwear, amekaji]
+    formality: [1, 2]
+    silhouette: regular
+    note: 군복·워크웨어에서 따온 국내 브랜드(N37°56')
   arket:
     name: arket
     moods: [minimal, contemporary]
