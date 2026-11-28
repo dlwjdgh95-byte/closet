@@ -296,13 +296,14 @@ items:
     material: wool
     photo: clothes/outer-018.webp
     label:
+      size: "50"
       model: Piraya Jacket
       code: M4190PB
       composition:
         shell: { wool: 100 }
       fabric_from: 포르투갈
       care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
-    notes: 사이즈 라벨 사진이 없어 미기재. 캠프 칼라, 플랩 포켓 2개, 안감 없는 얇은 울 자켓
+    notes: 캠프 칼라, 플랩 포켓 2개, 안감 없는 얇은 울 자켓
 
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
