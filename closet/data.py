@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+ASSETS_DIR = DATA_DIR.parent / "web" / "assets"   # 옷의 photo는 이 폴더 기준 경로
 
 SLOTS = ("outer", "top", "bottom", "shoes", "accessory")
 FITS = ("slim", "regular", "relaxed", "oversized")
@@ -50,6 +51,24 @@ def load(data_dir=DATA_DIR):
         tpo=_read(data_dir, "tpo.yaml")["tpo"],
         scoring=_read(data_dir, "scoring.yaml"),
     )
+
+
+LABEL_KEYS = ("size", "model", "fit_name", "code", "season", "composition", "made_in", "fabric_from", "care")
+
+
+def _check_label(label):
+    """케어라벨: 사이즈·품번·부위별 혼용률(합 100)·생산국·세탁법."""
+    if label is None:
+        return []
+    if not isinstance(label, dict):
+        return ["label은 사전 형식"]
+    errors = [f"label에 알 수 없는 칸 {k}" for k in label if k not in LABEL_KEYS]
+    for part, fibers in (label.get("composition") or {}).items():
+        if not isinstance(fibers, dict) or sum(fibers.values()) != 100:
+            errors.append(f"label.composition.{part} 혼용률 합이 100이 아님")
+    if "care" in label and not isinstance(label["care"], list):
+        errors.append("label.care는 목록")
+    return errors
 
 
 def _is_range(v):
@@ -108,6 +127,9 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: pattern은 {list(PATTERNS)} 중 하나")
         if "material" in it and it["material"] not in MATERIALS:
             errors.append(f"{where}: material은 {list(MATERIALS)} 중 하나")
+        if "photo" in it and not (ASSETS_DIR / str(it["photo"])).is_file():
+            errors.append(f"{where}: web/assets/{it['photo']} 사진이 없음")
+        errors += [f"{where}: {e}" for e in _check_label(it.get("label"))]
         for f in ("formality", "warmth"):
             if f in it and not _is_level(it[f]):
                 errors.append(f"{where}: {f}는 1~5 정수")

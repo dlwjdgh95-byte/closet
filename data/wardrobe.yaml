@@ -122,6 +122,778 @@ items:
     pattern: solid
     material: nylon
 
+  # ---- 실제 옷 (사진 입력). 격식·보온도·핏은 사진으로 추정한 값입니다.
+  - id: outer-011
+    name: 브라운 스트라이프 초어 자켓
+    slot: outer
+    category: jacket
+    brand: kapital
+    color: { primary: brown, secondary: navy, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 3
+    pattern: stripe
+    material: cotton
+    photo: clothes/outer-011.webp
+    label:
+      size: "2"
+      code: K2510LJ142
+      composition:
+        shell: { cotton: 65, wool: 30, nylon: 5 }
+        lining: { cupro: 100 }
+        trim: { cotton: 100 }
+      made_in: 일본
+      care: [손세탁, 표백 금지, 건조기 금지, 그늘에 걸어 말림, 낮은 온도 다림질(덧천), 단독 세탁, 세탁망 사용]
+    notes: 래글런 소매, 포켓 4개, 스냅 버튼
+
+  - id: outer-012
+    name: 블랙 체크 보아 플리스 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: black, secondary: olive, tone: dark }
+    formality: 2
+    fit: regular
+    warmth: 4
+    pattern: check
+    material: polyester
+    photo: clothes/outer-012.webp
+    label:
+      size: L
+      composition:
+        shell: { polyester: 100 }
+        lining: { cotton: 100 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [30℃ 세탁, 합성섬유 코스, 비슷한 색끼리 세탁, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 숄칼라, 버튼 여밈
+
+  - id: outer-013
+    name: 브라운 노칼라 인너 다운
+    slot: outer
+    category: down
+    brand: nanga
+    color: { primary: brown, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: nylon
+    photo: clothes/outer-013.webp
+    label:
+      size: JPN L (USA M, EUR M)
+      code: NAG-F20-BL003
+      composition:
+        shell: { nylon: 100 }
+        lining: { nylon: 100 }
+        fill: { down: 80, feather: 20 }
+      made_in: 베트남
+      care: [순한 중성세제, 프린트 부분 문지르지 않기, 직접 다림질 금지]
+    notes: 스냅 여밈, 가슴 포켓. 코트 안에 이너로도 입음
+
+  - id: outer-014
+    name: 브라운 보아 워크 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: brown, secondary: olive, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: knit_blend
+    photo: clothes/outer-014.webp
+    label:
+      size: L
+      composition:
+        shell: { acrylic: 58, polyester: 42 }
+        lining: { cotton: 100 }
+      made_in: 폴란드
+      fabric_from: 영국
+      care: [30℃ 세탁기, 찬물 세탁, 비슷한 색끼리 세탁, 모양 잡아 뉘어 말림, 젖은 채 쌓아두지 않기]
+    notes: 셔츠 칼라, 크롭 기장, 둥근 패치 포켓 3개, 올리브 안감
+
+  - id: outer-015
+    name: 블랙 돌핀 코트
+    slot: outer
+    category: coat
+    brand: our_legacy
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: polyester
+    photo: clothes/outer-015.webp
+    label:
+      size: "52"
+      model: Dolphin Coat
+      code: M4190DB
+      season: 2019 FW
+      composition:
+        shell: { polyester: 55, wool: 45 }
+        lining: { viscose: 100 }
+      fabric_from: 포르투갈
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
+    notes: 싱글 3버튼 노치드 라펠 롱코트, 테일러드 구조
+
+  - id: outer-016
+    name: 네이비 패딩 셔츠 자켓
+    slot: outer
+    category: jacket
+    brand: cos
+    color: { primary: navy, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: polyester
+    photo: clothes/outer-016.webp
+    label:
+      size: US XL (CA TG, MX XG)
+      composition:
+        shell: { polyester: 100 }
+        fill: { polyester: 100 }
+        lining: { polyester: 100 }
+      made_in: 중국
+      care: [미지근한 물 세탁기, 염소계 표백제 불가, 중온 건조기, 중온 다림질, 드라이클리닝 금지, 섬유유연제 금지]
+    notes: 스냅 버튼 여밈, 가슴 플랩 포켓 2개. 가벼운 패딩 셔츠 자켓
+
+  - id: outer-017
+    name: 다크 블루 데님 트러커 자켓
+    slot: outer
+    category: jacket
+    brand: acne_studios
+    color: { primary: indigo, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: denim
+    photo: clothes/outer-017.webp
+    label:
+      size: "52 (185/104A)"
+      model: TENT DARK BLUE
+      code: 22EC73-
+      season: PAW17
+      composition:
+        shell: { cotton: 100 }
+      made_in: 이탈리아
+      fabric_from: 이탈리아
+      care: [30℃ 세탁, 뒤집어서 세탁, 비슷한 색끼리 세탁]
+    notes: Blå Konst 라인. 박시한 트러커 실루엣, 소매가 긴 편
+
+  - id: outer-018
+    name: 블랙 울 피라야 자켓
+    slot: outer
+    category: jacket
+    brand: our_legacy
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/outer-018.webp
+    label:
+      size: "50"
+      model: Piraya Jacket
+      code: M4190PB
+      composition:
+        shell: { wool: 100 }
+      fabric_from: 포르투갈
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
+    notes: 캠프 칼라, 플랩 포켓 2개, 안감 없는 얇은 울 자켓
+
+  - id: outer-019
+    name: 네이비 울 피코트
+    slot: outer
+    category: peacoat
+    brand: arket
+    color: { primary: navy, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 5
+    pattern: solid
+    material: wool
+    photo: clothes/outer-019.webp
+    label:
+      size: "EUR 50 (UK 40R, US 40R, CN 175/100A)"
+      code: 1093947-002
+      composition:
+        shell: { wool: 70, nylon: 24, acrylic: 2, polyester: 2, other: 2 }
+        lining: { polyester: 100 }
+      made_in: 루마니아
+      fabric_from: 이탈리아 (Nova Fides, 프라토)
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 중온 다림질(140~160℃), 드라이클리닝]
+    notes: 더블 브레스티드, 큰 칼라, 플랩 포켓. 최초 생산 2023-06-19
+
+  - id: outer-020
+    name: 블랙 보일드 울 프린지 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: wool
+    photo: clothes/outer-020.webp
+    label:
+      size: L
+      composition:
+        shell: { wool: 85, polyester: 15 }
+      made_in: 폴란드
+      care: [찬물 손세탁, 단독 세탁·건조, 비틀어 짜지 않기, 젖은 상태에서 모양 잡아 건조, 젖은 채 쌓아두지 않기, 스팀 금지]
+    notes: 버진 울 85%. 보일드 울 질감, 밑단 프린지, 패치 포켓 3개, 버튼 여밈
+
+  - id: outer-021
+    name: 블랙 울 발마칸 코트
+    slot: outer
+    category: coat
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: wool
+    photo: clothes/outer-021.webp
+    label:
+      size: "EUR 52 (CN 180/104A)"
+      composition:
+        shell: { wool: 69, polyamide: 27, cashmere: 4 }
+        lining: { viscose: 100 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝]
+    notes: 히든 플래킷, 셔츠형 칼라, 여유 있는 A라인. 라벨 기호 기준
+
+  - id: outer-022
+    name: 올리브 고어텍스 후디 쉘
+    slot: outer
+    category: shell
+    brand: herno
+    color: { primary: olive, tone: medium }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: other
+    photo: clothes/outer-022.webp
+    notes: Laminar(GORE-TEX) 라인. 방수·방풍·투습·경량 표기, 후드, 지퍼 여밈. 케어·사이즈 라벨 없음, 소재는 겉감 정보가 없어 other
+
+  - id: top-017
+    name: 블랙 울 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/top-017.webp
+    label:
+      size: "EUR L (CN 185/108A)"
+      fit_name: Relaxed
+      composition:
+        shell: { wool: 100 }
+      care: [물세탁 금지, 필요할 때만 염소계 아닌 표백제, 그늘에 걸어 말림, 중온 다림질(150℃), 드라이클리닝]
+    notes: 릴랙스드 핏 울 셔츠
+
+  - id: outer-023
+    name: 크림 베드포드 자켓
+    slot: outer
+    category: bedford
+    brand: engineered_garments
+    color: { primary: ivory, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-023.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 90, linen: 10 }
+      made_in: 미국
+      care: [기계세탁 불가, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 베드포드 자켓(Bedford Jacket). 케어 라벨은 크림 퍼티그 팬츠와 동일하다고 사용자 확인. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-024
+    name: 올리브 베드포드 자켓
+    slot: outer
+    category: bedford
+    brand: engineered_garments
+    color: { primary: olive, tone: medium }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-024.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 80, polyester: 20 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 베드포드 자켓(Bedford Jacket). 패치 포켓 다수. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-025
+    name: 브라운 베드포드 자켓
+    slot: outer
+    category: bedford
+    brand: engineered_garments
+    color: { primary: brown, tone: medium }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-025.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 100 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 베드포드 자켓(Bedford Jacket). 러스트 브라운. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-026
+    name: 블랙 코듀로이 로이터 자켓
+    slot: outer
+    category: loiter
+    brand: engineered_garments
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-026.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 100 }
+        sleeve_lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 로이터 자켓(Loiter Jacket) 굵은 골 코듀로이. 블랙 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-027
+    name: 차콜 헤링본 로이터 자켓
+    slot: outer
+    category: loiter
+    brand: engineered_garments
+    color: { primary: charcoal, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/outer-027.webp
+    label:
+      size: M
+      composition:
+        shell: { polyester: 37, acrylic: 36, wool: 21, silk: 4, polyurethane: 2 }
+        lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [손세탁, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 로이터 자켓(Loiter Jacket) 헤링본. 차콜 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: top-018
+    name: 블루 샤브레이 웨스턴 셔츠
+    slot: top
+    category: shirt
+    brand: engineered_garments
+    color: { primary: blue, tone: medium }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-018.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 100 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 샤브레이 웨스턴 셔츠(스냅 버튼, 플랩 포켓). (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-028
+    name: 베이지 부클 하프집 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: beige, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/outer-028.webp
+    label:
+      size: XL
+      composition:
+        shell: { polyester: 70, wool: 30 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [드라이클리닝 전용, 스팀 금지]
+    notes: 부클 질감 보아 하프집 셔츠 자켓, 가슴 포켓, 니트 안감. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: outer-029
+    name: 올리브 MA-1 스타일 봄버
+    slot: outer
+    category: bomber
+    brand: ymc
+    color: { primary: olive, secondary: brown, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-029.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 50, nylon: 50 }
+        rib: { acrylic: 100 }
+      made_in: 폴란드
+      fabric_from: 일본
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 담가두지 않기, 직사광선 피해 건조]
+    notes: 브라운 립 카라·소매·밑단, 소매 지퍼 포켓, 플랩 포켓. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: outer-030
+    name: 네이비 코듀로이 블루종
+    slot: outer
+    category: blouson
+    brand: ymc
+    color: { primary: navy, secondary: green, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-030.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 74, linen: 26 }
+        lining: { cotton: 100 }
+        rib: { cotton: 100 }
+      made_in: 폴란드
+      fabric_from: 프랑스
+      care: [찬물 기계세탁 30°, 직사광선 피해 건조, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기]
+    notes: 굵은 골 코듀로이, 그린 스트라이프 립, 가슴 'You Must Create' 자수. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-019
+    name: 카키 오가닉 코튼 셔츠
+    slot: top
+    category: shirt
+    brand: ymc
+    color: { primary: khaki, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-019.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 100 }
+      made_in: 폴란드
+      care: [찬물 기계세탁, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 오가닉 코튼 포플린, 가슴 패치 포켓, 둥근 칼라. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-020
+    name: 아이보리 네이비 빅체크 셔츠
+    slot: top
+    category: shirt
+    brand: ymc
+    color: { primary: beige, secondary: navy, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-020.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 99, elastane: 1 }
+      made_in: 포르투갈
+      fabric_from: 포르투갈
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 젖은 채 쌓아두지 않기]
+    notes: 주름진 질감의 큰 체크. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-021
+    name: 네이비 카키 체크 시어서커 셔츠
+    slot: top
+    category: shirt
+    brand: ymc
+    color: { primary: navy, secondary: khaki, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-021.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 98, elastane: 2 }
+      made_in: 포르투갈
+      fabric_from: 포르투갈
+      care: [찬물 기계세탁 30°, 단독 세탁·건조, 담가두지 않기, 젖은 채 쌓아두지 않기]
+    notes: 시어서커 질감 체크, 가슴 포켓. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-022
+    name: 차콜 체크 리넨 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: charcoal, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: linen
+    photo: clothes/top-022.webp
+    label:
+      size: "48 (180/96A)"
+      model: Above Shirt
+      code: M2262AP
+      composition:
+        shell: { linen: 100 }
+      made_in: 포르투갈
+      fabric_from: 이탈리아
+      care: [손세탁 단독, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 가능(트리클로로에틸렌 제외), 평건조]
+    notes: 워싱 느낌 리넨 체크, 자개 단추. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: top-023
+    name: 화이트 핀스트라이프 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: white, secondary: navy, tone: light }
+    formality: 3
+    fit: relaxed
+    warmth: 1
+    pattern: stripe
+    material: other
+    photo: clothes/top-023.webp
+    label:
+      size: "50"
+      composition:
+        shell: { polyester: 100 }
+      made_in: 포르투갈
+      fabric_from: 이탈리아
+      care: [30° 중성세제 세탁, 유사 색상과 세탁, 표백 금지, 건조기 금지, 평건조 권장]
+    notes: 'Our Legacy Shirting 원단, 얇고 섬세한 소재(취급 주의), 자개 단추. 품번 라벨 미촬영. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-024
+    name: 블루 스트라이프 BD 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: skyblue, secondary: navy, tone: light }
+    formality: 3
+    fit: oversized
+    warmth: 1
+    pattern: stripe
+    material: cotton
+    photo: clothes/top-024.webp
+    label:
+      model: Borrowed BD Shirt
+      code: M2212BBMS
+    notes: '보로우드 버튼다운, 드롭 숄더 오버사이즈. 사이즈·혼용률·케어 라벨 미촬영(소재 면 추정). 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-025
+    name: 브라운 체크 BD 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: brown, secondary: charcoal, tone: dark }
+    formality: 2
+    fit: oversized
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-025.webp
+    label:
+      size: "50"
+      model: Borrowed BD Shirt
+      code: M4202BOG
+      composition:
+        shell: { cotton: 100 }
+      fabric_from: 프랑스
+      care: [찬물 약한 세탁, 표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 금지]
+    notes: '거즈 질감 체크, 안쪽 오렌지 체크 컬러, 자개 단추. 생산국 미확인. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-026
+    name: 블루 블랙 체크 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: navy, secondary: blue, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-026.webp
+    label:
+      size: L
+      fit_name: relaxed
+      composition:
+        shell: { cotton: 99, elastane: 1 }
+      made_in: 튀르키예
+      care: [찬물 약한 세탁, 염소 표백 금지, 그늘 건조, 저온 다림질, 드라이클리닝 가능]
+    notes: '포멀·핏·보온도는 사진 기준 추정'
+  - id: top-027
+    name: 블랙 셔츠
+    slot: top
+    category: shirt
+    brand: uniqlo
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-027.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 100 }
+      made_in: 중국
+      care: [40도 세탁]
+    notes: '유니클로 U. 큰 가슴 주머니 2개. 사이즈·생산국은 토프와 동일, 혼용률은 사용자 지정(면 100). 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-028
+    name: 토프 브라운 셔츠
+    slot: top
+    category: shirt
+    brand: uniqlo
+    color: { primary: brown, secondary: beige, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-028.webp
+    label:
+      size: L
+      composition:
+        shell: { cotton: 100 }
+      made_in: 중국
+      care: [40도 세탁]
+    notes: '유니클로 U. 혼용률은 사용자 지정(면 100). 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-029
+    name: 라이트블루 릴랙스드 BD 셔츠
+    slot: top
+    category: shirt
+    brand: arket
+    color: { primary: skyblue, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-029.webp
+    label:
+      size: EUR 50
+      fit_name: relaxed fit
+      code: 1299919-003
+      composition:
+        shell: { cotton: 100 }
+      made_in: 중국
+      care: [40도 세탁, 표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 P]
+    notes: '첫 생산 2025-02-18. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-030
+    name: 그레이 블랙 레드 체크 셔츠
+    slot: top
+    category: shirt
+    brand: meanswhile
+    color: { primary: gray, secondary: black, tone: medium }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-030.webp
+    label:
+      size: "01"
+      code: MW-SH22204
+      composition:
+        shell: { cotton: 100 }
+      made_in: 일본
+      care: [40도 세탁, 표백 금지, 건조기 금지, 그늘 건조, 다림질 가능, 드라이클리닝 F, 웨트클리닝 W]
+    notes: '레드 포인트 체크. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-031
+    name: 데님 셔츠
+    slot: top
+    category: shirt
+    brand: wrangler
+    color: { primary: indigo, tone: medium }
+    formality: 1
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: denim
+    photo: clothes/top-031.webp
+    label:
+      size: M
+      code: HLB1WMN / DK211E-MMTH35113
+      composition:
+        shell: { cotton: 100 }
+      care: [찬물 세탁 뒤집어서 같은 색과, 염소 표백 금지, 건조기 저온 또는 그늘 건조, 저온 다림질]
+    notes: '혼용률은 사용자 지정(면 100), 생산국 미확인. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-032
+    name: 라이트블루 체크 BD 셔츠
+    slot: top
+    category: shirt
+    brand: ll_bean
+    color: { primary: skyblue, secondary: ivory, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/top-032.webp
+    label:
+      size: L-REG
+      code: "278081"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 스리랑카
+      care: [찬물 세탁 같은 색과, 염소 표백 금지, 건조기 저온, 필요시 중온 다림질]
+    notes: '연한 블루·핑크 체크. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-033
+    name: 화이트 옥스포드 BD 셔츠
+    slot: top
+    category: shirt
+    brand: jw_anderson
+    color: { primary: white, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-033.webp
+    label:
+      size: L
+      code: 331-479996
+      composition:
+        shell: { cotton: 60, rayon: 40 }
+      made_in: 캄보디아
+      care: [30도 세탁 네트 사용, 건조기 금지]
+    notes: 'JW Anderson x 유니클로 협업. 가슴 주머니. 포멀·핏·보온도는 사진 기준 추정'
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
@@ -458,6 +1230,272 @@ items:
     warmth: 1
     pattern: solid
     material: linen
+
+  - id: bottom-013
+    name: 크림 퍼티그 팬츠
+    slot: bottom
+    category: fatigue
+    brand: engineered_garments
+    color: { primary: ivory, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-013.webp
+    label:
+      size: S
+      composition:
+        shell: { cotton: 90, linen: 10 }
+      made_in: 미국
+      care: [기계세탁 불가, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 퍼티그 팬츠(Fatigue Pant). 드로스트링, 패치 포켓. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-014
+    name: 브라운 트위드 칼라일 팬츠
+    slot: bottom
+    category: carlyle
+    brand: engineered_garments
+    color: { primary: brown, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/bottom-014.webp
+    label:
+      size: XS
+      composition:
+        shell: { polyester: 60, wool: 40 }
+        knee_lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [기계세탁 30°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 칼라일 팬츠(Carlyle Pant). 사이즈 XS(사용자 확인). (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-015
+    name: 블랙 코듀로이 칼라일 팬츠
+    slot: bottom
+    category: carlyle
+    brand: engineered_garments
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: cotton
+    photo: clothes/bottom-015.webp
+    label:
+      size: S
+      composition:
+        shell: { cotton: 100 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 칼라일 팬츠(Carlyle Pant) 굵은 골 코듀로이, 밑단 턴업. 블랙 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-016
+    name: 차콜 헤링본 칼라일 팬츠
+    slot: bottom
+    category: carlyle
+    brand: engineered_garments
+    color: { primary: charcoal, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/bottom-016.webp
+    label:
+      size: S
+      composition:
+        shell: { polyester: 37, acrylic: 36, wool: 21, silk: 4, polyurethane: 2 }
+        knee_lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [손세탁, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 칼라일 팬츠(Carlyle Pant) 헤링본, 밑단 턴업. 헤링본 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-017
+    name: 브라운 체크 시어서커 팬츠
+    slot: bottom
+    category: slacks
+    brand: ymc
+    color: { primary: brown, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/bottom-017.webp
+    label:
+      size: "28"
+      composition:
+        shell: { cotton: 99, elastane: 1 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구와 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조, 건조기 금지, 다림질 저온]
+    notes: 투턱, 밑단 턴업, 시어서커 질감의 미세 체크. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-018
+    name: 블랙 울혼방 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-018.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 40, wool: 40, polyamide: 15, other: 5 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [드라이클리닝 전용, 스팀 금지]
+    notes: 드로스트링·밴딩 허리, 질감 있는 면·울 혼방. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-019
+    name: 블랙 새틴 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-019.webp
+    label:
+      size: "30"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 폴란드
+      care: [찬물 기계세탁 30°, 뒤집어 세탁·건조, 비슷한 색과 세탁, 젖은 상태에서 모양 잡기, 뒷면 다림질]
+    notes: 광택 있는 와이드 핏, 드로스트링·밴딩 허리, 투턱. 면 100%(사용자 확인), 세탁법은 다른 면 100% 알바 팬츠와 동일 적용. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-020
+    name: 블랙 울혼방 알바 팬츠 (드로스트링)
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-020.webp
+    label:
+      size: "S"
+      composition:
+        shell: { wool: 44, polyester: 40, polyamide: 15, elastane: 1 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 드로스트링·밴딩 허리. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-021
+    name: 그레이 코튼 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: gray, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-021.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 폴란드
+      care: [찬물 기계세탁 30°, 뒤집어 세탁·건조, 비슷한 색과 세탁, 젖은 상태에서 모양 잡기, 뒷면 다림질]
+    notes: 트윌 질감 드로스트링 팬츠, 밑단 슬릿. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-022
+    name: 네이비 큐프라 실비안 팬츠
+    slot: bottom
+    category: sylvian
+    brand: ymc
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-022.webp
+    label:
+      size: "L"
+      composition:
+        shell: { cotton: 73, cupro: 27 }
+      made_in: 폴란드
+      care: [찬물 기계세탁, 비슷한 색과 세탁, 밝은 색 직물 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 광택 있는 와이드 핏, 밴딩 허리. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-023
+    name: 네이비 코튼 실크 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-023.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 72, silk: 28 }
+      made_in: 중국
+      care: [찬물 기계세탁 30°, 뒤집어 세탁·건조, 비틀어 짜지 않기, 직사광선 피해 건조, 비슷한 색과 세탁, 중성세제]
+    notes: 버튼 2개 여밈, 밴딩 허리, 와이드 핏. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-024
+    name: 올리브 코튼 페인터 팬츠
+    slot: bottom
+    category: painter
+    brand: ymc
+    color: { primary: olive, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-024.webp
+    label:
+      size: "30"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 포르투갈
+      fabric_from: 프랑스
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 담가두지 않기]
+    notes: 버튼 플라이, 측면 툴 루프, 베이커 팬츠형. 포멀·핏·보온도는 사진 기준 추정
+
+  - id: bottom-025
+    name: 올리브 오가닉 코튼 알바 팬츠
+    slot: bottom
+    category: alva
+    brand: ymc
+    color: { primary: olive, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-025.webp
+    label:
+      size: "S"
+      composition:
+        shell: { cotton: 100 }
+      made_in: 포르투갈
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 오가닉 코튼, 헤링본 질감 드로스트링 팬츠. 포멀·핏·보온도는 사진 기준 추정
 
   - id: shoes-001
     name: 블랙 더비 슈즈

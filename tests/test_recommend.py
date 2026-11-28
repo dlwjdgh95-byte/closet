@@ -19,6 +19,11 @@ class RecommendTest(unittest.TestCase):
     def test_sample_data_is_valid(self):
         self.assertEqual(data.validate(), [])
 
+    def test_label_composition_must_sum_to_100(self):
+        self.assertEqual(data._check_label({"composition": {"shell": {"cotton": 65, "wool": 30, "nylon": 5}}}), [])
+        self.assertTrue(data._check_label({"composition": {"shell": {"cotton": 60}}}))
+        self.assertTrue(data._check_label({"colour": "red"}))
+
     def test_moods_inherit_from_brand_unless_overridden(self):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
         self.assertEqual(self.by_id["top-016"]["moods"], ["classic", "minimal"])  # 덮어쓰기
