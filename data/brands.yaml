@@ -214,3 +214,15 @@ brands:
     formality: [2, 4]
     silhouette: relaxed
     note: 파리의 해체주의 하우스, 네 땀 스티치 숫자 라벨
+  orslow:
+    name: orSlow
+    moods: [amekaji, workwear]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 일본 데님·밀리터리 복각, 오래 입는 워크웨어
+  barbour:
+    name: Barbour
+    moods: [classic, workwear]
+    formality: [2, 3]
+    silhouette: regular
+    note: 영국 왁스 재킷 하우스, 여기선 arket 협업 라인

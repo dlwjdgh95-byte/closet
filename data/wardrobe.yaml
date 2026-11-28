@@ -740,23 +740,6 @@ items:
       care: [물세탁 금지, 표백 금지, 건조기 금지, 110도 이하 다림질, 드라이클리닝 P]
     notes: '플랩 포켓 4개 필드 자켓. 포멀·핏·보온도는 사진 기준 추정'
 
-  - id: outer-038
-    name: 그린 크림 오렌지 바람막이
-    slot: outer
-    category: shell
-    brand: jw_anderson
-    color: { primary: green, secondary: ivory, tone: medium }
-    formality: 1
-    fit: relaxed
-    warmth: 2
-    pattern: other
-    material: nylon
-    label:
-      size: XL
-      made_in: 베트남
-      care: [찬물 세탁, 드라이클리닝 금지]
-    notes: 'JW Anderson x 유니클로. 사진이 전달되지 않아 누끼 없음, 라벨은 대화로 받은 내용만 반영(혼용률 미확인, 소재 나일론 추정). 포멀·핏·보온도는 사진 기준 추정'
-
   - id: top-019
     name: 카키 오가닉 코튼 셔츠
     slot: top
@@ -1708,6 +1691,106 @@ items:
         lining: { viscose: 100 }
       made_in: 루마니아
     notes: 'outer-040과 한 벌. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-031
+    name: 네이비 울 턴업 슬랙스
+    slot: bottom
+    category: slacks
+    brand: cos
+    color: { primary: navy, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-031.webp
+    label:
+      size: EUR 46
+      code: 0719532
+      composition:
+        shell: { wool: 66, polyester: 32, elastane: 2 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 다림질 2점(140~160도), 드라이클리닝, 걸어서 건조]
+    notes: '품번 O/N 362504. 턴업 단. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-032
+    name: 네이비 린넨 이지 팬츠
+    slot: bottom
+    category: chino
+    brand: arket
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: linen
+    photo: clothes/bottom-032.webp
+    label:
+      size: EUR 44
+      code: 0987688-007
+      composition:
+        shell: { linen: 54, cotton: 46 }
+        pocket_lining: { cotton: 100 }
+      made_in: 중국
+      care: [30도 물세탁(약하게), 표백 금지, 다림질 2점, 드라이클리닝 금지, 걸어서 건조]
+    notes: '밴딩 허리(CN 170/76A). 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-033
+    name: 라이트블루 워싱 데님
+    slot: bottom
+    category: denim
+    brand: our_legacy
+    color: { primary: skyblue, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: denim
+    photo: clothes/bottom-033.webp
+    label:
+      size: '32'
+    notes: '소재·생산국 라벨은 종이 택이 뜯겨 확인 불가. 핏·보온도는 사진 기준 추정'
+
+  - id: bottom-034
+    name: 인디고 데님 팬츠
+    slot: bottom
+    category: denim
+    brand: barbour
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: denim
+    photo: clothes/bottom-034.webp
+    label:
+      size: EUR 29
+      code: 1285490-001
+      composition:
+        shell: { cotton: 100 }
+      made_in: 튀르키예
+      care: [물세탁 금지, 표백 금지, 다림질 2점(160도), 드라이클리닝 P, 걸어서 건조]
+    notes: 'Barbour x arket 협업. 생산 2025-03(first production 05/03/25), O/N 367747. 핏·보온도는 사진 기준 추정'
+
+  - id: bottom-035
+    name: 올리브 패티그 팬츠
+    slot: bottom
+    category: fatigue
+    brand: orslow
+    color: { primary: olive, tone: medium }
+    formality: 1
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-035.webp
+    label:
+      size: 'EU XS / JPN S(1) / US XS'
+      composition:
+        shell: { cotton: 100 }
+      made_in: 일본
+      care: [40도 물세탁(같은 색끼리), 중성세제만, 텀블건조 금지, 표백 금지, 다림질 중온, 드라이클리닝 금지]
+    notes: '핏·보온도는 사진 기준 추정'
 
   - id: bottom-001
     name: 차콜 울 슬랙스
