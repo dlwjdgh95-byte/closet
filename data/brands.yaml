@@ -238,3 +238,27 @@ brands:
     formality: [1, 3]
     silhouette: relaxed
     note: 일본 데님 브랜드, 정직한 인디고 데님
+  albam:
+    name: albam
+    moods: [classic, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 런던 기반 워크웨어 감성의 담백한 기본 아이템
+  nigel_cabourn:
+    name: nigel cabourn
+    moods: [workwear, amekaji]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 영국 디자이너의 빈티지 밀리터리·워크웨어 재해석 (일본 생산 라인)
+  j_press:
+    name: J.Press
+    moods: [preppy, classic]
+    formality: [3, 4]
+    silhouette: regular
+    note: 1902년 뉴헤이븐 출신 아이비·프레피 클래식 (일본 온워드 라이선스 라벨)
+  sedici:
+    name: SEDICI
+    moods: [classic, minimal]
+    formality: [3, 4]
+    silhouette: regular
+    note: 이탈리아 PT 토리노 제조 택이 달린 울 슬랙스 라인

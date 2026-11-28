@@ -1413,6 +1413,27 @@ items:
       care: [30도 물세탁, 표백 금지, 건조기 금지, 저온 다림질]
     notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: top-051
+    name: 그레이 멜란지 크루넥 스웨트셔츠
+    slot: top
+    category: sweatshirt
+    brand: nigel_cabourn
+    color: { primary: gray, secondary: ivory, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/top-051.webp
+    label:
+      size: '50'
+      code: 8050-00-20045
+      composition:
+        shell: { cotton: 100 }
+      made_in: Japan
+      care: [30도 물세탁(세탁망 사용·뒤집어서 단독 세탁), 염소표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 금지, 웨트클리닝 W, 형태 잡아 건조]
+    notes: '사용자 호칭: 나이젤카본. 멜란지 그레이 본체에 아이보리 립(목·밑단·소매), 앞 V거싯. 수입·유통 (주)OUTER LIMITS. 포멀·핏·보온도는 추정'
+
   - id: top-050
     name: 블랙 옥스퍼드 BD 셔츠
     slot: top
@@ -1878,6 +1899,320 @@ items:
         shell: { cotton: 100 }
       care: [30도 물세탁, 나머지 항목은 금지 표시(아이콘 판독 불확실)]
     notes: '생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-040
+    name: 네이비 헴프 와이드 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: cos
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: other
+    photo: clothes/bottom-040.webp
+    label:
+      size: EUR M
+      composition:
+        shell: { hemp: 55, cotton: 45 }
+      made_in: 중국
+      care: [30도 물세탁, 표백 금지, 텀블건조 금지, 다림질, 드라이클리닝 P]
+    notes: '겉감 헴프(삼) 55%라 소재 칸은 other. 밴딩+드로코드, 크롭 와이드. CN 사이즈 표기는 흐려 판독 불확실. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-041
+    name: 카키 울 코튼 슬랙스
+    slot: bottom
+    category: slacks
+    brand: maison_margiela
+    color: { primary: khaki, tone: medium }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-041.webp
+    label:
+      size: '48'
+      composition:
+        shell: { wool: 60, cotton: 40 }
+        pocket_lining: { cotton: 100 }
+        knee_lining: { viscose: 100 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 텀블건조 금지, 다림질 110도 이하, 드라이클리닝(전문 세탁만)]
+    notes: '숫자 라벨 14에 동그라미(바지). 허리 드로코드, 무릎 반안감. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-042
+    name: 아이보리 코튼 이지 팬츠
+    slot: bottom
+    category: chino
+    brand: albam
+    color: { primary: ivory, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-042.webp
+    label:
+      size: '30'
+      composition:
+        shell: { cotton: 100 }
+      made_in: 포르투갈
+      care: [30도 물세탁, 표백 금지, 저온 텀블건조, 중온 다림질, 드라이클리닝 가능]
+    notes: '염색 특성상 시간이 지나며 색이 빠지고 약간의 차이가 있으니 직사광선을 피해 건조하라는 안내. 허리 뒤 밴딩. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-043
+    name: 차콜 울 보로우드 치노
+    slot: bottom
+    category: slacks
+    brand: our_legacy
+    color: { primary: charcoal, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-043.webp
+    label:
+      size: '48'
+      fit_name: Borrowed Chino
+      code: M2204BG
+      composition:
+        shell: { wool: 100 }
+        pocket_lining: { cotton: 100 }
+      fabric_from: 이탈리아
+      care: [물세탁 금지, 표백 금지, 텀블건조 금지, 저온 다림질, 드라이클리닝(트리클로로에틸렌 제외)]
+    notes: '버진 울 100%, 단추는 소뿔. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-044
+    name: 네이비 체크 울 블렌드 슬랙스
+    slot: bottom
+    category: slacks
+    brand: cos
+    color: { primary: navy, secondary: gray, tone: dark }
+    formality: 4
+    fit: regular
+    warmth: 3
+    pattern: check
+    material: wool
+    photo: clothes/bottom-044.webp
+    label:
+      size: EUR 46
+      code: '0731452'
+      composition:
+        shell: { wool: 47, polyester: 44, cashmere: 4, polyamide: 4, elastane: 1 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 다림질 2점(140~160도), 드라이클리닝]
+    notes: 'CN 170/78A, O/N 373493(판독 불확실). 미세 체크. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-045
+    name: 그레이시 카키 투턱 울 슬랙스
+    slot: bottom
+    category: slacks
+    brand: j_press
+    color: { primary: charcoal, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-045.webp
+    label:
+      size: '76'
+      code: 0215-PROV-NA-0567
+      composition:
+        shell: { wool: 100 }
+      care: [물세탁 금지, 표백 금지, 다림질 가능, 드라이클리닝 가능]
+    notes: '라벨 American Classic Model, 온워드 가시야마 일본 유통. 색 번호 054, INS 307912. 살짝 녹색 기가 도는 차콜. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-046
+    name: 네이비 울 모헤어 슬랙스
+    slot: bottom
+    category: slacks
+    brand: sedici
+    color: { primary: navy, tone: dark }
+    formality: 4
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-046.webp
+    label:
+      size: '46'
+      composition:
+        shell: { wool: 87, mohair: 13 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 텀블건조 금지, 걸어서 건조, 안쪽으로 뒤집어 110도 이하 다림질, 드라이클리닝(퍼클로로에틸렌만)]
+    notes: 'PT Torino(Cover 50 SpA, 이탈리아) 택. 브랜드 라벨은 SEDICI. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-047
+    name: 아이보리 1996 데님
+    slot: bottom
+    category: denim
+    brand: acne_studios
+    color: { primary: ivory, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: denim
+    photo: clothes/bottom-047.webp
+    label:
+      size: 30/32
+      fit_name: 1996 Ivory
+      code: B00027
+      composition:
+        shell: { cotton: 100 }
+      made_in: 이탈리아
+      care: [30도 물세탁(비슷한 색과 뒤집어서), 표백 금지, 텀블건조 금지, 드라이클리닝 금지]
+    notes: 'CN 175/82A. 라벨 Blå Konst. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-048
+    name: 카키 베이지 투턱 치노
+    slot: bottom
+    category: chino
+    brand: j_press
+    color: { primary: khaki, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-048.webp
+    label:
+      size: '76'
+      code: 021-5-CPP-OV NS-0013
+      composition:
+        shell: { cotton: 98, polyurethane: 2 }
+      care: [40도 물세탁, 염소표백 금지, 중온 다림질, 드라이클리닝 금지]
+    notes: '온워드 가시야마 일본 유통. 색 번호 053, INS 444286. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-049
+    name: 베이지 원턱 턴업 치노
+    slot: bottom
+    category: chino
+    brand: arket
+    color: { primary: beige, tone: light }
+    formality: 3
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-049.webp
+    label:
+      size: EUR 44
+      code: 1271171-001
+      composition:
+        shell: { cotton: 100 }
+        lining: { cotton: 100 }
+      made_in: China
+      care: [40도 물세탁, 염소표백 금지, 중온 다림질, 드라이클리닝 가능(P), 건조기 금지]
+    notes: 'CN 170/76A. 첫 생산 2024/9/10. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-050
+    name: 브라운 그레이 울 투턱 슬랙스
+    slot: bottom
+    category: slacks
+    brand: j_press
+    color: { primary: brown, secondary: gray, tone: dark }
+    formality: 4
+    fit: regular
+    warmth: 4
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-050.webp
+    label:
+      size: '76'
+      fit_name: American Classic Model
+      code: 0215-PROV-NW-0552
+      composition:
+        shell: { wool: 98, polyurethane: 2 }
+      care: [물세탁 금지, 염소표백 금지, 중온 다림질, 드라이클리닝]
+    notes: '온워드 가시야마 일본 유통. 색 번호 054, INS 307912. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-051
+    name: 블랙 몰스킨 스케어크로 트라우저
+    slot: bottom
+    category: trousers
+    brand: our_legacy
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-051.webp
+    label:
+      size: '46'
+      fit_name: Scarecrow Trousers
+      code: M4204SMB
+      composition:
+        shell: { cotton: 100 }
+        contrasting_detail: { cow_leather: 100 }
+        pocket_lining: { cotton: 100 }
+        button: { bone: 100 }
+      fabric_from: Italy
+      care: [물세탁 금지, 염소표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 금지, 부분 세탁만 가능]
+    notes: '사용자 확인: 몰스킨 소재. 무릎 절개 패널 있는 5포켓·버튼플라이. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 추정'
+
+  - id: bottom-052
+    name: 라이트 베이지 코튼 치노
+    slot: bottom
+    category: chino
+    brand: aspesi
+    color: { primary: beige, tone: light }
+    formality: 3
+    fit: slim
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-052.webp
+    label:
+      size: '46'
+      composition:
+        shell: { cotton: 100 }
+      made_in: Romania
+      care: [30도 물세탁, 염소표백 금지, 건조기 금지, 다리미 최대 110도, 드라이클리닝 가능(P)]
+    notes: '라벨 문구 "cotoni da lavoro e dopolavoro". 안쪽 레드·화이트 스트라이프 안감. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-053
+    name: 블랙 립 이지 팬츠
+    slot: bottom
+    category: easypants
+    brand: meanswhile
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: other
+    material: polyester
+    photo: clothes/bottom-053.webp
+    label:
+      size: '2'
+      code: MW-PT23106
+      composition:
+        shell: { polyester: 95, polyurethane: 5 }
+        attached_fabric: { cotton: 100 }
+      made_in: Japan
+      care: [30도 물세탁, 염소표백 금지, 건조기 금지, 그늘 건조, 다림질 저온, 드라이클리닝 F, 웨트클리닝 W]
+    notes: '세로 립(주름 가공) 직물, 드로스트링 허리. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-054
+    name: 카키 빈티지 치노 (버튼플라이)
+    slot: bottom
+    category: chino
+    brand: buzz_rickson
+    color: { primary: khaki, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-054.webp
+    label:
+      size: W31 L34
+    notes: '사용자 확인: Buzz Rickson''s 70s 또는 80s 밀리터리 치노 계열. 라벨은 허리 안쪽 WAIST 31 / INSEAM 34 스탬프만 확인, 소재·생산국은 사진에 없음. 포멀·핏·보온도는 추정'
 
   - id: bottom-001
     name: 차콜 울 슬랙스
