@@ -135,7 +135,16 @@ items:
     pattern: stripe
     material: cotton
     photo: clothes/outer-011.webp
-    notes: 사이즈 2, 품번 K2510LJ142. 겉감 면65·울30·나일론5, 안감 큐프라. 래글런 소매, 포켓 4개, 스냅 버튼. 손세탁
+    label:
+      size: "2"
+      code: K2510LJ142
+      composition:
+        shell: { cotton: 65, wool: 30, nylon: 5 }
+        lining: { cupro: 100 }
+        trim: { cotton: 100 }
+      made_in: 일본
+      care: [손세탁, 표백 금지, 건조기 금지, 그늘에 걸어 말림, 낮은 온도 다림질(덧천), 단독 세탁, 세탁망 사용]
+    notes: 래글런 소매, 포켓 4개, 스냅 버튼
 
   - id: outer-012
     name: 블랙 체크 보아 플리스 자켓
@@ -149,7 +158,15 @@ items:
     pattern: check
     material: polyester
     photo: clothes/outer-012.webp
-    notes: 사이즈 L. 겉감 폴리에스터100(이탈리아 원단, 폴란드 생산), 안감 면100. 숄칼라, 버튼 여밈
+    label:
+      size: L
+      composition:
+        shell: { polyester: 100 }
+        lining: { cotton: 100 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [30℃ 세탁, 합성섬유 코스, 비슷한 색끼리 세탁, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
+    notes: 숄칼라, 버튼 여밈
 
   - id: outer-013
     name: 브라운 노칼라 인너 다운
@@ -163,7 +180,38 @@ items:
     pattern: solid
     material: nylon
     photo: clothes/outer-013.webp
-    notes: JPN L, 품번 NAG-F20-BL003. 겉감·안감 나일론100, 다운80·페더20. 스냅 여밈, 가슴 포켓. 코트 안에 이너로도 입음
+    label:
+      size: JPN L (USA M, EUR M)
+      code: NAG-F20-BL003
+      composition:
+        shell: { nylon: 100 }
+        lining: { nylon: 100 }
+        fill: { down: 80, feather: 20 }
+      made_in: 베트남
+      care: [순한 중성세제, 프린트 부분 문지르지 않기, 직접 다림질 금지]
+    notes: 스냅 여밈, 가슴 포켓. 코트 안에 이너로도 입음
+
+  - id: outer-014
+    name: 브라운 보아 워크 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: brown, secondary: olive, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: knit_blend
+    photo: clothes/outer-014.webp
+    label:
+      size: L
+      composition:
+        shell: { acrylic: 58, polyester: 42 }
+        lining: { cotton: 100 }
+      made_in: 폴란드
+      fabric_from: 영국
+      care: [30℃ 세탁기, 찬물 세탁, 비슷한 색끼리 세탁, 모양 잡아 뉘어 말림, 젖은 채 쌓아두지 않기]
+    notes: 셔츠 칼라, 크롭 기장, 둥근 패치 포켓 3개, 올리브 안감
 
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
