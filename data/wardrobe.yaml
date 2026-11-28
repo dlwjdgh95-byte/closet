@@ -369,6 +369,20 @@ items:
       care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝]
     notes: 히든 플래킷, 셔츠형 칼라, 여유 있는 A라인. 라벨 기호 기준
 
+  - id: outer-022
+    name: 올리브 고어텍스 후디 쉘
+    slot: outer
+    category: shell
+    brand: herno
+    color: { primary: olive, tone: medium }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: other
+    photo: clothes/outer-022.webp
+    notes: Laminar(GORE-TEX) 라인. 방수·방풍·투습·경량 표기, 후드, 지퍼 여밈. 케어·사이즈 라벨 없음, 소재는 겉감 정보가 없어 other
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top

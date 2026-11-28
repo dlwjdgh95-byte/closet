@@ -136,3 +136,9 @@ brands:
     formality: [2, 4]
     silhouette: relaxed
     note: 스톡홀름 기반, 오래 입는 담백한 기본 아이템
+  herno:
+    name: herno
+    moods: [techwear, minimal]
+    formality: [2, 4]
+    silhouette: regular
+    note: 이탈리아의 아우터 전문, 기능성 소재를 테일러링으로 다듬은 옷
