@@ -638,6 +638,125 @@ items:
       care: [미지근한 물 약한 세탁, 뒤집어서 단독 세탁, 중성세제, 표백 금지, 건조기 저온, 다림질 금지, 드라이클리닝 금지]
     notes: '후드 달린 숏 다운. 충전재 다운 비율은 라벨이 일부 가려져 75%로 읽음. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: outer-033
+    name: 블랙 울 유틸리티 베스트
+    slot: outer
+    category: vest
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/outer-033.webp
+    label:
+      size: EUR M/L
+      composition:
+        shell: { wool: 100 }
+    notes: '포켓 여러 개 달린 유틸리티 베스트. 혼용률은 사용자 기억(울 100), 케어 탭 없음. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-034
+    name: 네이비 울 셋업 자켓
+    slot: outer
+    category: blazer
+    brand: cos
+    color: { primary: navy, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/outer-034.webp
+    label:
+      size: US 40R
+      composition:
+        shell: { wool: 100 }
+        lining: { polyester: 100 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
+    notes: '네이비 셋업(bottom-028과 한 벌). 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-035
+    name: 블랙 울 셋업 자켓
+    slot: outer
+    category: blazer
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/outer-035.webp
+    label:
+      code: "1179366 8"
+      composition:
+        shell: { wool: 100 }
+        lining: { polyester: 100 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
+    notes: '블랙 셋업(bottom-029와 한 벌). 사이즈 택 사진 없음. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-036
+    name: 블랙 언라인드 나일론 자켓
+    slot: outer
+    category: blazer
+    brand: aspesi
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: nylon
+    photo: clothes/outer-036.webp
+    label:
+      size: XL
+      model: PAPERINO (MOD. I512)
+      code: "19069079"
+      composition:
+        shell: { nylon: 80, elastane: 20 }
+      made_in: 불가리아
+      care: [30도 세탁, 표백 금지, 건조기 금지, 110도 이하 다림질, 드라이클리닝 P]
+    notes: '안감 없는 가벼운 스트레치 자켓. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-037
+    name: 올리브 필드 셔츠자켓
+    slot: outer
+    category: jacket
+    brand: aspesi
+    color: { primary: olive, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: polyester
+    photo: clothes/outer-037.webp
+    label:
+      size: XL
+      composition:
+        shell: { polyester: 70, nylon: 30 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 110도 이하 다림질, 드라이클리닝 P]
+    notes: '플랩 포켓 4개 필드 자켓. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-038
+    name: 그린 크림 오렌지 바람막이
+    slot: outer
+    category: shell
+    brand: jw_anderson
+    color: { primary: green, secondary: ivory, tone: medium }
+    formality: 1
+    fit: relaxed
+    warmth: 2
+    pattern: other
+    material: nylon
+    label:
+      size: XL
+      made_in: 베트남
+      care: [찬물 세탁, 드라이클리닝 금지]
+    notes: 'JW Anderson x 유니클로. 사진이 전달되지 않아 누끼 없음, 라벨은 대화로 받은 내용만 반영(혼용률 미확인, 소재 나일론 추정). 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-019
     name: 카키 오가닉 코튼 셔츠
     slot: top
@@ -941,6 +1060,208 @@ items:
       made_in: 캄보디아
       care: [30도 세탁 네트 사용, 건조기 금지]
     notes: 'JW Anderson x 유니클로 협업. 가슴 주머니. 포멀·핏·보온도는 사진 기준 추정'
+  - id: top-034
+    name: 아이보리 코튼 셔츠
+    slot: top
+    category: shirt
+    brand: maison_margiela
+    color: { primary: ivory, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-034.webp
+    label:
+      size: "42"
+      code: S30DL0381 S44397
+      season: "2018"
+      made_in: 루마니아
+      care: [30도 약한 세탁]
+    notes: '네 땀 스티치 숫자 라벨. 혼용률 미확인(면 추정). 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-035
+    name: 화이트 레드 스트라이프 밴드칼라 셔츠
+    slot: top
+    category: shirt
+    brand: jw_anderson
+    color: { primary: white, secondary: red, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: stripe
+    material: cotton
+    photo: clothes/top-035.webp
+    label:
+      size: XL
+      composition:
+        shell: { cotton: 100 }
+      made_in: 중국
+    notes: 'JW Anderson x 유니클로. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-036
+    name: 네이비 하프집 오버셔츠
+    slot: top
+    category: shirt
+    brand: arket
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/top-036.webp
+    label:
+      size: EUR 52 (UK 42R, CN 180/104A)
+      code: 0932271-003
+      composition:
+        shell: { cotton: 56, lyocell: 44 }
+      made_in: 중국
+      care: [뒤집어서 세탁, 뒷면 다림질]
+    notes: 'O/N 216896. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-037
+    name: 토프 하프집 오버셔츠
+    slot: top
+    category: shirt
+    brand: arket
+    color: { primary: beige, secondary: brown, tone: medium }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    label:
+      size: EUR 52 (UK 42R, CN 180/104A)
+      code: "0932271"
+      composition:
+        shell: { cotton: 56, lyocell: 44 }
+      made_in: 중국
+      care: [뒤집어서 세탁, 뒷면 다림질]
+    notes: '네이비(top-036)와 같은 모델, 라벨은 사용자 지시로 네이비와 동일. 사진이 전달되지 않아 누끼 없음. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-038
+    name: 네이비 오버록 셔츠
+    slot: top
+    category: shirt
+    brand: maison_margiela
+    color: { primary: navy, secondary: beige, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-038.webp
+    label:
+      size: "42"
+      code: S30DL0347 S43001
+      composition:
+        shell: { cotton: 100 }
+      made_in: 루마니아
+      care: [30도 약한 세탁, 그늘에 뉘어 건조]
+    notes: '앞섶과 소매에 베이지 오버록 트림. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-039
+    name: 블랙 셔츠
+    slot: top
+    category: shirt
+    brand: maison_margiela
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-039.webp
+    label:
+      size: "42"
+      code: S50DL0278 S44697
+      composition:
+        shell: { cotton: 62, polyester: 38 }
+      made_in: 이탈리아
+      care: [손세탁, 다림질 금지]
+    notes: '포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-040
+    name: 블랙 핀스트라이프 플래킷 셔츠
+    slot: top
+    category: shirt
+    brand: our_legacy
+    color: { primary: black, secondary: white, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: stripe
+    material: other
+    photo: clothes/top-040.webp
+    label:
+      size: "50"
+      model: Placket Shirt
+      code: M1202PB
+      composition:
+        shell: { viscose: 60, rayon: 40 }
+        lining: { cotton: 65, lyocell: 35 }
+      fabric_from: 포르투갈
+    notes: '흰 세로 줄무늬. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-041
+    name: 라이트블루 셔츠
+    slot: top
+    category: shirt
+    brand: maison_margiela
+    color: { primary: skyblue, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    label:
+      size: "42"
+      code: S30DL0360 S43001
+      composition:
+        shell: { cotton: 100 }
+        cuffs: { silk: 100 }
+      made_in: 이탈리아
+    notes: '사진이 전달되지 않아 누끼 없음, 라벨은 대화로 받은 내용 반영. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-042
+    name: 크림 라일락 그레이 스트라이프 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: ivory, secondary: purple, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: stripe
+    material: cotton
+    label:
+      size: US 16½ (MX 42)
+      fit_name: Regular
+      composition:
+        shell: { cotton: 70, linen: 30 }
+      made_in: 튀르키예
+    notes: '사진이 전달되지 않아 누끼 없음, 라벨은 대화로 받은 내용 반영. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-043
+    name: 블루 그레이 화이트 스트라이프 셔츠
+    slot: top
+    category: shirt
+    brand: cos
+    color: { primary: blue, secondary: gray, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: stripe
+    material: cotton
+    label:
+      size: US 16½ (MX 42)
+      fit_name: Regular
+      composition:
+        shell: { cotton: 70, linen: 30 }
+      made_in: 튀르키예
+    notes: 'top-042와 같은 모델, 라벨은 사용자 지시로 동일하게. 사진이 전달되지 않아 누끼 없음, 라벨은 대화로 받은 내용 반영. 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
@@ -1580,6 +1901,47 @@ items:
       fabric_from: 이탈리아
       care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝만 P]
     notes: '울 섞인 오돌토돌한 원단, 밴딩에 끈 허리. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-028
+    name: 네이비 울 셋업 팬츠
+    slot: bottom
+    category: slacks
+    brand: cos
+    color: { primary: navy, tone: dark }
+    formality: 4
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/bottom-028.webp
+    label:
+      size: US 28R
+      composition:
+        shell: { wool: 100 }
+        lining: { polyester: 100 }
+      made_in: 튀르키예
+      care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
+    notes: '네이비 셋업(outer-034와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-029
+    name: 블랙 울 셋업 팬츠
+    slot: bottom
+    category: slacks
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    label:
+      size: US 28R
+      composition:
+        shell: { wool: 100 }
+        lining: { polyester: 100 }
+      made_in: 튀르키예
+      care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
+    notes: '블랙 셋업(outer-035와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 검은 바지와 어두운 배경이 겹쳐 누끼 실패, 그림으로 표시. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: shoes-001
     name: 블랙 더비 슈즈

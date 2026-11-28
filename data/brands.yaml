@@ -184,3 +184,9 @@ brands:
     formality: [1, 2]
     silhouette: relaxed
     note: 미국 아웃도어, 눕시 같은 다운이 대표
+  maison_margiela:
+    name: maison margiela
+    moods: [minimal, contemporary]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 파리의 해체주의 하우스, 네 땀 스티치 숫자 라벨
