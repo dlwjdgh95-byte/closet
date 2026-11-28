@@ -1545,9 +1545,9 @@ items:
     notes: 오가닉 코튼, 헤링본 질감 드로스트링 팬츠. 포멀·핏·보온도는 사진 기준 추정
 
   - id: bottom-026
-    name: 올리브 새틴 알바 팬츠
+    name: 올리브 큐프라 실비안 팬츠
     slot: bottom
-    category: alva
+    category: sylvian
     brand: ymc
     color: { primary: olive, tone: medium }
     formality: 2
@@ -1558,7 +1558,7 @@ items:
     photo: clothes/bottom-026.webp
     label:
       size: M
-    notes: '광택 있는 워싱 원단, 밴딩 허리에 단추 하나. 혼용률·생산국은 라벨 사진이 없어 미등록. 소재·포멀·핏·보온도는 사진 기준 추정'
+    notes: '큐프라 소재(사용자 확인), 광택 있는 워싱 원단, 밴딩 허리에 단추 하나. 혼용률·생산국은 라벨 사진이 없어 미등록. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: bottom-027
     name: 네이비 시어서커 알바 팬츠
