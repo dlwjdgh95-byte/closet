@@ -305,6 +305,29 @@ items:
       care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
     notes: 캠프 칼라, 플랩 포켓 2개, 안감 없는 얇은 울 자켓
 
+  - id: outer-019
+    name: 네이비 울 피코트
+    slot: outer
+    category: peacoat
+    brand: arket
+    color: { primary: navy, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 5
+    pattern: solid
+    material: wool
+    photo: clothes/outer-019.webp
+    label:
+      size: "EUR 50 (UK 40R, US 40R, CN 175/100A)"
+      code: 1093947-002
+      composition:
+        shell: { wool: 70, nylon: 24, acrylic: 2, polyester: 2, other: 2 }
+        lining: { polyester: 100 }
+      made_in: 루마니아
+      fabric_from: 이탈리아 (Nova Fides, 프라토)
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 중온 다림질(140~160℃), 드라이클리닝]
+    notes: 더블 브레스티드, 큰 칼라, 플랩 포켓. 최초 생산 2023-06-19
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top

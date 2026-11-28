@@ -130,3 +130,9 @@ brands:
     formality: [2, 3]
     silhouette: relaxed
     note: 스톡홀름의 컨템포러리, 데님과 오버사이즈 실루엣이 강점
+  arket:
+    name: arket
+    moods: [minimal, contemporary]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 스톡홀름 기반, 오래 입는 담백한 기본 아이템
