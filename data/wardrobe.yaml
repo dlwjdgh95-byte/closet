@@ -348,6 +348,27 @@ items:
       care: [찬물 손세탁, 단독 세탁·건조, 비틀어 짜지 않기, 젖은 상태에서 모양 잡아 건조, 젖은 채 쌓아두지 않기, 스팀 금지]
     notes: 버진 울 85%. 보일드 울 질감, 밑단 프린지, 패치 포켓 3개, 버튼 여밈
 
+  - id: outer-021
+    name: 블랙 울 발마칸 코트
+    slot: outer
+    category: coat
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: wool
+    photo: clothes/outer-021.webp
+    label:
+      size: "EUR 52 (CN 180/104A)"
+      composition:
+        shell: { wool: 69, polyamide: 27, cashmere: 4 }
+        lining: { viscose: 100 }
+      made_in: 루마니아
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝]
+    notes: 히든 플래킷, 셔츠형 칼라, 여유 있는 A라인. 라벨 기호 기준
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
