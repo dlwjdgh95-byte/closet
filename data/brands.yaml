@@ -142,6 +142,24 @@ brands:
     formality: [1, 2]
     silhouette: regular
     note: 군복·워크웨어에서 따온 국내 브랜드(N37°56')
+  muji:
+    name: muji
+    moods: [minimal, contemporary]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 무인양품, 장식을 덜어낸 담백한 기본 아이템
+  buzz_rickson:
+    name: buzz rickson's
+    moods: [amekaji, workwear]
+    formality: [1, 2]
+    silhouette: regular
+    note: 일본의 밀리터리·워크웨어 복각 브랜드
+  altea:
+    name: altea
+    moods: [classic, contemporary]
+    formality: [3, 4]
+    silhouette: regular
+    note: 밀라노 기반의 이탈리아 테일러링·니트
   arket:
     name: arket
     moods: [minimal, contemporary]

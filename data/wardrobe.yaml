@@ -1131,6 +1131,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    photo: clothes/top-037.webp
     label:
       size: EUR 52 (UK 42R, CN 180/104A)
       code: "0932271"
@@ -1138,7 +1139,7 @@ items:
         shell: { cotton: 56, lyocell: 44 }
       made_in: 중국
       care: [뒤집어서 세탁, 뒷면 다림질]
-    notes: '네이비(top-036)와 같은 모델, 라벨은 사용자 지시로 네이비와 동일. 사진이 전달되지 않아 누끼 없음. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '네이비(top-036)와 같은 모델, 라벨은 사용자 지시로 네이비와 동일. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: top-038
     name: 네이비 오버록 셔츠
@@ -1366,6 +1367,134 @@ items:
       care: [물세탁 금지, 드라이클리닝]
     notes: 'Tessuto Marzotto 원단, Wool Plain Weave. bottom-030과 한 벌. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: top-047
+    name: 화이트 베이지 스트라이프 BD 셔츠
+    slot: top
+    category: shirt
+    brand: muji
+    color: { primary: white, secondary: beige, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: stripe
+    material: cotton
+    photo: clothes/top-047.webp
+    label:
+      size: L (가슴둘레 96-104cm, 키 172-180cm)
+      code: 341810-350 25-02 AC4AAA5A
+      composition:
+        shell: { cotton: 100 }
+      made_in: 베트남
+      care: [40도 물세탁, 표백 금지, 건조기 금지, 드라이클리닝 금지, 그늘 건조, 중온 다림질]
+    notes: '포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-048
+    name: 블루 화이트 스트라이프 BD 옥스퍼드 셔츠
+    slot: top
+    category: shirt
+    brand: arket
+    color: { primary: blue, secondary: white, tone: light }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: stripe
+    material: cotton
+    photo: clothes/top-048.webp
+    label:
+      size: EUR 52 (CN 180/104A)
+      fit_name: Regular Fit
+      code: '0518009'
+      composition:
+        shell: { cotton: 100 }
+      made_in: 튀르키예
+      care: [40도 물세탁, 표백 금지, 드라이클리닝 금지, 그늘 건조, 중온 다림질]
+    notes: '2020-09-14 첫 생산. 품번은 사진에 일부만 보여 앞 7자리만 기록. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-049
+    name: 블루 샴브레이 워크 셔츠
+    slot: top
+    category: shirt
+    brand: buzz_rickson
+    color: { primary: blue, tone: medium }
+    formality: 1
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-049.webp
+    label:
+      size: 16-16½
+      code: BR25995
+      composition:
+        shell: { cotton: 100 }
+      care: [30도 물세탁, 표백 금지, 건조기 금지, 저온 다림질]
+    notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: top-050
+    name: 블랙 옥스퍼드 BD 셔츠
+    slot: top
+    category: shirt
+    brand: arket
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-050.webp
+    label:
+      size: EUR 50 (CN 175/100A)
+      fit_name: Relaxed Fit
+      composition:
+        shell: { cotton: 100 }
+      care: [단독 세탁, 40도 물세탁, 표백 금지, 중온 다림질(160도)]
+    notes: '생산국·건조 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-041
+    name: 네이비 헤링본 울 블레이저
+    slot: outer
+    category: blazer
+    brand: altea
+    color: { primary: navy, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 3
+    pattern: other
+    material: wool
+    photo: clothes/outer-041.webp
+    label:
+      size: L
+      composition:
+        shell: { wool: 100 }
+        lining: { viscose: 67, polyamide: 29, elastane: 4 }
+        sleeve_lining: { polyester: 95, elastane: 5 }
+      made_in: 이탈리아
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝(부드러운 공정)만]
+    notes: '버진 울. 안감이 얇은 언스트럭처드 블레이저. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-042
+    name: 그레이 불헤드 블레이저
+    slot: outer
+    category: blazer
+    brand: our_legacy
+    color: { primary: gray, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/outer-042.webp
+    label:
+      size: '50'
+      fit_name: New Bullhead Blazer
+      code: M2200NG
+      composition:
+        shell: { wool: 100 }
+        lining: { viscose: 100 }
+      fabric_from: 이탈리아
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝(트리클로로에틸렌 제외 용제, 부드러운 공정)]
+    notes: '버진 울, 단추는 소뿔 100%. 포켓 안감·생산국은 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
@@ -1570,6 +1699,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    photo: clothes/bottom-030.webp
     label:
       size: '46'
       code: 131007-164
@@ -1577,7 +1707,7 @@ items:
         shell: { wool: 100 }
         lining: { viscose: 100 }
       made_in: 루마니아
-    notes: 'outer-040과 한 벌. 전체 사진이 전달되지 않아 누끼 없음. 포멀·핏·보온도는 사진 기준 추정'
+    notes: 'outer-040과 한 벌. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: bottom-001
     name: 차콜 울 슬랙스
@@ -2058,6 +2188,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    photo: clothes/bottom-029.webp
     label:
       size: US 28R
       composition:
@@ -2065,7 +2196,7 @@ items:
         lining: { polyester: 100 }
       made_in: 튀르키예
       care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
-    notes: '블랙 셋업(outer-035와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 검은 바지와 어두운 배경이 겹쳐 누끼 실패, 그림으로 표시. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '블랙 셋업(outer-035와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: shoes-001
     name: 블랙 더비 슈즈
