@@ -328,6 +328,26 @@ items:
       care: [물세탁 금지, 표백 금지, 건조기 금지, 중온 다림질(140~160℃), 드라이클리닝]
     notes: 더블 브레스티드, 큰 칼라, 플랩 포켓. 최초 생산 2023-06-19
 
+  - id: outer-020
+    name: 블랙 보일드 울 프린지 자켓
+    slot: outer
+    category: jacket
+    brand: ymc
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: wool
+    photo: clothes/outer-020.webp
+    label:
+      size: L
+      composition:
+        shell: { wool: 85, polyester: 15 }
+      made_in: 폴란드
+      care: [찬물 손세탁, 단독 세탁·건조, 비틀어 짜지 않기, 젖은 상태에서 모양 잡아 건조, 젖은 채 쌓아두지 않기, 스팀 금지]
+    notes: 버진 울 85%. 보일드 울 질감, 밑단 프린지, 패치 포켓 3개, 버튼 여밈
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
