@@ -769,8 +769,12 @@ items:
     material: cotton
     photo: clothes/top-027.webp
     label:
+      size: L
+      composition:
+        shell: { cotton: 100 }
+      made_in: 중국
       care: [40도 세탁]
-    notes: '유니클로 U. 큰 가슴 주머니 2개. 사이즈·혼용률·생산국은 라벨 판독 불가라 미등록. 소재·포멀·핏·보온도는 사진 기준 추정'
+    notes: '유니클로 U. 큰 가슴 주머니 2개. 사이즈·생산국은 토프와 동일, 혼용률은 사용자 지정(면 100). 포멀·핏·보온도는 사진 기준 추정'
   - id: top-028
     name: 토프 브라운 셔츠
     slot: top
@@ -785,9 +789,11 @@ items:
     photo: clothes/top-028.webp
     label:
       size: L
+      composition:
+        shell: { cotton: 100 }
       made_in: 중국
       care: [40도 세탁]
-    notes: '유니클로 U. 혼용률 미확인. 소재·포멀·핏·보온도는 사진 기준 추정'
+    notes: '유니클로 U. 혼용률은 사용자 지정(면 100). 포멀·핏·보온도는 사진 기준 추정'
   - id: top-029
     name: 라이트블루 릴랙스드 BD 셔츠
     slot: top
@@ -844,8 +850,10 @@ items:
     label:
       size: M
       code: HLB1WMN / DK211E-MMTH35113
+      composition:
+        shell: { cotton: 100 }
       care: [찬물 세탁 뒤집어서 같은 색과, 염소 표백 금지, 건조기 저온 또는 그늘 건조, 저온 다림질]
-    notes: '혼용률·생산국 라벨 미확인(면 데님 추정). 포멀·핏·보온도는 사진 기준 추정'
+    notes: '혼용률은 사용자 지정(면 100), 생산국 미확인. 포멀·핏·보온도는 사진 기준 추정'
   - id: top-032
     name: 라이트블루 체크 BD 셔츠
     slot: top
