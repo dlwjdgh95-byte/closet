@@ -29,8 +29,15 @@ def representative_temps(closet):
     return temps
 
 
+def real_only(closet):
+    """실제 옷(누끼 사진 있는 옷)이 있는 슬롯은 샘플 옷을 뺍니다. 신발처럼 아직 없는 슬롯만 샘플로 채웁니다."""
+    real_slots = {it["slot"] for it in closet.items if it.get("photo")}
+    closet.items = [it for it in closet.items if it.get("photo") or it["slot"] not in real_slots]
+    return closet
+
+
 def build():
-    closet = data.load()
+    closet = real_only(data.load())
     scenarios, used = {}, set()
     for tpo in closet.tpo:
         for warmth, temp in representative_temps(closet).items():

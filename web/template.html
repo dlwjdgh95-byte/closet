@@ -440,7 +440,8 @@ function hit() {                    // 빵
 
 /* ---------- 상태 ---------- */
 const stage = $("stage"), film = $("film");
-const state = { tpo: Object.keys(DATA.tpo)[0], index: 0, busy: false, open: false, opened: 0 };
+const WEEKEND = [0, 6].includes(new Date().getDay());   // 주말엔 데이트부터
+const state = { tpo: WEEKEND && DATA.tpo.date ? "date" : Object.keys(DATA.tpo)[0], index: 0, busy: false, open: false, opened: 0 };
 const FIRST_RATE = 2, AGAIN_RATE = 2.8;   // 10초짜리 영상을 처음엔 5초, 다시 열 땐 더 빠르게
 
 function warmthFor(temp) {
@@ -553,7 +554,7 @@ function reset() {
 }
 
 $("tpo-pills").outerHTML = Object.entries(DATA.tpo).map(([k, label], i) =>
-  `<label class="pill"><input type="radio" name="tpo" id="tpo-${k}" value="${k}"${i ? "" : " checked"}><span>${label}</span></label>`).join("");
+  `<label class="pill"><input type="radio" name="tpo" id="tpo-${k}" value="${k}"${k === state.tpo ? " checked" : ""}><span>${label}</span></label>`).join("");
 $("controls").addEventListener("input", (e) => {
   if (e.target.name === "tpo") state.tpo = e.target.value;
   if (e.target.id === "sound") return;
