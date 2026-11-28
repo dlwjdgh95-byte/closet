@@ -226,3 +226,15 @@ brands:
     formality: [2, 3]
     silhouette: regular
     note: 영국 왁스 재킷 하우스, 여기선 arket 협업 라인
+  thisisneverthat:
+    name: thisisneverthat
+    moods: [street, sporty]
+    formality: [1, 2]
+    silhouette: relaxed
+    note: 서울 기반 스트리트 브랜드, 나일론·워크 계열 편한 실루엣
+  ciota:
+    name: CIOTA
+    moods: [amekaji, workwear]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 일본 데님 브랜드, 정직한 인디고 데님

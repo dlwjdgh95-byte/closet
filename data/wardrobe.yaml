@@ -1792,6 +1792,93 @@ items:
       care: [40도 물세탁(같은 색끼리), 중성세제만, 텀블건조 금지, 표백 금지, 다림질 중온, 드라이클리닝 금지]
     notes: '핏·보온도는 사진 기준 추정'
 
+  - id: bottom-036
+    name: 블랙워치 체크 나일론 팬츠
+    slot: bottom
+    category: easypants
+    brand: thisisneverthat
+    color: { primary: navy, secondary: green, tone: dark }
+    formality: 1
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: nylon
+    photo: clothes/bottom-036.webp
+    label:
+      size: S
+      code: TN221WPAOP03
+      composition:
+        shell: { nylon: 59, cotton: 41 }
+        pocket_lining: { polyester: 65, cotton: 35 }
+      made_in: 베트남
+      care: [30도 중성세제 물세탁, 표백 금지, 나머지 항목은 금지 표시(아이콘 판독 불확실)]
+    notes: '제조 2021년 12월, 수입 기도산업. 밴딩+드로코드, 밑단 지퍼. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-037
+    name: 블랙 세컨드컷 데님
+    slot: bottom
+    category: denim
+    brand: our_legacy
+    color: { primary: black, tone: dark }
+    formality: 2
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: denim
+    photo: clothes/bottom-037.webp
+    label:
+      size: '30'
+      fit_name: Second Cut
+      code: M2205SB
+      composition:
+        shell: { cotton: 100 }
+        pocket_lining: { cotton: 100 }
+      made_in: 포르투갈
+      fabric_from: 이탈리아
+      care: [40도 물세탁, 표백 금지, 텀블건조 금지, 다림질 중온, 드라이클리닝(트리클로로에틸렌 제외), 안료염색이라 물빠짐·이염 주의]
+    notes: '단추는 황동 100%. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-038
+    name: 네이비 코듀로이 팬츠
+    slot: bottom
+    category: corduroy
+    brand: cos
+    color: { primary: navy, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-038.webp
+    label:
+      size: EUR 44
+      code: '11005518'
+      composition:
+        shell: { cotton: 100 }
+      made_in: 튀르키예
+      care: [뒤집어 세탁(약 30도), 뒤집어 다림질, 걸어서 건조, 표백 금지]
+    notes: 'CN 175/76A, O/N 538709. 굵은 골 코듀로이. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: bottom-039
+    name: 인디고 와이드 데님
+    slot: bottom
+    category: denim
+    brand: ciota
+    color: { primary: navy, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: denim
+    photo: clothes/bottom-039.webp
+    label:
+      size: '30'
+      code: PTLM-25BG
+      composition:
+        shell: { cotton: 100 }
+      care: [30도 물세탁, 나머지 항목은 금지 표시(아이콘 판독 불확실)]
+    notes: '생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+
   - id: bottom-001
     name: 차콜 울 슬랙스
     slot: bottom
