@@ -213,6 +213,30 @@ items:
       care: [30℃ 세탁기, 찬물 세탁, 비슷한 색끼리 세탁, 모양 잡아 뉘어 말림, 젖은 채 쌓아두지 않기]
     notes: 셔츠 칼라, 크롭 기장, 둥근 패치 포켓 3개, 올리브 안감
 
+  - id: outer-015
+    name: 블랙 돌핀 코트
+    slot: outer
+    category: coat
+    brand: our_legacy
+    color: { primary: black, tone: dark }
+    formality: 4
+    fit: relaxed
+    warmth: 4
+    pattern: solid
+    material: polyester
+    photo: clothes/outer-015.webp
+    label:
+      size: "52"
+      model: Dolphin Coat
+      code: M4190DB
+      season: 2019 FW
+      composition:
+        shell: { polyester: 55, wool: 45 }
+        lining: { viscose: 100 }
+      fabric_from: 포르투갈
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
+    notes: 싱글 3버튼 노치드 라펠 롱코트, 테일러드 구조
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top

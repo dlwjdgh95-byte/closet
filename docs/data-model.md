@@ -52,7 +52,7 @@
 | `label` | 선택, 케어라벨 정보 (아래) | 세탁·보관, 이후 소재 기반 규칙 |
 | `notes` | 선택 | 메모 |
 
-`label` 칸: `size`, `code`(품번), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). 대표 소재 `material`은 겉감의 주 섬유로 정합니다.
+`label` 칸: `size`, `model`(모델명), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). 대표 소재 `material`은 겉감의 주 섬유로 정합니다.
 
 계절 태그는 따로 두지 않고 `warmth`로 대신합니다. 기온과 바로 대응되어 날씨 반영이 쉽습니다.
 

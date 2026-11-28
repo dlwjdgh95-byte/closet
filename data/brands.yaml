@@ -117,3 +117,9 @@ brands:
     formality: [2, 3]
     silhouette: relaxed
     note: 일본 침낭 공방에서 시작한 다운, 아웃도어 기능을 일상복으로
+  our_legacy:
+    name: our legacy
+    moods: [minimal, contemporary]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 스톡홀름의 절제된 테일러링, 클래식을 느슨하게 비튼 옷
