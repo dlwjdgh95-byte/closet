@@ -944,6 +944,27 @@ items:
       care: [손세탁, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
     notes: 칼라일 팬츠(Carlyle Pant) 헤링본, 밑단 턴업. 헤링본 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정)
 
+  - id: bottom-017
+    name: 브라운 체크 시어서커 팬츠
+    slot: bottom
+    category: slacks
+    brand: ymc
+    color: { primary: brown, tone: medium }
+    formality: 3
+    fit: relaxed
+    warmth: 2
+    pattern: check
+    material: cotton
+    photo: clothes/bottom-017.webp
+    label:
+      size: "28"
+      composition:
+        shell: { cotton: 99, elastane: 1 }
+      made_in: 폴란드
+      fabric_from: 이탈리아
+      care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구와 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조, 건조기 금지, 다림질 저온]
+    notes: 투턱, 밑단 턴업, 시어서커 질감의 미세 체크. 포멀·핏·보온도는 사진 기준 추정
+
   - id: shoes-001
     name: 블랙 더비 슈즈
     slot: shoes
