@@ -403,6 +403,124 @@ items:
       care: [물세탁 금지, 필요할 때만 염소계 아닌 표백제, 그늘에 걸어 말림, 중온 다림질(150℃), 드라이클리닝]
     notes: 릴랙스드 핏 울 셔츠
 
+  - id: outer-023
+    name: 크림 베드포드 자켓
+    slot: outer
+    category: bedford
+    brand: engineered_garments
+    color: { primary: ivory, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-023.webp
+    label:
+      size: M
+    notes: 베드포드 자켓(Bedford Jacket). 케어 라벨 사진 없음, 혼용률 미확인. 질감 있는 면·리넨 느낌. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-024
+    name: 올리브 베드포드 자켓
+    slot: outer
+    category: bedford
+    brand: engineered_garments
+    color: { primary: olive, tone: medium }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-024.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 80, polyester: 20 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 베드포드 자켓(Bedford Jacket). 패치 포켓 다수. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-025
+    name: 브라운 베드포드 자켓
+    slot: outer
+    category: bedford
+    brand: engineered_garments
+    color: { primary: brown, tone: medium }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-025.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 100 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 베드포드 자켓(Bedford Jacket). 러스트 브라운. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-026
+    name: 블랙 코듀로이 로이터 자켓
+    slot: outer
+    category: loiter
+    brand: engineered_garments
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/outer-026.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 100 }
+        sleeve_lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 로이터 자켓(Loiter Jacket) 굵은 골 코듀로이. 블랙 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: outer-027
+    name: 차콜 헤링본 로이터 자켓
+    slot: outer
+    category: loiter
+    brand: engineered_garments
+    color: { primary: charcoal, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/outer-027.webp
+    label:
+      size: M
+      composition:
+        shell: { polyester: 37, acrylic: 36, wool: 21, silk: 4, polyurethane: 2 }
+        lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [손세탁, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 로이터 자켓(Loiter Jacket) 헤링본. 차콜 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: top-018
+    name: 블루 샤브레이 웨스턴 셔츠
+    slot: top
+    category: shirt
+    brand: engineered_garments
+    color: { primary: blue, tone: medium }
+    formality: 2
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/top-018.webp
+    label:
+      size: M
+      composition:
+        shell: { cotton: 100 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 샤브레이 웨스턴 셔츠(스냅 버튼, 플랩 포켓). (포멀/핏/보온도는 사진 기준 추정)
+
   - id: top-001
     name: 화이트 옥스퍼드 셔츠
     slot: top
@@ -739,6 +857,88 @@ items:
     warmth: 1
     pattern: solid
     material: linen
+
+  - id: bottom-013
+    name: 크림 퍼티그 팬츠
+    slot: bottom
+    category: fatigue
+    brand: engineered_garments
+    color: { primary: ivory, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: solid
+    material: cotton
+    photo: clothes/bottom-013.webp
+    label:
+      size: S
+      composition:
+        shell: { cotton: 90, linen: 10 }
+      made_in: 미국
+      care: [기계세탁 불가, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 퍼티그 팬츠(Fatigue Pant). 드로스트링, 패치 포켓. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-014
+    name: 브라운 트위드 칼라일 팬츠
+    slot: bottom
+    category: carlyle
+    brand: engineered_garments
+    color: { primary: brown, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/bottom-014.webp
+    label:
+      size: XS
+      composition:
+        shell: { polyester: 60, wool: 40 }
+        knee_lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [기계세탁 30°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 칼라일 팬츠(Carlyle Pant). 사이즈 XS(사용자 확인). (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-015
+    name: 블랙 코듀로이 칼라일 팬츠
+    slot: bottom
+    category: carlyle
+    brand: engineered_garments
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: cotton
+    photo: clothes/bottom-015.webp
+    label:
+      size: S
+      composition:
+        shell: { cotton: 100 }
+      made_in: 미국
+      care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 칼라일 팬츠(Carlyle Pant) 굵은 골 코듀로이, 밑단 턴업. 블랙 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정)
+
+  - id: bottom-016
+    name: 차콜 헤링본 칼라일 팬츠
+    slot: bottom
+    category: carlyle
+    brand: engineered_garments
+    color: { primary: charcoal, tone: dark }
+    formality: 3
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/bottom-016.webp
+    label:
+      size: S
+      composition:
+        shell: { polyester: 37, acrylic: 36, wool: 21, silk: 4, polyurethane: 2 }
+        knee_lining: { polyester: 51, cotton: 49 }
+      made_in: 미국
+      care: [손세탁, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
+    notes: 칼라일 팬츠(Carlyle Pant) 헤링본, 밑단 턴업. 헤링본 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정)
 
   - id: shoes-001
     name: 블랙 더비 슈즈

@@ -117,6 +117,12 @@ brands:
     formality: [2, 3]
     silhouette: relaxed
     note: 일본 침낭 공방에서 시작한 다운, 아웃도어 기능을 일상복으로
+  engineered_garments:
+    name: engineered garments
+    moods: [workwear, amekaji]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 뉴욕 기반, 밀리터리·워크웨어를 테일러링으로 푼 유틸리티 룩 (미국 생산)
   our_legacy:
     name: our legacy
     moods: [minimal, contemporary]
