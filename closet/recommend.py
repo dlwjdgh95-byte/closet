@@ -7,7 +7,7 @@ from .data import shape
 CORE_SLOTS = ("outer", "top", "bottom", "shoes")
 FIT_WIDTH = {"slim": 0, "regular": 1, "relaxed": 2, "oversized": 3}
 AXIS_LABELS = {"color": "색", "formality": "격식", "fit": "핏", "mood": "무드"}
-TUCK_LABELS = {"tucked": "넣입", "half": "반넣입", "untucked": "빼입"}
+TUCK_LABELS = {"tucked": "넣입", "untucked": "빼입"}   # 반넣입은 쓰지 않음(사용자 지시)
 
 
 @dataclass
@@ -24,7 +24,7 @@ class Outfit:
     reasons: dict = field(default_factory=dict)
     total: float = 0.0
     weather_gap: int = 0             # 목표 보온도와의 차이. 0이면 날씨에 딱 맞음
-    tuck: str = ""                   # tucked / half / untucked (점수에는 넣지 않고 표시만)
+    tuck: str = ""                   # tucked / untucked (점수에는 넣지 않고 표시만)
 
     @property
     def core(self):
@@ -210,7 +210,7 @@ def score_outfit(closet, ctx, outfit):
 # ---------- 3. 넣입/빼입 ----------
 
 def tuck_style(top, bottom, outer=None):
-    """상의를 넣어 입을지 정합니다. (tucked | half | untucked, 이유). 위 규칙부터 먼저 적용합니다.
+    """상의를 넣어 입을지 정합니다. (tucked | untucked, 이유). 위 규칙부터 먼저 적용합니다.
 
     표시만 하고 점수에는 넣지 않습니다. 모양 속성 대부분이 사진 추정값이라 순위를 흔들지 않게 합니다.
     """
@@ -246,9 +246,6 @@ def tuck_style(top, bottom, outer=None):
         return "tucked", "짧은 아우터 아래 긴 셔츠"
     if top["fit"] == "oversized":
         return "untucked", "오버핏 상의"
-    if (t["length"] == "long" and t["hem"] == "curved" and top.get("warmth", 9) <= 2
-            and bottom["fit"] in ("relaxed", "oversized") and bottom["formality"] <= 3):
-        return "half", "긴 셔츠에 여유 있는 하의"
     return "untucked", "기본"
 
 

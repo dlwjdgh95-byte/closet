@@ -45,7 +45,7 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(t("top-033", "bottom-028", "outer-034"), "tucked")   # 셋업
         self.assertEqual(t("top-033", "bottom-045"), "tucked")                # 투턱 하이웨이스트
         self.assertEqual(t("top-029", "bottom-033", "outer-017"), "tucked")   # 크롭 트러커 + 긴 셔츠
-        self.assertEqual(t("top-029", "bottom-033"), "half")                  # 긴 셔츠 + 여유 있는 데님
+        self.assertEqual(t("top-029", "bottom-033"), "untucked")              # 반넣입은 쓰지 않음
         self.assertEqual(t("top-024", "bottom-033"), "untucked")              # 오버핏
         self.assertEqual(t("top-033", "bottom-033", "outer-039"), "untucked") # 베스트는 무시
 
