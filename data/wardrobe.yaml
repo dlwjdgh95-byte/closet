@@ -533,7 +533,8 @@ items:
     color: { primary: blue, tone: medium }
     formality: 2
     fit: regular
-    shape: { length: regular, hem: curved }
+    shape: { length: long, hem: curved }
+    tuck: prefer
     warmth: 2
     pattern: solid
     material: cotton
