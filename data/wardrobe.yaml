@@ -1877,7 +1877,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 1
     fit: relaxed
-    shape: { rise: mid, waist: belted, guess: [rise] }
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2142,7 +2142,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
-    shape: { rise: mid, waist: belted, guess: [rise] }
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: denim
@@ -2301,7 +2301,7 @@ items:
     color: { primary: khaki, tone: medium }
     formality: 2
     fit: relaxed
-    shape: { rise: high, waist: belted, guess: [rise] }
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2483,7 +2483,7 @@ items:
     color: { primary: brown, tone: dark }
     formality: 3
     fit: relaxed
-    shape: { rise: high, waist: belted, guess: [rise] }
+    shape: { rise: mid, waist: belted }
     warmth: 4
     pattern: other
     material: wool
@@ -2505,7 +2505,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
-    shape: { rise: high, waist: belted, guess: [rise] }
+    shape: { rise: mid, waist: belted }
     setup_with: outer-026
     warmth: 4
     pattern: other
@@ -2527,7 +2527,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 3
     fit: relaxed
-    shape: { rise: high, waist: belted, guess: [rise] }
+    shape: { rise: mid, waist: belted }
     setup_with: outer-027
     warmth: 4
     pattern: other
