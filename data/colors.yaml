@@ -13,7 +13,7 @@ colors:
   ivory:    { label: 아이보리, hex: "#eee6d3", neutral: true }
   brown:    { label: 브라운, hex: "#7b5334", neutral: true }
   indigo:   { label: 인디고(데님), hex: "#27375f", neutral: true }
-  khaki:    { label: 카키, hex: "#8b8358",   neutral: false, family: green }
+  khaki:    { label: 카키, hex: "#a8956a",   neutral: true }    # 흙먼지빛 베이지-브라운. 올리브(초록빛)와 다른 색
   olive:    { label: 올리브, hex: "#5c6339", neutral: false, family: green }
   blue:     { label: 블루, hex: "#3f6fb4",   neutral: false, family: blue }
   skyblue:  { label: 스카이블루, hex: "#a9c5e4", neutral: false, family: blue }
