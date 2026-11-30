@@ -4,7 +4,7 @@ import unittest
 from closet import data, llm, weather
 from closet.recommend import (CORE_SLOTS, Context, Outfit, candidates, mood_relation,
                               recommend, score_color, score_fit, score_formality,
-                              target_warmth)
+                              target_warmth, tuck_style)
 
 
 class RecommendTest(unittest.TestCase):
@@ -28,6 +28,26 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
         self.assertEqual(self.by_id["top-016"]["moods"], ["classic", "minimal"])  # 덮어쓰기
         self.assertEqual(self.by_id["acc-001"]["moods"], ["minimal"])            # 브랜드 없음
+
+    def test_shape_defaults_by_category(self):
+        knit = next(it for it in self.closet.items if it["category"] == "knit")
+        self.assertEqual(data.shape(knit)["hem"], "rib")
+        self.assertEqual(data.shape(self.by_id["bottom-018"])["waist"], "elastic")   # ymc 알바
+        self.assertEqual(data.shape(self.by_id["top-023"])["length"], "long")        # 사진으로 정한 값
+        self.assertTrue(data._check_shape({"slot": "top", "shape": {"rise": "high"}}, {}))
+        self.assertTrue(data._check_shape({"id": "a", "slot": "outer", "setup_with": "b"}, {"b": {"id": "b"}}))
+
+    def test_tuck_style(self):
+        t = lambda top, bottom, outer=None: tuck_style(*(self.by_id[i] if i else None for i in (top, bottom, outer)))[0]
+        self.assertEqual(t("top-051", "bottom-045"), "untucked")              # 스웨트셔츠 립 밑단
+        self.assertEqual(t("top-036", "bottom-045"), "untucked")              # 하프집 오버셔츠
+        self.assertEqual(t("top-023", "bottom-018"), "untucked")              # 밴딩 알바 팬츠
+        self.assertEqual(t("top-033", "bottom-028", "outer-034"), "tucked")   # 셋업
+        self.assertEqual(t("top-033", "bottom-045"), "tucked")                # 투턱 하이웨이스트
+        self.assertEqual(t("top-029", "bottom-033", "outer-017"), "tucked")   # 크롭 트러커 + 긴 셔츠
+        self.assertEqual(t("top-029", "bottom-033"), "half")                  # 긴 셔츠 + 여유 있는 데님
+        self.assertEqual(t("top-024", "bottom-033"), "untucked")              # 오버핏
+        self.assertEqual(t("top-033", "bottom-033", "outer-039"), "untucked") # 베스트는 무시
 
     def test_target_warmth(self):
         for temp, want in [(30, 1), (25, 1), (20, 2), (12, 3), (5, 4), (-3, 5)]:

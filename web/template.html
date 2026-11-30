@@ -460,7 +460,8 @@ function renderOutfit(o) {
   const caption = (item) => `<b>${KIND[item.category] || item.category}${item.brand ? ":" : ""}</b>` + (item.brand ? " " + DATA.brands[item.brand] : "");
   const look = (item) => item.photo   // 누끼 사진이 있으면 사진, 없으면 그림
     ? `<img class="photo" src="assets/${item.photo}" alt="${item.name}" draggable="false">` : garment(item);
-  const piece = (item, cls = "") => `<figure class="piece ${cls}${item.photo ? " has-photo" : ""}" style="--i:${i++}">${look(item)}<figcaption>${caption(item)}</figcaption></figure>`;
+  const tuck = (item) => item === it("top") && o.tuck ? ` · ${o.tuck}` : "";   // 상의 꼬리표에 넣입/빼입
+  const piece = (item, cls = "") => `<figure class="piece ${cls}${item.photo ? " has-photo" : ""}" style="--i:${i++}">${look(item)}<figcaption>${caption(item)}${tuck(item)}</figcaption></figure>`;
   const put = (slot, cls) => it(slot) ? piece(it(slot), cls) : "";
   const drape = it("accessory") && it("accessory").category === "muffler";   // 머플러는 걸고, 가방·모자는 바닥에
   const html = `<div class="set${it("outer") ? "" : " no-outer"}">` +

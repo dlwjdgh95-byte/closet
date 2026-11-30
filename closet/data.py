@@ -18,6 +18,36 @@ REQUIRED = ("id", "name", "slot", "category", "color", "formality", "pattern", "
 # 액세서리는 핏이 없고, 가방·모자처럼 계절을 타지 않으면 보온도도 생략합니다.
 REQUIRED_WEARABLE = ("fit", "warmth")
 
+# 넣입/빼입 판단용 모양 속성. 옷에 shape가 없으면 카테고리 기본값을 씁니다.
+SHAPE_FIELDS = {
+    "top": {"length": ("short", "regular", "long"), "hem": ("straight", "curved", "rib")},
+    "bottom": {"rise": ("low", "mid", "high"), "waist": ("belted", "elastic")},
+    "outer": {"length": ("cropped", "regular", "long")},
+}
+TUCK_OVERRIDES = ("never", "prefer")
+_RIB_TOPS = {"knit", "sweatshirt", "hoodie"}
+_STRAIGHT_TOPS = {"tshirt", "polo"}
+_ELASTIC_BOTTOMS = {"alva", "sylvian", "easypants", "sweatpants"}
+_LONG_OUTERS = {"coat", "peacoat"}
+_CROPPED_OUTERS = {"bomber", "blouson"}
+
+
+def shape_defaults(item):
+    """카테고리로 정한 모양 기본값. 사진으로 정한 shape 값이 있으면 그것이 우선합니다."""
+    slot, cat = item.get("slot"), item.get("category")
+    if slot == "top":
+        hem = "rib" if cat in _RIB_TOPS else "straight" if cat in _STRAIGHT_TOPS else "curved"
+        return {"length": "regular", "hem": hem}
+    if slot == "bottom":
+        return {"rise": "mid", "waist": "elastic" if cat in _ELASTIC_BOTTOMS else "belted"}
+    if slot == "outer":
+        return {"length": "long" if cat in _LONG_OUTERS else "cropped" if cat in _CROPPED_OUTERS else "regular"}
+    return {}
+
+
+def shape(item):
+    return {**shape_defaults(item), **{k: v for k, v in (item.get("shape") or {}).items() if k != "guess"}}
+
 
 @dataclass
 class Closet:
@@ -71,6 +101,30 @@ def _check_label(label):
     return errors
 
 
+def _check_shape(it, ids):
+    """shape(모양), tuck(넣입 오버라이드), setup_with(셋업 짝)."""
+    errors = []
+    fields = SHAPE_FIELDS.get(it.get("slot"), {})
+    sh = it.get("shape")
+    if sh is not None:
+        if not fields or not isinstance(sh, dict):
+            return ["shape는 상의·하의·아우터의 사전"]
+        for k, v in sh.items():
+            if k == "guess":
+                errors += [f"shape.guess에 알 수 없는 칸 {g}" for g in v if g not in fields]
+            elif k not in fields:
+                errors.append(f"shape에 알 수 없는 칸 {k}")
+            elif v not in fields[k]:
+                errors.append(f"shape.{k}는 {list(fields[k])} 중 하나")
+    if "tuck" in it and (it.get("slot") != "top" or it["tuck"] not in TUCK_OVERRIDES):
+        errors.append(f"tuck은 상의에만, {list(TUCK_OVERRIDES)} 중 하나")
+    if "setup_with" in it:
+        mate = ids.get(it["setup_with"])
+        if not mate or mate.get("setup_with") != it.get("id"):
+            errors.append("setup_with는 서로를 가리키는 짝이어야 함")
+    return errors
+
+
 def _is_range(v):
     return (isinstance(v, list) and len(v) == 2
             and all(isinstance(x, int) and 1 <= x <= 5 for x in v) and v[0] <= v[1])
@@ -111,6 +165,7 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: silhouette는 {list(SILHOUETTES)} 중 하나")
 
     seen = set()
+    ids = {it.get("id"): it for it in items}
     for i, it in enumerate(items):
         where = f"items[{i}] {it.get('id', '?')}"
         wearable = it.get("slot") != "accessory"
@@ -130,6 +185,7 @@ def validate(data_dir=DATA_DIR):
         if "photo" in it and not (ASSETS_DIR / str(it["photo"])).is_file():
             errors.append(f"{where}: web/assets/{it['photo']} 사진이 없음")
         errors += [f"{where}: {e}" for e in _check_label(it.get("label"))]
+        errors += [f"{where}: {e}" for e in _check_shape(it, ids)]
         for f in ("formality", "warmth"):
             if f in it and not _is_level(it[f]):
                 errors.append(f"{where}: {f}는 1~5 정수")
