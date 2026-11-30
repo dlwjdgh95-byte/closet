@@ -92,7 +92,7 @@ body {
   position: absolute; inset: 0; z-index: 3; pointer-events: none;
 }
 .set {
-  position: absolute; left: 24%; right: 24.4%; top: calc(11.1% - var(--g) * .016); bottom: 3.5%;
+  position: absolute; left: 24%; right: 24.4%; top: calc(11.1% - var(--g) * .016); bottom: calc((var(--sh) - 100cqh) / 2 + var(--sh) * .035);   /* 무대가 장면 아래를 자르면 그만큼 올림 */
   display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 49fr) minmax(0, 51fr);
   column-gap: calc(var(--sw) * .01);
   grid-template-areas: "a b" "s p";
@@ -128,7 +128,8 @@ body {
   display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0;
 }
 .piece svg, .piece .photo { width: 100%; height: auto; overflow: visible; filter: drop-shadow(6px 12px 10px rgba(0,0,0,.6)); }
-.piece .photo { display: block; }
+.piece .photo { display: block; min-height: 0; flex: 0 1 auto; object-fit: contain; }
+.piece.has-photo { max-height: 100%; }   /* 누끼 사진은 칸 높이를 넘지 않게 */
 .piece figcaption {
   max-width: 100%;
   font-family: var(--display); font-weight: 700;
@@ -144,7 +145,7 @@ body {
   border-radius: 50%; background: var(--wood-3); box-shadow: 0 0 0 1px var(--brass-dim);
 }
 .piece figcaption b { font-weight: 400; }
-.stage.open .piece { animation: pop .6s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: calc(.12s + var(--i) * .16s); }
+.stage.open .piece { animation: pop .6s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: calc(.03s + var(--i) * .06s); }
 .stage.open .piece.hung { animation-name: hang; animation-timing-function: ease-out; animation-duration: .8s; }
 .stage.open .outfit.leaving .piece { animation: leave .25s ease-in forwards; }
 @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.86); } to { opacity: 1; transform: none; } }
@@ -260,7 +261,7 @@ body {
 const DATA = /*__DATA__*/null;
 
 const KIND = {
-  coat: "코트", peacoat: "피코트", padding: "패딩", down: "다운", jacket: "자켓", bomber: "봄버", blouson: "블루종", blazer: "블레이저", shell: "바람막이", cardigan: "가디건",
+  coat: "코트", peacoat: "피코트", padding: "패딩", down: "다운", jacket: "자켓", bomber: "봄버", blouson: "블루종", blazer: "블레이저", shell: "바람막이", cardigan: "가디건", vest: "베스트",
   shirt: "셔츠", knit: "니트", sweatshirt: "맨투맨", tshirt: "티셔츠", hoodie: "후디", polo: "피케 셔츠",
   slacks: "슬랙스", denim: "데님", chino: "치노", sweatpants: "스웨트팬츠", workpants: "워크팬츠",
   shorts: "쇼츠", corduroy: "코듀로이", bedford: "베드포드 자켓", loiter: "로이터 자켓", fatigue: "퍼티그 팬츠", carlyle: "칼라일 팬츠", easypants: "이지팬츠", alva: "알바 팬츠", sylvian: "실비안 팬츠", painter: "페인터 팬츠", cargo: "카고", derby: "더비", sneakers: "스니커즈", boots: "부츠",
@@ -440,7 +441,8 @@ function hit() {                    // 빵
 
 /* ---------- 상태 ---------- */
 const stage = $("stage"), film = $("film");
-const state = { tpo: Object.keys(DATA.tpo)[0], index: 0, busy: false, open: false, opened: 0 };
+const WEEKEND = [0, 6].includes(new Date().getDay());   // 주말엔 데이트부터
+const state = { tpo: WEEKEND && DATA.tpo.date ? "date" : Object.keys(DATA.tpo)[0], index: 0, busy: false, open: false, opened: 0 };
 const FIRST_RATE = 2, AGAIN_RATE = 2.8;   // 10초짜리 영상을 처음엔 5초, 다시 열 땐 더 빠르게
 
 function warmthFor(temp) {
@@ -546,14 +548,24 @@ async function pull() {
   state.busy = false;
 }
 
+/* 지금 조건의 앞쪽 코디 사진을 미리 받아 두어, 열자마자 옷이 보이게 */
+function warm() {
+  for (const o of outfits().slice(0, 2))
+    for (const id of Object.values(o.items)) {
+      const it = DATA.items[id];
+      if (it && it.photo) new Image().src = "assets/" + it.photo;
+    }
+}
+
 function reset() {
+  warm();
   state.index = 0;
   sync();
   if (!state.busy) close();
 }
 
 $("tpo-pills").outerHTML = Object.entries(DATA.tpo).map(([k, label], i) =>
-  `<label class="pill"><input type="radio" name="tpo" id="tpo-${k}" value="${k}"${i ? "" : " checked"}><span>${label}</span></label>`).join("");
+  `<label class="pill"><input type="radio" name="tpo" id="tpo-${k}" value="${k}"${k === state.tpo ? " checked" : ""}><span>${label}</span></label>`).join("");
 $("controls").addEventListener("input", (e) => {
   if (e.target.name === "tpo") state.tpo = e.target.value;
   if (e.target.id === "sound") return;
@@ -565,4 +577,5 @@ stage.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pull(); }
 });
 sync();
+warm();
 </script>
