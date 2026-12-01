@@ -1,0 +1,66 @@
+# 핫딜 감시 설정. 실행: python3 -m pricewatch (자세한 내용은 docs/pricewatch.md)
+#
+# 대상은 해외직구·중고만. 자동으로 읽을 수 있는 곳(Shopify 몰의 공개 products.json)만 넣는다.
+# SSENSE·Grailed는 Cloudflare가 자동 접속을 막아서 넣지 않는다(우회하지 않음).
+
+# 알림 조건 기본값
+rules:
+  min_discount: 30      # 정가 대비 할인율(%) 이상이면 알림
+  # max_price는 watch마다 따로 둘 수 있다(이 값 이하이면 할인율과 상관없이 알림)
+
+# 내 사이즈. 옷장 라벨 기준(ymc 상의·아우터 L, 하의 S/30, Our Legacy 50·46 등).
+# 상품의 사이즈 옵션 값이 이 목록 중 하나와 같으면 "내 사이즈"로 본다(대소문자·공백 무시).
+sizes:
+  top: [L, "50", "52"]
+  knit: [L, "50", "52"]
+  outer: [L, "50", "52"]
+  bottom: [S, "30", W30, "46"]
+  # 발 255, 발볼이 넓어 260~265mm를 신음 → UK 7~7.5 / US 8~8.5 / EU 41~42
+  shoes: ["260", "265", UK 7, UK 7.5, US 8, US 8.5, EU 41, EU 42, "41", "42"]
+
+# 몰 상품 종류(product_type) → 사이즈 분류. 여기에 없는 종류는 감시하지 않는다.
+types:
+  Shirts: top
+  T-Shirts: top
+  T-shirts: top
+  Sweatshirts: top
+  Jumpers: knit
+  Cardigans: knit
+  Knitwear: knit
+  Knits: knit
+  Jackets: outer
+  Coats: outer
+  Trousers: bottom
+  Jeans: bottom
+  Pants: bottom
+  Shorts: bottom
+  Shoes: shoes
+  Boots: shoes
+  Sneakers: shoes
+  Footwear: shoes
+
+shops:
+  ymc:
+    name: YMC 공식몰
+    url: https://www.youmustcreate.com
+    currency: GBP
+    max_pages: 3
+    # ymc 신발은 UK 사이즈를 숫자로만 표기(7, 8 …) → 이 몰에서는 7·7.5를 내 사이즈로 본다
+    sizes:
+      shoes: ["7", "7.5", UK 7, UK 7.5]
+  union_la:
+    name: Union Los Angeles
+    url: https://www.unionlosangeles.com
+    currency: USD
+    max_pages: 5
+    # Kapital 사이즈는 1~5 숫자. 옷장 Kapital 초어 자켓이 2
+    sizes:
+      outer: ["2", "3"]
+      top: ["3"]
+
+# 무엇을 볼지. shop + (vendors / types / keywords 중 원하는 조건). 비워 둔 조건은 전부 통과.
+watches:
+  - shop: ymc
+    types: [Jumpers, Cardigans, Shoes, Boots, Trousers, Jackets, Coats]
+  - shop: union_la
+    vendors: [Kapital]
