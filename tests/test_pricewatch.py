@@ -76,3 +76,50 @@ class PricewatchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+from pricewatch import flea  # noqa: E402
+
+PAYPAY_SEARCH = ('<script id="__NEXT_DATA__" type="application/json">'
+                 '{"props":{"initialState":{"searchState":{"search":{"result":{"items":['
+                 '{"id":"z1","title":"YMC ニット L","price":5000,"itemStatus":"OPEN","brand":{"name":"YMC"}},'
+                 '{"id":"z2","title":"YMC ニット","price":4000,"itemStatus":"SOLD"}]}}}}}}</script>')
+PAYPAY_ITEM = ('<script id="__NEXT_DATA__" type="application/json">'
+               '{"props":{"initialState":{"itemsState":{"item":{"description":"x",'
+               '"specs":[{"name":"サイズ（S/M/L）","unit":"","specRefs":[{"id":1,"name":"L"}]}]}}}}}</script>')
+RAKUMA_SEARCH = ('<div class="item-box"><a href="https://item.fril.jp/abc123" data-rat-item_name="YMC ニット">'
+                 '<a class="brand-name">YMC</a><p class="item-box__item-price"><span data-content="JPY">¥</span>'
+                 '<span data-content="6000">6,000</span></p></div>'
+                 '<div class="item-box"><a href="https://item.fril.jp/def456" data-rat-item_name="YMC コート">'
+                 '<div class="item-box__soldout_ribbon">SOLD OUT</div>'
+                 '<p class="item-box__item-price"><span data-content="9000">9,000</span></p></div>')
+RAKUMA_ITEM = ('<th><i class="icon-status item-status-size"></i> サイズ</th>\n'
+               '   <td class="notranslate-otft">L</td>')
+
+
+class FleaTest(unittest.TestCase):
+    def test_parsers(self):
+        ls = flea.parse_paypay_search(PAYPAY_SEARCH)
+        self.assertEqual([(l.id, l.price, l.brand) for l in ls], [("z1", 5000, "YMC")])
+        self.assertEqual(flea.parse_paypay_size(PAYPAY_ITEM), "L")
+        rs = flea.parse_rakuma_search(RAKUMA_SEARCH)
+        self.assertEqual([(l.id, l.title, l.price) for l in rs], [("abc123", "YMC ニット", 6000)])
+        self.assertEqual(flea.parse_rakuma_size(RAKUMA_ITEM), "L")
+
+    def test_brand_word_boundary(self):
+        l = flea.Listing("rakuma", "1", "YMCA 手袋", "", 300, "u")
+        self.assertFalse(flea.brand_ok(l, ["YMC"]))
+        l.title = "YMC ロンドン ニット"
+        self.assertTrue(flea.brand_ok(l, ["YMC"]))
+
+    def test_sizes(self):
+        self.assertEqual(flea.size_from_title("EG ジャケット グレー s コート"), "S")
+        self.assertIsNone(flea.size_from_title("S M 兼用"))
+        self.assertTrue(flea.size_ok("26.5cm", {"26.5"}))
+        self.assertFalse(flea.size_ok("M", {"l"}))
+        self.assertIsNone(flea.size_ok(None, {"l"}))
+
+    def test_flea_state_survives_shop_pruning(self):
+        state = {"flea:paypay:z1": {"price": 1, "size": "L"}}
+        core.new_deals([], state, "2026-12-01")
+        self.assertIn("flea:paypay:z1", state)

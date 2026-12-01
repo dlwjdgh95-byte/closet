@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import functools
 import json
 import time
 import urllib.error
@@ -20,18 +21,34 @@ class Blocked(Exception):
 
 
 def _get(url: str, timeout: int = 30) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
-def allowed(base: str, path: str) -> bool:
+@functools.lru_cache(maxsize=None)
+def _robots(base: str) -> urllib.robotparser.RobotFileParser | None:
     rp = urllib.robotparser.RobotFileParser()
     try:
         rp.parse(_get(base.rstrip("/") + "/robots.txt").decode("utf-8", "replace").splitlines())
     except (urllib.error.URLError, TimeoutError):
-        return True  # robots.txt가 없으면 허용으로 본다
-    return rp.can_fetch(USER_AGENT, base.rstrip("/") + path)
+        return None  # robots.txt가 없으면 허용으로 본다
+    return rp
+
+
+def allowed(base: str, path: str) -> bool:
+    rp = _robots(base)
+    return rp is None or rp.can_fetch(USER_AGENT, base.rstrip("/") + path)
+
+
+def get_page(base: str, path: str) -> str:
+    """robots.txt가 허용하는 일반 페이지 하나를 읽는다."""
+    if not allowed(base, path):
+        raise Blocked("robots.txt가 막음")
+    try:
+        return _get(base.rstrip("/") + path).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        raise Blocked(f"HTTP {e.code}") from e
 
 
 def shopify_products(base: str, max_pages: int = 3) -> list[dict]:

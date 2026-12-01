@@ -83,7 +83,7 @@ def matches_watch(product: dict, watch: dict) -> bool:
 
 def my_sizes(cfg: dict, shop_id: str, category: str) -> set[str]:
     sizes = list(cfg["sizes"].get(category, []))
-    sizes += cfg["shops"][shop_id].get("sizes", {}).get(category, [])
+    sizes += cfg["shops"].get(shop_id, {}).get("sizes", {}).get(category, [])
     return {norm(s) for s in sizes}
 
 
@@ -158,7 +158,7 @@ def new_deals(deals: list[Deal], state: dict, today: str) -> list[Deal]:
         if prev is None or d.price < prev["price"]:
             fresh.append(d)
         state[d.key] = {"price": d.price, "since": (prev or {}).get("since", today)}
-    for key in [k for k in state if k not in current]:
+    for key in [k for k in state if k not in current and not k.startswith("flea:")]:
         del state[key]
     return fresh
 

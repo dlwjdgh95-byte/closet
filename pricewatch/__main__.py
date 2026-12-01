@@ -8,7 +8,7 @@ import argparse
 import datetime as dt
 import sys
 
-from . import core, fetch, notify
+from . import core, fetch, flea, notify
 
 
 def main(argv=None) -> int:
@@ -38,14 +38,22 @@ def main(argv=None) -> int:
     for p in problems:
         print("!", p, file=sys.stderr)
 
+    state = core.load_state()
     if args.dry_run:
         for d in deals:
             print("\n" + core.format_deal(d))
+        state = {}  # 중고는 처음 보는 것처럼 전부 출력하고, 기록은 남기지 않는다
+        flea_msgs, flea_problems = flea.run(cfg, state)
+        print(f"\n중고 매물 {len(flea_msgs)}개")
+        for m in flea_msgs + flea_problems:
+            print("\n" + m)
         return 0
 
-    state = core.load_state()
     fresh = core.new_deals(deals, state, dt.date.today().isoformat())
-    messages = [core.format_deal(d) for d in fresh] + [f"⚠️ {p}" for p in problems]
+    flea_msgs, flea_problems = flea.run(cfg, state)
+    print(f"중고 새 매물 {len(flea_msgs)}개")
+    messages = ([core.format_deal(d) for d in fresh] + flea_msgs
+                + [f"⚠️ {p}" for p in problems + flea_problems])
     if messages:
         sent = notify.telegram(messages)
         print(f"새 알림 {len(fresh)}개, 텔레그램 {'전송' if sent else '미설정(출력만)'}")
