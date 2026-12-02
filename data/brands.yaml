@@ -262,3 +262,21 @@ brands:
     formality: [3, 4]
     silhouette: regular
     note: 이탈리아 PT 토리노 제조 택이 달린 울 슬랙스 라인
+  the_knit_company:
+    name: the knit company
+    moods: [minimal, classic]
+    formality: [2, 4]
+    silhouette: regular
+    note: 국내 니트 전문 브랜드, 기본 울 니트
+  comme_des_garcons_shirt:
+    name: comme des garçons shirt
+    moods: [contemporary, minimal]
+    formality: [2, 4]
+    silhouette: regular
+    note: 꼼데가르송의 셔츠·기본 아이템 라인, 단정한 기본기에 위트
+  howlin:
+    name: howlin'
+    moods: [classic, amekaji]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 벨기에 브랜드, 스코틀랜드산 램스울 니트·페어아일

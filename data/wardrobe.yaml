@@ -1413,6 +1413,239 @@ items:
       care: [30도 물세탁, 표백 금지, 건조기 금지, 저온 다림질]
     notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: top-063
+    name: 수그덴 하프집 스웨트셔츠
+    slot: top
+    category: sweatshirt
+    brand: ymc
+    color: { primary: charcoal, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 3
+    pattern: solid
+    material: cotton
+    photo: clothes/top-063.webp
+    label:
+      size: L
+      model: Sugden Half Zip Sweat
+      composition:
+        shell: { cotton: 100 }
+      care: [기계세탁 가능]
+    notes: '사용자 호칭: sugden ymc 코튼 집업. 빛바랜 블랙(차콜) 카라 하프집, 가슴 패치 포켓, 립 소매·밑단. 라벨 사진 없음 — 모델명은 사용자, 소재(루프백 코튼 100%)·세탁은 온라인 판매처 표기 기준. 사이즈 L은 사진상 추정'
+
+  - id: top-062
+    name: 네이비 램스울 크루넥 니트
+    slot: top
+    category: knit
+    brand: comme_des_garcons_shirt
+    color: { primary: navy, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/top-062.webp
+    label:
+      size: XL
+      model: Crew Knit
+      code: FZ-N108
+      composition:
+        shell: { lambswool: 100 }
+      made_in: China
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질(덧천 사용), 드라이클리닝 F(석유계·짧게), 세탁망 사용]
+    notes: '하이게이지 크루넥, 가슴 로고 없음. 모델명은 판매처 표기(FZ-N108 Crew Knit). 포멀·핏·보온도는 추정'
+
+  - id: top-061
+    name: 블랙 울 브이넥 니트
+    slot: top
+    category: knit
+    brand: cos
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/top-061.webp
+    label:
+      size: US L
+      fit_name: Regular
+      code: P/N 1047198 5 (O/N 211856)
+      composition:
+        shell: { wool: 100 }
+      made_in: China
+      care: [찬물 울 코스 기계세탁, 세탁망·중성세제 사용, 비염소 표백만, 그늘 건조, 중온 다림질, 드라이클리닝]
+    notes: '하이게이지 브이넥. 모델명은 확인 못 함. 포멀·핏·보온도는 추정'
+
+  - id: top-060
+    name: 차콜 엘보패치 니트
+    slot: top
+    category: knit
+    brand: maison_margiela
+    color: { primary: charcoal, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: linen
+    photo: clothes/top-060.webp
+    label:
+      size: XL (185/100A)
+      model: Elbow Patch Sweater
+      code: S50HA0691 S15858
+      composition:
+        shell: { linen: 56, wool: 44 }
+        patch: { calf_leather: 100 }
+      made_in: Italy
+      care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 110도 이하, 드라이클리닝 P(약하게), 웨트클리닝 금지]
+    notes: '목 뒤 4스티치·숫자 라벨, 팔꿈치 송아지가죽 패치. 2017년 라벨. 모델명은 같은 디자인 공식몰 명칭(엘보 패치 스웨터) 기준, 품번 자체는 온라인 미확인. 포멀·보온도는 추정'
+
+  - id: top-059
+    name: 올리브 메리노 크루넥 니트
+    slot: top
+    category: knit
+    brand: arket
+    color: { primary: olive, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/top-059.webp
+    label:
+      size: EUR L (CN 175/108A)
+      model: Merino Wool Jumper
+      code: 0490418-057
+      composition:
+        shell: { wool: 100 }
+      made_in: China
+      care: [울 코스 기계세탁 가능, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 P]
+    notes: 'RWS 인증 메리노 울. 모델명은 H&M 그룹 상품 페이지(0490418057, 파인게이지 메리노 크루넥·레귤러 핏) 기준. 포멀·보온도는 추정'
+
+  - id: top-058
+    name: 브라운 울 크루넥 니트
+    slot: top
+    category: knit
+    brand: the_knit_company
+    color: { primary: brown, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/top-058.webp
+    label:
+      size: L
+      code: TMKT052210
+      composition:
+        shell: { wool: 100 }
+      made_in: Vietnam
+      care: [물세탁 금지, 드라이클리닝(석유계), 염소표백 금지, 다림질 80~120도(덧천 사용)]
+    notes: '사용자: top-057 크림과 같은 제품(색만 다름). 라벨은 크림 쪽 사진 기준. 모델명 미확인. 포멀·보온도는 추정'
+
+  - id: top-057
+    name: 크림 울 크루넥 니트
+    slot: top
+    category: knit
+    brand: the_knit_company
+    color: { primary: ivory, tone: light }
+    formality: 3
+    fit: regular
+    warmth: 2
+    pattern: solid
+    material: wool
+    photo: clothes/top-057.webp
+    label:
+      size: L
+      code: TMKT052210
+      composition:
+        shell: { wool: 100 }
+      made_in: Vietnam
+      care: [물세탁 금지, 드라이클리닝(석유계), 염소표백 금지, 다림질 80~120도(덧천 사용)]
+    notes: '하이게이지 크루넥. 모델명 미확인. 포멀·보온도는 추정'
+
+  - id: top-056
+    name: 그레이 메리노 터틀넥
+    slot: top
+    category: knit
+    brand: arket
+    color: { primary: gray, tone: medium }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/top-056.webp
+    label:
+      size: EUR L
+      code: 122040-066
+      composition:
+        shell: { wool: 100 }
+      made_in: China
+      care: [중성세제 사용, 뉘어서 건조]
+    notes: '그레이 멜란지. 사용자: top-055 블랙과 같은 제품 — 라벨 사진 없어 블랙 라벨 기준. 모델명 미확인. 포멀·보온도는 추정'
+
+  - id: top-055
+    name: 블랙 메리노 터틀넥
+    slot: top
+    category: knit
+    brand: arket
+    color: { primary: black, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/top-055.webp
+    label:
+      size: EUR L
+      code: 122040-066
+      composition:
+        shell: { wool: 100 }
+      made_in: China
+      care: [중성세제 사용, 뉘어서 건조]
+    notes: '메리노 100%(ID 122040-066, 068 MERINO), 2018-03 첫 생산. 세탁 기호는 사진에서 일부만 판독. 모델명 미확인. 포멀·보온도는 추정'
+
+  - id: top-054
+    name: 올리브 메리노 터틀넥
+    slot: top
+    category: knit
+    brand: altea
+    color: { primary: olive, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/top-054.webp
+    label:
+      size: L
+      composition:
+        shell: { wool: 100 }
+      made_in: Italy
+      care: [손세탁, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 P, 뉘어서 건조]
+    notes: 'altea milano 라벨. 버진 울(메리노 엑스트라파인) 100%. 모델명 미확인. 포멀·보온도는 추정'
+
+  - id: top-053
+    name: 네이비 골지 크루넥 니트
+    slot: top
+    category: knit
+    brand: altea
+    color: { primary: navy, tone: dark }
+    formality: 3
+    fit: regular
+    warmth: 3
+    pattern: solid
+    material: wool
+    photo: clothes/top-053.webp
+    label:
+      size: IT L / US M
+      composition:
+        shell: { wool: 50, viscose: 30, cotton: 20 }
+      made_in: Italy
+      care: [손세탁, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝, 뉘어서 건조]
+    notes: '굵은 골지(립) 짜임. 버진 울 50·비스코스 30·면 20. 모델명 미확인. 포멀·보온도는 추정'
+
   - id: top-052
     name: 페어아일 크루넥 니트
     slot: top
@@ -1495,6 +1728,27 @@ items:
       made_in: 이탈리아
       care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝(부드러운 공정)만]
     notes: '버진 울. 안감이 얇은 언스트럭처드 블레이저. 포멀·핏·보온도는 사진 기준 추정'
+
+  - id: outer-043
+    name: 블랙·베이지 꽃무늬 카라 가디건
+    slot: outer
+    category: cardigan
+    brand: ymc
+    color: { primary: black, secondary: beige, tone: dark }
+    formality: 2
+    fit: relaxed
+    warmth: 2
+    pattern: graphic
+    material: wool
+    photo: clothes/outer-043.webp
+    label:
+      size: M
+      code: P88MA
+      composition:
+        shell: { wool: 100 }
+      made_in: China
+      care: [찬물 손세탁, 단독 세탁·단독 건조, 뒤집어 세탁, 젖은 상태에서 형태 잡기, 뉘어서 건조]
+    notes: '카라 버튼 가디건, 위는 블랙·아래는 베이지 바탕에 큰 꽃무늬 인타르시아. 모델명은 온라인에서 품번으로 확인 못 함. 포멀·핏·보온도는 추정'
 
   - id: outer-042
     name: 그레이 불헤드 블레이저
@@ -2883,3 +3137,46 @@ items:
     warmth: 5
     pattern: solid
     material: cashmere
+
+  - id: acc-006
+    name: 페어아일 램스울 머플러
+    slot: accessory
+    category: muffler
+    brand: howlin
+    color: { primary: navy, secondary: brown, tone: medium }
+    formality: 2
+    warmth: 5
+    pattern: other
+    material: wool
+    photo: clothes/acc-006.webp
+    label:
+      composition:
+        shell: { lambswool: 100 }
+      made_in: Scotland
+    notes: '네이비·그린·브라운·베이지 지그재그 페어아일. 라벨 사진 없음 — 스코틀랜드산은 패치 라벨, 소재는 하울린 페어아일 머플러 공통 표기(램스울 100%) 기준 추정. 모델명 미확인'
+
+  - id: acc-007
+    name: 블루 골지 니트 머플러
+    slot: accessory
+    category: muffler
+    brand: cos
+    color: { primary: blue, tone: medium }
+    formality: 2
+    warmth: 4
+    pattern: solid
+    material: wool
+    photo: clothes/acc-007.webp
+    notes: '선명한 블루 골지 니트. 라벨 사진 없음 — 소재(울)·모델명 미확인, 온라인에서 같은 상품 못 찾음'
+
+  - id: acc-008
+    name: 올리브 패딩 머플러
+    slot: accessory
+    category: muffler
+    brand: uniqlo
+    color: { primary: olive, tone: dark }
+    formality: 1
+    warmth: 5
+    pattern: solid
+    material: nylon
+    photo: clothes/acc-008.webp
+    notes: '퀼팅 패딩 겉감에 한쪽 끝 고리(끼워 매는 방식). 라벨 사진 없음 — 소재(나일론 겉감 추정)·모델명 미확인'
