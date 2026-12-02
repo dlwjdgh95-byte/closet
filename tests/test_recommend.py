@@ -3,7 +3,7 @@ import unittest
 
 from closet import data, llm, weather
 from closet.recommend import (CORE_SLOTS, Context, Outfit, candidates, mood_relation,
-                              recommend, score_color, score_fit, score_formality,
+                              recommend, score_color, score_fit, score_formality, score_outfit,
                               target_warmth, tuck_style)
 
 
@@ -55,6 +55,16 @@ class RecommendTest(unittest.TestCase):
     def test_tight_items_stay_candidates(self):
         cands = candidates(self.closet, Context("commute", 6))
         self.assertIn("bottom-049", {it["id"] for it in cands["bottom"]})   # 끼지만 입을 수 있음
+
+    def test_tight_item_lowers_total(self):
+        ctx = Context("commute", 14)
+        ids = ("top-033", "bottom-049", "shoes-002")                      # bottom-049는 끼는 치노
+        tight = score_outfit(self.closet, ctx, Outfit(items={it["slot"]: it for it in self.core(*ids)}))
+        loose_items = {it["slot"]: dict(it, fits_now=None) for it in self.core(*ids)}
+        loose = score_outfit(self.closet, ctx, Outfit(items=loose_items))
+        self.assertAlmostEqual(loose.total - tight.total, self.closet.scoring["tight_penalty"], places=3)
+        self.assertIn("베이지 원턱 턴업 치노", tight.reasons["fits_now"])
+        self.assertNotIn("fits_now", loose.reasons)
 
     def test_apply_checks_sets_and_clears(self):
         import importlib.util

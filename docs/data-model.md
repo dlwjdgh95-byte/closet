@@ -45,7 +45,7 @@
 | `color.tone` | `light` / `medium` / `dark` | 명암 대비 |
 | `formality` | 1~5 (아래 척도) | TPO 필터, 격식 일관성 |
 | `fit` | `slim` / `regular` / `relaxed` / `oversized` (액세서리는 생략) | 실루엣 균형 |
-| `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외 |
+| `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외, `tight`는 점수 감점 |
 | `warmth` | 1~5 (아래 척도). 가방·모자처럼 계절을 타지 않는 액세서리는 생략 | 날씨·계절 |
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |

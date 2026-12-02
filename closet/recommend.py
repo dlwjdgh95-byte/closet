@@ -201,8 +201,13 @@ def score_outfit(closet, ctx, outfit):
     weights = closet.scoring["weights"]
     outfit.scores = {k: round(v[0], 3) for k, v in parts.items()}
     outfit.reasons = {k: v[1] for k, v in parts.items()}
-    outfit.total = round(sum(weights[k] * v[0] for k, v in parts.items())
-                         / sum(weights[k] for k in parts), 4)
+    total = sum(weights[k] * v[0] for k, v in parts.items()) / sum(weights[k] for k in parts)
+    # 끼는 옷(fits_now: tight)은 한 벌마다 점수를 조금 깎습니다. 편한 옷이 먼저 나오고, 대안이 없을 때만 올라옵니다.
+    tight = [it for it in core if it.get("fits_now") == "tight"]
+    if tight:
+        total -= closet.scoring.get("tight_penalty", 0) * len(tight)
+        outfit.reasons["fits_now"] = "끼는 옷: " + ", ".join(it["name"] for it in tight)
+    outfit.total = round(max(total, 0.0), 4)
     outfit.weather_gap, outfit.reasons["weather"] = weather_fit(closet, core, ctx.temp)
     outfit.tuck, outfit.reasons["tuck"] = tuck_style(
         outfit.items["top"], outfit.items["bottom"], outfit.items.get("outer"))
@@ -290,9 +295,7 @@ def recommend(closet, ctx, n=3):
         if outer:
             items["outer"] = outer
         outfits.append(score_outfit(closet, ctx, Outfit(items=items)))
-    # 점수가 같으면 끼는 옷(fits_now: tight)이 적은 조합을 먼저. 점수 자체는 건드리지 않습니다.
-    outfits.sort(key=lambda o: (o.weather_gap, -o.total,
-                                sum(it.get("fits_now") == "tight" for it in o.core)))
+    outfits.sort(key=lambda o: (o.weather_gap, -o.total))
 
     picked = []
     for o in outfits:
