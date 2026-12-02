@@ -1,4 +1,5 @@
 """추천 로직: 날씨와 TPO로 먼저 거르고, 남은 조합을 색·격식·핏·무드 점수로 순위 매깁니다."""
+from collections import Counter
 from dataclasses import dataclass, field
 from itertools import combinations, product
 
@@ -279,12 +280,55 @@ def pick_accessory(closet, outfit, accessories):
 
 # ---------- 5. 순위 ----------
 
-def recommend(closet, ctx, n=3):
+def _clothes(outfit):
+    """신발을 뺀 옷(아우터·상의·하의)의 id. 신발은 몇 켤레 안 돼 겹쳐도 됩니다."""
+    return [it["id"] for it in outfit.core if it["slot"] != "shoes"]
+
+
+def pick_varied(outfits, n, margin=0.0, avoid=()):
+    """점수순으로 줄 세운 조합에서 n개를 고릅니다.
+
+    1등과 점수 차이가 margin 안인 조합은 똑같이 좋은 것으로 보고, 그 안에서는
+    이미 고른 코디(와 avoid에 든 옷)와 옷이 가장 덜 겹치는 조합부터 고릅니다.
+    그것만으로 n개가 안 되면 나머지를 점수순으로 채웁니다.
+    서로 한 벌만 다른 코디(신발만 바꾼 것 등)는 언제나 건너뜁니다.
+    """
+    if not outfits:
+        return []
+    picked, used = [], Counter(avoid)
+
+    def far(o):
+        ids = {it["id"] for it in o.core}
+        return all(len(ids & {it["id"] for it in p.core}) < max(len(ids), len(p.core)) - 1
+                   for p in picked)
+
+    first = outfits[0]
+    pool = [o for o in outfits
+            if o.weather_gap == first.weather_gap and o.total >= first.total - margin - 1e-9]
+    while len(picked) < n:
+        pool = [o for o in pool if far(o)]
+        if not pool:
+            break
+        best = min(pool, key=lambda o: sum(used[i] for i in _clothes(o)))   # 같으면 점수 높은 쪽
+        picked.append(best)
+        used.update(_clothes(best))
+    taken = {id(o) for o in picked}
+    for o in outfits:
+        if len(picked) == n:
+            break
+        if id(o) not in taken and far(o):
+            picked.append(o)
+    picked.sort(key=lambda o: (o.weather_gap, -o.total))
+    return picked
+
+
+def recommend(closet, ctx, n=3, avoid=()):
     """상위 n개 코디.
 
     날씨가 최우선입니다. 기온에 딱 맞는 조합(weather_gap 0)을 먼저 다 보고,
     그것만으로 n개가 안 될 때에만 한 단계 덜 맞는 조합으로 넓힙니다.
-    서로 한 벌만 다른 코디는 건너뛰어 다양하게 고릅니다.
+    1등과 비슷하게 좋은 조합(variety_margin 안) 중에서는 옷이 겹치지 않게 고릅니다.
+    avoid에 옷 id를 넣으면(어제 입은 옷 등) 그 옷이 든 조합은 뒤로 미룹니다.
     """
     cands = candidates(closet, ctx)
     outers = outer_options(closet, ctx, cands.get("outer", []))
@@ -297,14 +341,7 @@ def recommend(closet, ctx, n=3):
         outfits.append(score_outfit(closet, ctx, Outfit(items=items)))
     outfits.sort(key=lambda o: (o.weather_gap, -o.total))
 
-    picked = []
-    for o in outfits:
-        ids = {it["id"] for it in o.core}
-        if all(len(ids & {it["id"] for it in p.core}) < max(len(ids), len(p.core)) - 1
-               for p in picked):
-            picked.append(o)
-            if len(picked) == n:
-                break
+    picked = pick_varied(outfits, n, closet.scoring.get("variety_margin", 0), avoid)
     for o in picked:
         acc = pick_accessory(closet, o, cands.get("accessory", []))
         if acc:
