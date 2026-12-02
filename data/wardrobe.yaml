@@ -131,6 +131,7 @@ items:
     color: { primary: brown, secondary: navy, tone: medium }
     formality: 3
     fit: relaxed
+    shape: { length: regular }
     warmth: 3
     pattern: stripe
     material: cotton
@@ -154,6 +155,7 @@ items:
     color: { primary: black, secondary: olive, tone: dark }
     formality: 2
     fit: regular
+    shape: { length: cropped }
     warmth: 4
     pattern: check
     material: polyester
@@ -176,6 +178,7 @@ items:
     color: { primary: brown, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: regular }
     warmth: 4
     pattern: solid
     material: nylon
@@ -199,6 +202,7 @@ items:
     color: { primary: brown, secondary: olive, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: cropped }
     warmth: 4
     pattern: solid
     material: knit_blend
@@ -221,6 +225,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: long }
     warmth: 4
     pattern: solid
     material: polyester
@@ -245,6 +250,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { length: regular }
     warmth: 3
     pattern: solid
     material: polyester
@@ -267,6 +273,7 @@ items:
     color: { primary: indigo, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: cropped }
     warmth: 3
     pattern: solid
     material: denim
@@ -291,6 +298,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: wool
@@ -313,6 +321,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: long }
     warmth: 5
     pattern: solid
     material: wool
@@ -336,6 +345,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { length: regular }
     warmth: 4
     pattern: solid
     material: wool
@@ -356,6 +366,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: long }
     warmth: 4
     pattern: solid
     material: wool
@@ -377,6 +388,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 2
     fit: regular
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: other
@@ -391,6 +403,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: regular, hem: curved }
     warmth: 3
     pattern: solid
     material: wool
@@ -411,6 +424,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 3
     fit: regular
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: cotton
@@ -431,6 +445,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 3
     fit: regular
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: cotton
@@ -451,6 +466,7 @@ items:
     color: { primary: brown, tone: medium }
     formality: 3
     fit: regular
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: cotton
@@ -471,6 +487,8 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: regular
+    shape: { length: regular }
+    setup_with: bottom-015
     warmth: 3
     pattern: solid
     material: cotton
@@ -492,6 +510,8 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 3
     fit: regular
+    shape: { length: regular }
+    setup_with: bottom-016
     warmth: 4
     pattern: other
     material: wool
@@ -513,6 +533,8 @@ items:
     color: { primary: blue, tone: medium }
     formality: 2
     fit: regular
+    shape: { length: long, hem: curved }
+    tuck: prefer
     warmth: 2
     pattern: solid
     material: cotton
@@ -533,6 +555,7 @@ items:
     color: { primary: beige, tone: light }
     formality: 2
     fit: relaxed
+    shape: { length: regular, guess: [length] }
     warmth: 4
     pattern: other
     material: wool
@@ -554,6 +577,7 @@ items:
     color: { primary: olive, secondary: brown, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: cropped }
     warmth: 3
     pattern: solid
     material: cotton
@@ -576,6 +600,7 @@ items:
     color: { primary: navy, secondary: green, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: cropped }
     warmth: 3
     pattern: solid
     material: cotton
@@ -599,6 +624,7 @@ items:
     color: { primary: black, secondary: red, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { length: cropped, guess: [length] }
     warmth: 4
     pattern: solid
     material: cotton
@@ -622,6 +648,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 1
     fit: relaxed
+    shape: { length: cropped }
     warmth: 5
     pattern: solid
     material: nylon
@@ -646,6 +673,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: regular }
     warmth: 3
     pattern: solid
     material: wool
@@ -664,6 +692,8 @@ items:
     color: { primary: navy, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: regular }
+    setup_with: bottom-028
     warmth: 3
     pattern: solid
     material: wool
@@ -685,6 +715,8 @@ items:
     color: { primary: black, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: regular }
+    setup_with: bottom-029
     warmth: 3
     pattern: solid
     material: wool
@@ -706,6 +738,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: nylon
@@ -728,6 +761,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: regular }
     warmth: 2
     pattern: solid
     material: polyester
@@ -748,6 +782,7 @@ items:
     color: { primary: khaki, tone: medium }
     formality: 3
     fit: relaxed
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -768,6 +803,7 @@ items:
     color: { primary: beige, secondary: navy, tone: light }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: straight, guess: [hem] }
     warmth: 2
     pattern: check
     material: cotton
@@ -789,6 +825,7 @@ items:
     color: { primary: navy, secondary: khaki, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: check
     material: cotton
@@ -810,6 +847,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: curved, guess: [hem] }
     warmth: 2
     pattern: check
     material: linen
@@ -833,6 +871,7 @@ items:
     color: { primary: white, secondary: navy, tone: light }
     formality: 3
     fit: relaxed
+    shape: { length: long, hem: curved }
     warmth: 1
     pattern: stripe
     material: other
@@ -854,6 +893,7 @@ items:
     color: { primary: skyblue, secondary: navy, tone: light }
     formality: 3
     fit: oversized
+    shape: { length: long, hem: curved }
     warmth: 1
     pattern: stripe
     material: cotton
@@ -871,6 +911,7 @@ items:
     color: { primary: brown, secondary: charcoal, tone: dark }
     formality: 2
     fit: oversized
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: check
     material: cotton
@@ -893,6 +934,7 @@ items:
     color: { primary: navy, secondary: blue, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: check
     material: cotton
@@ -913,6 +955,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: curved, guess: [length, hem] }
     warmth: 2
     pattern: solid
     material: cotton
@@ -932,6 +975,7 @@ items:
     color: { primary: brown, secondary: beige, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: curved, guess: [length, hem] }
     warmth: 2
     pattern: solid
     material: cotton
@@ -951,6 +995,7 @@ items:
     color: { primary: skyblue, tone: light }
     formality: 2
     fit: relaxed
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -972,6 +1017,7 @@ items:
     color: { primary: gray, secondary: black, tone: medium }
     formality: 2
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: check
     material: cotton
@@ -992,6 +1038,7 @@ items:
     color: { primary: indigo, tone: medium }
     formality: 1
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: denim
@@ -1011,6 +1058,7 @@ items:
     color: { primary: skyblue, secondary: ivory, tone: light }
     formality: 2
     fit: regular
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: check
     material: cotton
@@ -1031,6 +1079,7 @@ items:
     color: { primary: white, tone: light }
     formality: 3
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1051,6 +1100,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 3
     fit: regular
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1071,6 +1121,7 @@ items:
     color: { primary: white, secondary: red, tone: light }
     formality: 2
     fit: relaxed
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: stripe
     material: cotton
@@ -1090,6 +1141,8 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: short, hem: straight }
+    tuck: never
     warmth: 3
     pattern: solid
     material: cotton
@@ -1111,6 +1164,8 @@ items:
     color: { primary: beige, secondary: brown, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: short, hem: straight }
+    tuck: never
     warmth: 3
     pattern: solid
     material: cotton
@@ -1132,6 +1187,7 @@ items:
     color: { primary: navy, secondary: beige, tone: dark }
     formality: 3
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1153,6 +1209,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1174,6 +1231,7 @@ items:
     color: { primary: black, secondary: white, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: straight, guess: [length, hem] }
     warmth: 2
     pattern: stripe
     material: other
@@ -1254,6 +1312,7 @@ items:
     color: { primary: yellow, tone: light }
     formality: 2
     fit: regular
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1275,6 +1334,7 @@ items:
     color: { primary: white, tone: light }
     formality: 2
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1295,6 +1355,7 @@ items:
     color: { primary: blue, tone: light }
     formality: 2
     fit: regular
+    shape: { length: long, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1317,6 +1378,7 @@ items:
     color: { primary: olive, tone: dark }
     formality: 1
     fit: relaxed
+    shape: { length: regular }
     warmth: 3
     pattern: other
     material: nylon
@@ -1334,6 +1396,8 @@ items:
     color: { primary: gray, tone: medium }
     formality: 4
     fit: regular
+    shape: { length: regular }
+    setup_with: bottom-030
     warmth: 3
     pattern: solid
     material: wool
@@ -1358,6 +1422,7 @@ items:
     color: { primary: white, secondary: beige, tone: light }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: stripe
     material: cotton
@@ -1379,6 +1444,7 @@ items:
     color: { primary: blue, secondary: white, tone: light }
     formality: 2
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: stripe
     material: cotton
@@ -1401,6 +1467,7 @@ items:
     color: { primary: blue, tone: medium }
     formality: 1
     fit: regular
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1674,6 +1741,7 @@ items:
     color: { primary: gray, secondary: ivory, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: rib }
     warmth: 3
     pattern: solid
     material: cotton
@@ -1695,6 +1763,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { length: regular, hem: curved }
     warmth: 2
     pattern: solid
     material: cotton
@@ -1715,6 +1784,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { length: regular }
     warmth: 3
     pattern: other
     material: wool
@@ -1758,6 +1828,7 @@ items:
     color: { primary: gray, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { length: regular }
     warmth: 3
     pattern: solid
     material: wool
@@ -1974,6 +2045,8 @@ items:
     color: { primary: gray, tone: medium }
     formality: 4
     fit: regular
+    shape: { rise: mid, waist: belted }
+    setup_with: outer-040
     warmth: 3
     pattern: solid
     material: wool
@@ -1995,6 +2068,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { rise: mid, waist: belted, guess: [rise] }
     warmth: 3
     pattern: solid
     material: wool
@@ -2016,6 +2090,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: linen
@@ -2038,6 +2113,7 @@ items:
     color: { primary: skyblue, tone: light }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: belted }
     warmth: 3
     pattern: solid
     material: denim
@@ -2054,6 +2130,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: regular
+    shape: { rise: mid, waist: belted }
     warmth: 3
     pattern: solid
     material: denim
@@ -2075,6 +2152,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 1
     fit: relaxed
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2095,6 +2173,7 @@ items:
     color: { primary: navy, secondary: green, tone: dark }
     formality: 1
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: check
     material: nylon
@@ -2117,6 +2196,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: regular
+    shape: { rise: mid, waist: belted }
     warmth: 3
     pattern: solid
     material: denim
@@ -2141,6 +2221,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 3
     fit: regular
+    shape: { rise: mid, waist: belted }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2162,6 +2243,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: high, waist: belted, guess: [rise] }
     warmth: 3
     pattern: solid
     material: denim
@@ -2182,6 +2264,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: other
@@ -2202,6 +2285,7 @@ items:
     color: { primary: khaki, tone: medium }
     formality: 3
     fit: regular
+    shape: { rise: mid, waist: belted, guess: [rise, waist] }
     warmth: 3
     pattern: solid
     material: wool
@@ -2224,6 +2308,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2244,6 +2329,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: wool
@@ -2267,6 +2353,7 @@ items:
     color: { primary: navy, secondary: gray, tone: dark }
     formality: 4
     fit: regular
+    shape: { rise: mid, waist: belted }
     warmth: 3
     pattern: check
     material: wool
@@ -2288,6 +2375,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 4
     fit: relaxed
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: wool
@@ -2308,6 +2396,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 4
     fit: regular
+    shape: { rise: mid, waist: belted }
     warmth: 2
     pattern: solid
     material: wool
@@ -2328,6 +2417,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: denim
@@ -2350,6 +2440,7 @@ items:
     color: { primary: khaki, tone: medium }
     formality: 3
     fit: relaxed
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2370,6 +2461,7 @@ items:
     color: { primary: beige, tone: light }
     formality: 3
     fit: relaxed
+    shape: { rise: high, waist: belted, guess: [rise] }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2392,6 +2484,7 @@ items:
     color: { primary: brown, secondary: gray, tone: dark }
     formality: 4
     fit: regular
+    shape: { rise: high, waist: belted }
     warmth: 4
     pattern: solid
     material: wool
@@ -2413,6 +2506,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { rise: mid, waist: belted }
     warmth: 4
     pattern: solid
     material: cotton
@@ -2438,6 +2532,7 @@ items:
     color: { primary: beige, tone: light }
     formality: 3
     fit: slim
+    shape: { rise: mid, waist: belted }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2458,6 +2553,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 3
     pattern: other
     material: polyester
@@ -2480,6 +2576,7 @@ items:
     color: { primary: khaki, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
     material: cotton
@@ -2640,6 +2737,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2660,6 +2758,7 @@ items:
     color: { primary: brown, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { rise: mid, waist: belted }
     warmth: 4
     pattern: other
     material: wool
@@ -2681,6 +2780,8 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { rise: mid, waist: belted }
+    setup_with: outer-026
     warmth: 4
     pattern: other
     material: cotton
@@ -2701,6 +2802,8 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { rise: mid, waist: belted }
+    setup_with: outer-027
     warmth: 4
     pattern: other
     material: wool
@@ -2722,6 +2825,7 @@ items:
     color: { primary: brown, tone: medium }
     formality: 3
     fit: relaxed
+    shape: { rise: high, waist: belted, guess: [rise] }
     warmth: 2
     pattern: check
     material: cotton
@@ -2743,6 +2847,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 3
     pattern: solid
     material: wool
@@ -2764,6 +2869,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2784,6 +2890,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 3
     pattern: solid
     material: wool
@@ -2805,6 +2912,7 @@ items:
     color: { primary: gray, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2825,6 +2933,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2845,6 +2954,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2865,6 +2975,7 @@ items:
     color: { primary: olive, tone: dark }
     formality: 3
     fit: relaxed
+    shape: { rise: mid, waist: belted }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2886,6 +2997,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: cotton
@@ -2906,6 +3018,7 @@ items:
     color: { primary: olive, tone: medium }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
     material: other
@@ -2922,6 +3035,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { rise: mid, waist: elastic }
     warmth: 3
     pattern: solid
     material: polyester
@@ -2943,6 +3057,8 @@ items:
     color: { primary: navy, tone: dark }
     formality: 4
     fit: regular
+    shape: { rise: mid, waist: belted }
+    setup_with: outer-034
     warmth: 3
     pattern: solid
     material: wool
@@ -2964,6 +3080,8 @@ items:
     color: { primary: black, tone: dark }
     formality: 4
     fit: regular
+    shape: { rise: mid, waist: belted }
+    setup_with: outer-035
     warmth: 3
     pattern: solid
     material: wool

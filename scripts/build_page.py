@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from closet import data  # noqa: E402
-from closet.recommend import Context, recommend, target_warmth  # noqa: E402
+from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
 
 PER_SCENARIO = 10
 
@@ -46,6 +46,7 @@ def build():
                 scenarios[f"{tpo}|{warmth}|{int(rain)}"] = [{
                     "items": {slot: it["id"] for slot, it in o.items.items()},
                     "total": o.total, "scores": o.scores, "reasons": o.reasons,
+                    "tuck": TUCK_LABELS[o.tuck],
                 } for o in outfits]
                 used |= {it["id"] for o in outfits for it in o.items.values()}
     keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material", "photo")
