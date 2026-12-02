@@ -93,12 +93,14 @@ class RecommendTest(unittest.TestCase):
         t = lambda top, bottom, outer=None: tuck_style(*(self.by_id[i] if i else None for i in (top, bottom, outer)))[0]
         self.assertEqual(t("top-051", "bottom-045"), "untucked")              # 스웨트셔츠 립 밑단
         self.assertEqual(t("top-036", "bottom-045"), "untucked")              # 하프집 오버셔츠
-        self.assertEqual(t("top-023", "bottom-018"), "untucked")              # 밴딩 알바 팬츠
+        self.assertEqual(t("top-029", "bottom-018"), "untucked")              # 밴딩 알바 팬츠
         self.assertEqual(t("top-033", "bottom-028", "outer-034"), "tucked")   # 셋업
         self.assertEqual(t("top-033", "bottom-045"), "tucked")                # 투턱 하이웨이스트
         self.assertEqual(t("top-029", "bottom-033", "outer-017"), "tucked")   # 크롭 트러커 + 긴 셔츠
         self.assertEqual(t("top-029", "bottom-033"), "untucked")              # 반넣입은 쓰지 않음
-        self.assertEqual(t("top-024", "bottom-033"), "untucked")              # 오버핏
+        self.assertEqual(t("top-024", "bottom-033"), "tucked")                # 착용 체크: 넣어서만 입는 셔츠
+        loose = {k: v for k, v in self.by_id["top-024"].items() if k != "tuck"}
+        self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")   # 오버핏
         self.assertEqual(t("top-033", "bottom-033", "outer-039"), "untucked") # 베스트는 무시
 
     def test_target_warmth(self):
