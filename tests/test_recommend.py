@@ -2,7 +2,7 @@
 import unittest
 
 from closet import data, llm, weather
-from closet.recommend import (CORE_SLOTS, Context, Outfit, candidates, mood_relation,
+from closet.recommend import (CORE_SLOTS, Context, Outfit, candidates, mood_relation, pick_varied,
                               recommend, score_color, score_fit, score_formality, score_outfit,
                               target_warmth, tuck_style)
 
@@ -155,6 +155,22 @@ class RecommendTest(unittest.TestCase):
         for temp in (-5, 5, 14, 21, 30):
             for o in recommend(self.closet, Context("commute", temp), n=5):
                 self.assertEqual(o.weather_gap, 0, temp)
+
+    def test_similar_outfits_spread_clothes(self):
+        def outfit(total, outer, top, bottom):
+            return Outfit(total=total, items={"outer": {"id": outer, "slot": "outer"},
+                                              "top": {"id": top, "slot": "top"},
+                                              "bottom": {"id": bottom, "slot": "bottom"}})
+        a = outfit(1.0, "o1", "t1", "b1")
+        b = outfit(0.99, "o1", "t1", "b2")      # a와 한 벌만 다름
+        c = outfit(0.98, "o1", "t2", "b2")      # a와 아우터가 겹침
+        d = outfit(0.95, "o2", "t3", "b3")      # 겹치는 옷 없음
+        e = outfit(0.80, "o3", "t4", "b4")      # 점수 차이가 큼
+        ranked = [a, b, c, d, e]
+        self.assertEqual(pick_varied(ranked, 2), [a, c])                      # 여유 폭이 없으면 점수순
+        self.assertEqual(pick_varied(ranked, 2, margin=0.08), [a, d])         # 비슷하면 안 겹치는 쪽
+        self.assertEqual(pick_varied(ranked, 4, margin=0.08), [a, c, d, e])   # 모자라면 점수순으로 채움
+        self.assertEqual(pick_varied(ranked, 1, margin=0.08, avoid=["o1", "t1", "b1"]), [d])   # 입은 옷은 뒤로
 
     def test_results_differ_by_at_least_two_items(self):
         outfits = recommend(self.closet, Context("commute", 8), n=3)

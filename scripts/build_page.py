@@ -47,12 +47,17 @@ def real_only(closet):
 
 def build():
     closet = real_only(data.load())
-    scenarios, used = {}, set()
+    scenarios, rotate, used = {}, {}, set()
+    margin = closet.scoring.get("variety_margin", 0)
     for tpo in closet.tpo:
         for warmth, temp in representative_temps(closet).items():
             for rain in (False, True):
                 outfits = recommend(closet, Context(tpo, temp, rain), PER_SCENARIO)
-                scenarios[f"{tpo}|{warmth}|{int(rain)}"] = [{
+                key = f"{tpo}|{warmth}|{int(rain)}"
+                # 1등과 비슷하게 좋은 코디가 앞에서 몇 개인지. 페이지가 이 안에서 날마다 시작 순서를 돌립니다.
+                rotate[key] = sum(1 for o in outfits if o.weather_gap == outfits[0].weather_gap
+                                  and o.total >= outfits[0].total - margin - 1e-9)
+                scenarios[key] = [{
                     "items": {slot: it["id"] for slot, it in o.items.items()},
                     "total": o.total, "scores": o.scores, "reasons": o.reasons,
                     "tuck": TUCK_LABELS[o.tuck],
@@ -67,6 +72,7 @@ def build():
         "items": {it["id"]: {k: it[k] for k in keep if k in it}
                   for it in closet.items if it["id"] in used},
         "scenarios": scenarios,
+        "rotate": rotate,
         "weather": weather(closet),
     }
     template = (ROOT / "web" / "template.html").read_text(encoding="utf-8")

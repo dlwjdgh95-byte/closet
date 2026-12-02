@@ -461,9 +461,18 @@ function warmthFor(temp) {
   for (const row of DATA.warmth_by_temp) if (temp >= row.min_temp) return row.warmth;
   return 5;
 }
+function scenario() {
+  return [state.tpo, warmthFor(+$("temp").value), $("rain").checked ? 1 : 0].join("|");
+}
 function outfits() {
-  const key = [state.tpo, warmthFor(+$("temp").value), $("rain").checked ? 1 : 0].join("|");
-  return DATA.scenarios[key] || [];
+  return DATA.scenarios[scenario()] || [];
+}
+/* 날마다 다른 코디부터: 비슷하게 좋은 코디(DATA.rotate에 든 개수) 안에서 날짜에 따라 시작 순서를 돌립니다 */
+function startIndex() {
+  const even = (DATA.rotate || {})[scenario()] || 1;
+  const d = new Date();
+  if (d.getHours() >= 19) d.setDate(d.getDate() + 1);   // 저녁 7시가 지나면 내일 입을 옷
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % even;
 }
 
 function renderOutfit(o) {
@@ -563,7 +572,8 @@ async function pull() {
 
 /* 지금 조건의 앞쪽 코디 사진을 미리 받아 두어, 열자마자 옷이 보이게 */
 function warm() {
-  for (const o of outfits().slice(0, 2))
+  const list = outfits(), start = startIndex();
+  for (const o of list.slice(0, 2).map((_, k) => list[(start + k) % list.length]))
     for (const id of Object.values(o.items)) {
       const it = DATA.items[id];
       if (it && it.photo) new Image().src = "assets/" + it.photo;
@@ -572,7 +582,7 @@ function warm() {
 
 function reset() {
   warm();
-  state.index = 0;
+  state.index = startIndex();
   sync();
   if (!state.busy) close();
 }
@@ -590,6 +600,7 @@ stage.addEventListener("click", pull);              // 닫혀 있으면 열고, 
 stage.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pull(); }
 });
+state.index = startIndex();
 sync();
 warm();
 
