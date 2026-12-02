@@ -1413,6 +1413,22 @@ items:
       care: [30도 물세탁, 표백 금지, 건조기 금지, 저온 다림질]
     notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
 
+  - id: top-052
+    name: 페어아일 크루넥 니트
+    slot: top
+    category: knit
+    brand: ymc
+    color: { primary: ivory, secondary: orange, tone: light }
+    formality: 2
+    fit: relaxed
+    warmth: 4
+    pattern: other
+    material: wool
+    photo: clothes/top-052.webp
+    label:
+      made_in: Scotland
+    notes: '사용자 호칭: ymc 페어아일. 에크루(아이보리) 바탕 전체 페어아일 — 러스트 레드·오렌지·옐로·올리브·더스티 블루 띠, 아이보리 립(목·소매·밑단). 상품 사진 1장만 있어 라벨 사진 없음. 생산국은 사용자 확인(스코틀랜드). 온라인에서 같은 배색 상품을 찾지 못해 모델명·품번·사이즈·혼용률 미확인(ymc 스코틀랜드산 니트(Suedehead·Jets 라인)는 브러시드 램스울 100%라 소재는 울로 추정). 포멀·핏·보온도는 사진 기준 추정'
+
   - id: top-051
     name: 그레이 멜란지 크루넥 스웨트셔츠
     slot: top
