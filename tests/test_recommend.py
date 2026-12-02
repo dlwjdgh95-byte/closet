@@ -2,9 +2,9 @@
 import unittest
 
 from closet import data, llm, weather
-from closet.recommend import (CORE_SLOTS, Context, Outfit, candidates, mood_relation, pick_varied,
-                              recommend, score_color, score_fit, score_formality, score_outfit,
-                              target_warmth, tuck_style)
+from closet.recommend import (CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates,
+                              layered_warmth, mood_relation, pick_varied, recommend, score_color,
+                              score_fit, score_formality, score_outfit, target_warmth, tuck_style)
 
 
 class RecommendTest(unittest.TestCase):
@@ -98,6 +98,12 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(data.shape(self.by_id["top-023"])["length"], "long")        # 사진으로 정한 값
         self.assertTrue(data._check_shape({"slot": "top", "shape": {"rise": "high"}}, {}))
         self.assertTrue(data._check_shape({"id": "a", "slot": "outer", "setup_with": "b"}, {"b": {"id": "b"}}))
+        self.assertEqual(data.shape(knit)["neck"], "crew")
+        self.assertEqual(data.shape(self.by_id["top-055"])["neck"], "turtle")
+        self.assertTrue(data.is_mid(self.by_id["outer-013"]))                         # 인너 다운은 옷에 적어 둠
+        self.assertTrue(data.is_mid(self.by_id["outer-033"]))                         # 베스트는 카테고리 기본값
+        self.assertFalse(data.is_mid(self.by_id["outer-021"]))
+        self.assertTrue(data._check_shape({"slot": "top", "mid": True}, {}))
 
     def test_tuck_style(self):
         t = lambda top, bottom, outer=None: tuck_style(*(self.by_id[i] if i else None for i in (top, bottom, outer)))[0]
@@ -155,6 +161,58 @@ class RecommendTest(unittest.TestCase):
         for temp in (-5, 5, 14, 21, 30):
             for o in recommend(self.closet, Context("commute", temp), n=5):
                 self.assertEqual(o.weather_gap, 0, temp)
+
+    def test_layers_add_warmth_only_when_thick(self):
+        c = self.closet
+        self.assertEqual(layered_warmth(c, [4, 2]), 4)        # 코트 안 얇은 셔츠는 그대로
+        self.assertEqual(layered_warmth(c, [4, 3]), 5)        # 도톰한 옷이 한 겹 더 있으면 한 단계 위
+        self.assertEqual(layered_warmth(c, [3, 3, 3]), 5)
+        self.assertEqual(layered_warmth(c, [2, 2]), 2)        # 얇은 옷끼리는 안 오름
+        self.assertEqual(layered_warmth(c, [5, 4, 3]), 5)     # 5가 끝
+
+    def test_shirt_goes_under_knit_but_not_turtleneck(self):
+        shirt, long_shirt = self.by_id["top-033"], dict(self.by_id["top-033"], tuck="never")
+        self.assertTrue(can_take_inner(self.by_id["top-057"], shirt))        # 크루넥 니트
+        self.assertTrue(can_take_inner(self.by_id["top-061"], shirt))        # 브이넥
+        self.assertFalse(can_take_inner(self.by_id["top-055"], shirt))       # 터틀넥 안에는 안 받침
+        self.assertFalse(can_take_inner(self.by_id["top-057"], long_shirt))  # 빼서만 입는 셔츠는 밑단이 나옴
+        self.assertFalse(can_take_inner(shirt, shirt))                       # 셔츠 안에 셔츠는 아님
+
+    def test_what_goes_under_an_outer(self):
+        c, by = self.closet, self.by_id
+        coat, chore, bomber = by["outer-021"], by["outer-011"], by["outer-029"]
+        down, vest, blazer = by["outer-013"], by["outer-033"], by["outer-041"]
+        self.assertTrue(can_go_under(c, chore, down))        # 자켓 안 인너 다운
+        self.assertTrue(can_go_under(c, coat, vest))
+        self.assertTrue(can_go_under(c, coat, blazer))       # 블레이저는 코트 안에만
+        self.assertFalse(can_go_under(c, chore, blazer))
+        self.assertFalse(can_go_under(c, bomber, down))      # 짧은 겉옷 아래로 밑단이 나옴
+        self.assertFalse(can_go_under(c, down, vest))        # 받쳐 입는 옷끼리는 안 겹침
+        self.assertFalse(can_go_under(c, coat, chore))       # 일반 자켓은 받쳐 입는 옷이 아님
+
+    def test_freezing_weather_uses_layers(self):
+        outfits = recommend(self.closet, Context("commute", -3), n=10)
+        self.assertEqual([o.weather_gap for o in outfits], [0] * 10)
+        self.assertTrue(any("mid" in o.items for o in outfits))
+        self.assertTrue(any("inner" in o.items for o in outfits))
+        for o in outfits:
+            if "mid" in o.items:
+                self.assertTrue(can_go_under(self.closet, o.items["outer"], o.items["mid"]))
+            if "inner" in o.items:
+                self.assertTrue(can_take_inner(o.items["top"], o.items["inner"]))
+                self.assertNotIn(o.items["inner"]["id"], [it["id"] for it in o.core])
+            self.assertFalse(o.items["outer"]["category"] == "vest")   # 추운 날 베스트만 걸치지 않음
+            self.assertEqual("layer" in o.reasons, "mid" in o.items or "inner" in o.items)
+
+    def test_layering_can_be_turned_off(self):
+        saved = self.closet.scoring["layering"]
+        self.closet.scoring["layering"] = {}
+        try:
+            for o in recommend(self.closet, Context("commute", -3), n=5):
+                self.assertNotIn("mid", o.items)
+                self.assertNotIn("inner", o.items)
+        finally:
+            self.closet.scoring["layering"] = saved
 
     def test_similar_outfits_spread_clothes(self):
         def outfit(total, outer, top, bottom):

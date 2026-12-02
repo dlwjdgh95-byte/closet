@@ -37,6 +37,15 @@ outer:
   required_from: 4
   none_until: 1
 
+# 겹쳐 입기. 한 벌씩만 입는 조합은 위 규칙 그대로이고, 겹친 조합은 겹친 뒤의 보온도로 같은 허용 범위를 봅니다.
+layering:
+  thick: 3                  # 보온도가 이 값 이상인 옷이 한 겹 더 있을 때마다 윗몸 보온도를 한 단계 올림
+  inner_shirt: true         # 니트·맨투맨 안에 셔츠 (니트 보온도 +1)
+  inner_from: 3             # 목표 보온도가 이 값 이상일 때만
+  mid: true                 # 아우터 안에 가디건·베스트·인너 다운
+  mid_from: 4               # 목표 보온도가 이 값 이상일 때만
+  blazer_under_coat: true   # 코트 안에 블레이저
+
 # 비 오는 날 피하는 소재
 rain_avoid_materials: [suede]
 
