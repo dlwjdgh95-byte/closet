@@ -905,6 +905,7 @@ items:
     formality: 3
     fit: relaxed
     shape: { length: long, hem: curved }
+    tuck: prefer
     warmth: 1
     pattern: stripe
     material: other
@@ -928,6 +929,7 @@ items:
     formality: 3
     fit: oversized
     shape: { length: long, hem: curved }
+    tuck: prefer
     warmth: 1
     pattern: stripe
     material: cotton
@@ -947,6 +949,7 @@ items:
     formality: 2
     fit: oversized
     shape: { length: long, hem: curved }
+    tuck: prefer
     warmth: 2
     pattern: check
     material: cotton
@@ -1145,6 +1148,7 @@ items:
     formality: 3
     fit: regular
     shape: { length: long, hem: curved }
+    tuck: prefer
     warmth: 2
     pattern: solid
     material: cotton
@@ -1502,6 +1506,7 @@ items:
     formality: 2
     fit: regular
     shape: { length: regular, hem: curved }
+    tuck: prefer
     warmth: 2
     pattern: stripe
     material: cotton
@@ -1591,6 +1596,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: regular
+    fits_now: tight
     warmth: 2
     pattern: solid
     material: wool
@@ -1705,6 +1711,7 @@ items:
     color: { primary: gray, tone: medium }
     formality: 3
     fit: regular
+    fits_now: tight
     warmth: 3
     pattern: solid
     material: wool
@@ -1727,6 +1734,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: regular
+    fits_now: tight
     warmth: 3
     pattern: solid
     material: wool
@@ -1749,6 +1757,7 @@ items:
     color: { primary: olive, tone: dark }
     formality: 3
     fit: regular
+    fits_now: tight
     warmth: 3
     pattern: solid
     material: wool
@@ -1836,6 +1845,7 @@ items:
     formality: 2
     fit: relaxed
     shape: { length: regular, hem: curved }
+    tuck: prefer
     warmth: 2
     pattern: solid
     material: cotton
@@ -2168,6 +2178,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    fits_now: tight
     shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
@@ -2210,6 +2221,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: regular
+    fits_now: too_small
     shape: { rise: mid, waist: belted }
     warmth: 3
     pattern: solid
@@ -2328,6 +2340,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
+    fits_now: tight
     shape: { rise: high, waist: belted, guess: [rise] }
     warmth: 3
     pattern: solid
@@ -2396,6 +2409,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
+    fits_now: tight
     shape: { rise: mid, waist: elastic }
     warmth: 2
     pattern: solid
@@ -2466,6 +2480,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 4
     fit: relaxed
+    fits_now: tight
     shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
@@ -2510,6 +2525,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
+    fits_now: tight
     shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
@@ -2534,6 +2550,7 @@ items:
     color: { primary: khaki, tone: medium }
     formality: 3
     fit: relaxed
+    fits_now: tight
     shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
@@ -2556,6 +2573,7 @@ items:
     color: { primary: beige, tone: light }
     formality: 3
     fit: relaxed
+    fits_now: tight
     shape: { rise: high, waist: belted, guess: [rise] }
     warmth: 3
     pattern: solid
@@ -2580,6 +2598,7 @@ items:
     color: { primary: brown, secondary: gray, tone: dark }
     formality: 4
     fit: regular
+    fits_now: tight
     shape: { rise: high, waist: belted }
     warmth: 4
     pattern: solid
@@ -2630,6 +2649,7 @@ items:
     color: { primary: beige, tone: light }
     formality: 3
     fit: slim
+    fits_now: tight
     shape: { rise: mid, waist: belted }
     warmth: 2
     pattern: solid
@@ -2930,6 +2950,7 @@ items:
     color: { primary: brown, tone: medium }
     formality: 3
     fit: relaxed
+    fits_now: too_small
     shape: { rise: high, waist: belted, guess: [rise] }
     warmth: 2
     pattern: check

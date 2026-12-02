@@ -43,6 +43,39 @@ class RecommendTest(unittest.TestCase):
         missing = [it["id"] for it in self.closet.items if it.get("photo") and not it.get("fabric")]
         self.assertEqual(missing, [])
 
+    def test_too_small_items_are_never_candidates(self):
+        small = [it["id"] for it in self.closet.items if it.get("fits_now") == "too_small"]
+        self.assertTrue(small)
+        for tpo in self.closet.tpo:
+            for temp in (-5, 6, 14, 22, 28):
+                cands = candidates(self.closet, Context(tpo, temp))
+                picked = {it["id"] for items in cands.values() for it in items}
+                self.assertFalse(picked & set(small))
+
+    def test_tight_items_stay_candidates(self):
+        cands = candidates(self.closet, Context("commute", 6))
+        self.assertIn("bottom-049", {it["id"] for it in cands["bottom"]})   # 끼지만 입을 수 있음
+
+    def test_apply_checks_sets_and_clears(self):
+        import importlib.util
+        from pathlib import Path
+        spec = importlib.util.spec_from_file_location(
+            "apply_checks", Path(__file__).resolve().parent.parent / "scripts" / "apply_checks.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        text = ("items:\n"
+                "  - id: top-900\n    slot: top\n    category: shirt\n    fit: regular\n"
+                "    tuck: prefer\n    warmth: 2\n    photo: clothes/x.webp\n\n"
+                "  - id: bottom-900\n    slot: bottom\n    category: chino\n    fit: regular\n"
+                "    warmth: 2\n    photo: clothes/y.webp\n")
+        out, changed = mod.apply({"bottom-900": {"fit": "no"}}, text)
+        self.assertEqual(changed, 2)
+        self.assertNotIn("tuck: prefer", out)                 # 체크에서 꺼진 넣입 전용은 지움
+        self.assertIn("    fit: regular\n    fits_now: too_small\n", out)
+        back, _ = mod.apply({"top-900": {"tuck": True}}, out)
+        self.assertNotIn("fits_now", back)                    # 다시 맞게 되면 칸을 지움
+        self.assertIn("    tuck: prefer\n    warmth: 2\n", back)
+
     def test_moods_inherit_from_brand_unless_overridden(self):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
         self.assertEqual(self.by_id["top-016"]["moods"], ["classic", "minimal"])  # 덮어쓰기

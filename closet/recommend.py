@@ -47,6 +47,8 @@ def candidates(closet, ctx):
     avoid = set(closet.scoring["rain_avoid_materials"]) if ctx.rain else set()
     out = {}
     for it in closet.items:
+        if it.get("fits_now") == "too_small":   # 지금 안 맞는 옷은 후보에서 뺌
+            continue
         if not lo <= it["formality"] <= hi:
             continue
         if it["material"] in avoid:
@@ -288,7 +290,9 @@ def recommend(closet, ctx, n=3):
         if outer:
             items["outer"] = outer
         outfits.append(score_outfit(closet, ctx, Outfit(items=items)))
-    outfits.sort(key=lambda o: (o.weather_gap, -o.total))
+    # 점수가 같으면 끼는 옷(fits_now: tight)이 적은 조합을 먼저. 점수 자체는 건드리지 않습니다.
+    outfits.sort(key=lambda o: (o.weather_gap, -o.total,
+                                sum(it.get("fits_now") == "tight" for it in o.core)))
 
     picked = []
     for o in outfits:

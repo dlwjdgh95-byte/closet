@@ -45,6 +45,7 @@
 | `color.tone` | `light` / `medium` / `dark` | 명암 대비 |
 | `formality` | 1~5 (아래 척도) | TPO 필터, 격식 일관성 |
 | `fit` | `slim` / `regular` / `relaxed` / `oversized` (액세서리는 생략) | 실루엣 균형 |
+| `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외 |
 | `warmth` | 1~5 (아래 척도). 가방·모자처럼 계절을 타지 않는 액세서리는 생략 | 날씨·계절 |
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |
@@ -164,3 +165,4 @@ TPO는 옷에 태그하지 않고 허용 격식 범위로 표현합니다. 코�
 - `python3 scripts/build_check.py`가 실제 옷을 `web/check.html`에 넣어 `web/dist/check.html`과 그 옆 `clothes/` 사진 폴더를 만듭니다.
 - 페이지는 옷마다 `맞음 / 끼임 / 안 맞음`을 고르고, 셔츠는 `넣어서만 입어요`를 켤 수 있습니다. 항상 빼입는 옷(`tuck: never`)은 묻지 않습니다.
 - 누른 값은 페이지 저장소의 `checks/<옷 id>` 문서에 쌓입니다: `{ fit: tight | no, tuck: true }`. 기본값(맞음, 넣입 전용 아님)인 옷은 문서가 없습니다.
+- 저장소를 옷마다 JSON 파일로 내려받아 `python3 scripts/apply_checks.py <checks 폴더>`를 돌리면 `wardrobe.yaml`에 옮겨집니다: `fit: tight` → `fits_now: tight`, `fit: no` → `fits_now: too_small`, `tuck: true` → `tuck: prefer`. 체크에서 풀린 값은 지워지므로, 몸이 바뀌면 다시 체크하고 다시 돌리면 됩니다.

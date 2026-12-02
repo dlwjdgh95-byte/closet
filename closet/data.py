@@ -25,6 +25,8 @@ SHAPE_FIELDS = {
     "outer": {"length": ("cropped", "regular", "long")},
 }
 TUCK_OVERRIDES = ("never", "prefer")
+# 지금 몸에 맞는지(착용 체크 결과). 칸이 없으면 맞는 옷. too_small은 추천에서 뺍니다.
+FITS_NOW = ("tight", "too_small")
 # 소재 조합용 속성. 직조 사전은 data/fabrics.yaml.
 SURFACES = ("smooth", "textured", "napped", "sheen")
 SCALES = ("fine", "medium", "bold")
@@ -218,6 +220,8 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: slot은 {list(SLOTS)} 중 하나")
         if "fit" in it and it["fit"] not in FITS:
             errors.append(f"{where}: fit은 {list(FITS)} 중 하나")
+        if "fits_now" in it and (not wearable or it["fits_now"] not in FITS_NOW):
+            errors.append(f"{where}: fits_now는 {list(FITS_NOW)} 중 하나 (맞는 옷은 칸을 비움)")
         if "pattern" in it and it["pattern"] not in PATTERNS:
             errors.append(f"{where}: pattern은 {list(PATTERNS)} 중 하나")
         if "material" in it and it["material"] not in MATERIALS:
