@@ -24,6 +24,25 @@ class RecommendTest(unittest.TestCase):
         self.assertTrue(data._check_label({"composition": {"shell": {"cotton": 60}}}))
         self.assertTrue(data._check_label({"colour": "red"}))
 
+    def test_fabric_merges_weave_defaults_with_item_overrides(self):
+        fabrics = self.closet.fabrics
+        cord = data.fabric(self.by_id["bottom-038"], fabrics)      # 굵은 골 코듀로이
+        self.assertEqual((cord["surface"], cord["scale"], cord["weight"]), ("napped", "bold", 3))
+        oxford = data.fabric(self.by_id["top-033"], fabrics)       # 조직 크기는 사전 기본값
+        self.assertEqual((oxford["surface"], oxford["scale"]), ("textured", "fine"))
+        self.assertIsNone(data.fabric({"name": "소재 속성 없는 옷"}, fabrics))
+
+    def test_fabric_is_validated(self):
+        weaves = self.closet.fabrics
+        self.assertEqual(data._check_fabric({"weave": "oxford", "weight": 2, "guess": ["weave"]}, weaves), [])
+        self.assertTrue(data._check_fabric({"weave": "velvet", "weight": 2}, weaves))
+        self.assertTrue(data._check_fabric({"weave": "oxford", "weight": 4}, weaves))
+        self.assertTrue(data._check_fabric({"weave": "oxford", "weight": 2, "scale": "huge"}, weaves))
+
+    def test_every_real_item_has_fabric(self):
+        missing = [it["id"] for it in self.closet.items if it.get("photo") and not it.get("fabric")]
+        self.assertEqual(missing, [])
+
     def test_moods_inherit_from_brand_unless_overridden(self):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
         self.assertEqual(self.by_id["top-016"]["moods"], ["classic", "minimal"])  # 덮어쓰기

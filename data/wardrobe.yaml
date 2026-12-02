@@ -135,6 +135,7 @@ items:
     warmth: 3
     pattern: stripe
     material: cotton
+    fabric: { weave: canvas, weight: 3, guess: [weave] }
     photo: clothes/outer-011.webp
     label:
       size: "2"
@@ -159,6 +160,7 @@ items:
     warmth: 4
     pattern: check
     material: polyester
+    fabric: { weave: fleece, weight: 3 }
     photo: clothes/outer-012.webp
     label:
       size: L
@@ -182,6 +184,7 @@ items:
     warmth: 4
     pattern: solid
     material: nylon
+    fabric: { weave: quilted, weight: 2 }
     photo: clothes/outer-013.webp
     label:
       size: JPN L (USA M, EUR M)
@@ -206,6 +209,7 @@ items:
     warmth: 4
     pattern: solid
     material: knit_blend
+    fabric: { weave: fleece, weight: 3 }
     photo: clothes/outer-014.webp
     label:
       size: L
@@ -229,6 +233,7 @@ items:
     warmth: 4
     pattern: solid
     material: polyester
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/outer-015.webp
     label:
       size: "52"
@@ -254,6 +259,7 @@ items:
     warmth: 3
     pattern: solid
     material: polyester
+    fabric: { weave: nylon_plain, weight: 2, guess: [weave] }
     photo: clothes/outer-016.webp
     label:
       size: US XL (CA TG, MX XG)
@@ -277,6 +283,7 @@ items:
     warmth: 3
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 3 }
     photo: clothes/outer-017.webp
     label:
       size: "52 (185/104A)"
@@ -302,6 +309,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 1, guess: [weave] }
     photo: clothes/outer-018.webp
     label:
       size: "50"
@@ -325,6 +333,7 @@ items:
     warmth: 5
     pattern: solid
     material: wool
+    fabric: { weave: melton, weight: 3 }
     photo: clothes/outer-019.webp
     label:
       size: "EUR 50 (UK 40R, US 40R, CN 175/100A)"
@@ -349,6 +358,7 @@ items:
     warmth: 4
     pattern: solid
     material: wool
+    fabric: { weave: boiled_wool, weight: 3 }
     photo: clothes/outer-020.webp
     label:
       size: L
@@ -370,6 +380,7 @@ items:
     warmth: 4
     pattern: solid
     material: wool
+    fabric: { weave: melton, weight: 3, guess: [weave] }
     photo: clothes/outer-021.webp
     label:
       size: "EUR 52 (CN 180/104A)"
@@ -392,6 +403,7 @@ items:
     warmth: 2
     pattern: solid
     material: other
+    fabric: { weave: nylon_plain, weight: 1 }
     photo: clothes/outer-022.webp
     notes: Laminar(GORE-TEX) 라인. 방수·방풍·투습·경량 표기, 후드, 지퍼 여밈. 케어·사이즈 라벨 없음, 소재는 겉감 정보가 없어 other
 
@@ -407,6 +419,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: flannel, weight: 2, guess: [weave] }
     photo: clothes/top-017.webp
     label:
       size: "EUR L (CN 185/108A)"
@@ -428,6 +441,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: linen, weight: 2, guess: [weave] }
     photo: clothes/outer-023.webp
     label:
       size: M
@@ -449,6 +463,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/outer-024.webp
     label:
       size: M
@@ -470,6 +485,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2, guess: [weave] }
     photo: clothes/outer-025.webp
     label:
       size: M
@@ -492,6 +508,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: corduroy, weight: 3, scale: bold }
     photo: clothes/outer-026.webp
     label:
       size: M
@@ -515,6 +532,7 @@ items:
     warmth: 4
     pattern: other
     material: wool
+    fabric: { weave: herringbone, weight: 3, scale: bold }
     photo: clothes/outer-027.webp
     label:
       size: M
@@ -538,6 +556,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: chambray, weight: 2 }
     photo: clothes/top-018.webp
     label:
       size: M
@@ -559,6 +578,7 @@ items:
     warmth: 4
     pattern: other
     material: wool
+    fabric: { weave: boucle, weight: 3 }
     photo: clothes/outer-028.webp
     label:
       size: XL
@@ -581,6 +601,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: nylon_plain, weight: 2, guess: [weave] }
     photo: clothes/outer-029.webp
     label:
       size: L
@@ -604,6 +625,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: corduroy, weight: 3, scale: bold }
     photo: clothes/outer-030.webp
     label:
       size: M
@@ -628,6 +650,7 @@ items:
     warmth: 4
     pattern: solid
     material: cotton
+    fabric: { weave: moleskin, weight: 3 }
     photo: clothes/outer-031.webp
     label:
       size: XL
@@ -652,6 +675,7 @@ items:
     warmth: 5
     pattern: solid
     material: nylon
+    fabric: { weave: quilted, weight: 3, scale: bold }
     photo: clothes/outer-032.webp
     label:
       size: US XL (ASIA XXL)
@@ -677,6 +701,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: melton, weight: 3, guess: [weave] }
     photo: clothes/outer-033.webp
     label:
       size: EUR M/L
@@ -697,6 +722,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/outer-034.webp
     label:
       size: US 40R
@@ -720,6 +746,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/outer-035.webp
     label:
       code: "1179366 8"
@@ -742,6 +769,7 @@ items:
     warmth: 2
     pattern: solid
     material: nylon
+    fabric: { weave: nylon_plain, weight: 1 }
     photo: clothes/outer-036.webp
     label:
       size: XL
@@ -765,6 +793,7 @@ items:
     warmth: 2
     pattern: solid
     material: polyester
+    fabric: { weave: nylon_plain, weight: 2 }
     photo: clothes/outer-037.webp
     label:
       size: XL
@@ -786,6 +815,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1 }
     photo: clothes/top-019.webp
     label:
       size: L
@@ -807,6 +837,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: gauze, weight: 1, guess: [weave] }
     photo: clothes/top-020.webp
     label:
       size: L
@@ -829,6 +860,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: seersucker, weight: 1 }
     photo: clothes/top-021.webp
     label:
       size: L
@@ -851,6 +883,7 @@ items:
     warmth: 2
     pattern: check
     material: linen
+    fabric: { weave: linen, weight: 1 }
     photo: clothes/top-022.webp
     label:
       size: "48 (180/96A)"
@@ -875,6 +908,7 @@ items:
     warmth: 1
     pattern: stripe
     material: other
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-023.webp
     label:
       size: "50"
@@ -897,6 +931,7 @@ items:
     warmth: 1
     pattern: stripe
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-024.webp
     label:
       model: Borrowed BD Shirt
@@ -915,6 +950,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: gauze, weight: 1 }
     photo: clothes/top-025.webp
     label:
       size: "50"
@@ -938,6 +974,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-026.webp
     label:
       size: L
@@ -959,6 +996,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 2, guess: [weave] }
     photo: clothes/top-027.webp
     label:
       size: L
@@ -979,6 +1017,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 2, guess: [weave] }
     photo: clothes/top-028.webp
     label:
       size: L
@@ -999,6 +1038,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: oxford, weight: 2, guess: [weave] }
     photo: clothes/top-029.webp
     label:
       size: EUR 50
@@ -1021,6 +1061,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-030.webp
     label:
       size: "01"
@@ -1042,6 +1083,7 @@ items:
     warmth: 2
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 2 }
     photo: clothes/top-031.webp
     label:
       size: M
@@ -1062,6 +1104,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-032.webp
     label:
       size: L-REG
@@ -1083,6 +1126,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: oxford, weight: 2 }
     photo: clothes/top-033.webp
     label:
       size: L
@@ -1104,6 +1148,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-034.webp
     label:
       size: "42"
@@ -1125,6 +1170,7 @@ items:
     warmth: 2
     pattern: stripe
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-035.webp
     label:
       size: XL
@@ -1146,6 +1192,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2, guess: [weave] }
     photo: clothes/top-036.webp
     label:
       size: EUR 52 (UK 42R, CN 180/104A)
@@ -1169,6 +1216,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2, guess: [weave] }
     photo: clothes/top-037.webp
     label:
       size: EUR 52 (UK 42R, CN 180/104A)
@@ -1191,6 +1239,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-038.webp
     label:
       size: "42"
@@ -1213,6 +1262,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-039.webp
     label:
       size: "42"
@@ -1235,6 +1285,7 @@ items:
     warmth: 2
     pattern: stripe
     material: other
+    fabric: { weave: challis, weight: 1 }
     photo: clothes/top-040.webp
     label:
       size: "50"
@@ -1316,6 +1367,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: oxford, weight: 2 }
     photo: clothes/top-044.webp
     label:
       size: 16-34
@@ -1338,6 +1390,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/top-045.webp
     label:
       size: EUR XL (CN 185/116A)
@@ -1359,6 +1412,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: oxford, weight: 2 }
     photo: clothes/top-046.webp
     label:
       size: XL-REG
@@ -1382,6 +1436,7 @@ items:
     warmth: 3
     pattern: other
     material: nylon
+    fabric: { weave: quilted, weight: 2 }
     photo: clothes/outer-039.webp
     label:
       size: Large
@@ -1401,6 +1456,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2 }
     photo: clothes/outer-040.webp
     label:
       size: '50'
@@ -1426,6 +1482,7 @@ items:
     warmth: 2
     pattern: stripe
     material: cotton
+    fabric: { weave: oxford, weight: 2, guess: [weave] }
     photo: clothes/top-047.webp
     label:
       size: L (가슴둘레 96-104cm, 키 172-180cm)
@@ -1448,6 +1505,7 @@ items:
     warmth: 2
     pattern: stripe
     material: cotton
+    fabric: { weave: oxford, weight: 2 }
     photo: clothes/top-048.webp
     label:
       size: EUR 52 (CN 180/104A)
@@ -1471,6 +1529,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: chambray, weight: 2 }
     photo: clothes/top-049.webp
     label:
       size: 16-16½
@@ -1491,6 +1550,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: jersey, weight: 2 }
     photo: clothes/top-063.webp
     label:
       size: L
@@ -1511,6 +1571,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 1 }
     photo: clothes/top-062.webp
     label:
       size: XL
@@ -1533,6 +1594,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 1 }
     photo: clothes/top-061.webp
     label:
       size: US L
@@ -1555,6 +1617,7 @@ items:
     warmth: 2
     pattern: solid
     material: linen
+    fabric: { weave: knit_fine, weight: 2, guess: [weave] }
     photo: clothes/top-060.webp
     label:
       size: XL (185/100A)
@@ -1578,6 +1641,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 1 }
     photo: clothes/top-059.webp
     label:
       size: EUR L (CN 175/108A)
@@ -1600,6 +1664,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 1 }
     photo: clothes/top-058.webp
     label:
       size: L
@@ -1621,6 +1686,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 1 }
     photo: clothes/top-057.webp
     label:
       size: L
@@ -1642,6 +1708,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 2 }
     photo: clothes/top-056.webp
     label:
       size: EUR L
@@ -1663,6 +1730,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 2 }
     photo: clothes/top-055.webp
     label:
       size: EUR L
@@ -1684,6 +1752,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: knit_fine, weight: 2 }
     photo: clothes/top-054.webp
     label:
       size: L
@@ -1704,6 +1773,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: knit_rib, weight: 2, scale: bold }
     photo: clothes/top-053.webp
     label:
       size: IT L / US M
@@ -1724,6 +1794,7 @@ items:
     warmth: 4
     pattern: other
     material: wool
+    fabric: { weave: knit_mid, weight: 2 }
     photo: clothes/top-052.webp
     label:
       size: L
@@ -1745,6 +1816,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: jersey, weight: 2 }
     photo: clothes/top-051.webp
     label:
       size: '50'
@@ -1767,6 +1839,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: oxford, weight: 2 }
     photo: clothes/top-050.webp
     label:
       size: EUR 50 (CN 175/100A)
@@ -1788,6 +1861,7 @@ items:
     warmth: 3
     pattern: other
     material: wool
+    fabric: { weave: herringbone, weight: 2 }
     photo: clothes/outer-041.webp
     label:
       size: L
@@ -1810,6 +1884,7 @@ items:
     warmth: 2
     pattern: graphic
     material: wool
+    fabric: { weave: knit_mid, weight: 2, guess: [weave] }
     photo: clothes/outer-043.webp
     label:
       size: M
@@ -1832,6 +1907,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/outer-042.webp
     label:
       size: '50'
@@ -2050,6 +2126,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2 }
     photo: clothes/bottom-030.webp
     label:
       size: '46'
@@ -2072,6 +2149,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/bottom-031.webp
     label:
       size: EUR 46
@@ -2094,6 +2172,7 @@ items:
     warmth: 2
     pattern: solid
     material: linen
+    fabric: { weave: linen, weight: 1 }
     photo: clothes/bottom-032.webp
     label:
       size: EUR 44
@@ -2117,6 +2196,7 @@ items:
     warmth: 3
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 3 }
     photo: clothes/bottom-033.webp
     label:
       size: '32'
@@ -2134,6 +2214,7 @@ items:
     warmth: 3
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 3 }
     photo: clothes/bottom-034.webp
     label:
       size: EUR 29
@@ -2156,6 +2237,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: sateen, weight: 2 }
     photo: clothes/bottom-035.webp
     label:
       size: 'EU XS / JPN S(1) / US XS'
@@ -2177,6 +2259,7 @@ items:
     warmth: 2
     pattern: check
     material: nylon
+    fabric: { weave: nylon_plain, weight: 1 }
     photo: clothes/bottom-036.webp
     label:
       size: S
@@ -2200,6 +2283,7 @@ items:
     warmth: 3
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 3 }
     photo: clothes/bottom-037.webp
     label:
       size: '30'
@@ -2225,6 +2309,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: corduroy, weight: 3, scale: bold }
     photo: clothes/bottom-038.webp
     label:
       size: EUR 44
@@ -2247,6 +2332,7 @@ items:
     warmth: 3
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 3 }
     photo: clothes/bottom-039.webp
     label:
       size: '30'
@@ -2268,6 +2354,7 @@ items:
     warmth: 2
     pattern: solid
     material: other
+    fabric: { weave: linen, weight: 2 }
     photo: clothes/bottom-040.webp
     label:
       size: EUR M
@@ -2289,6 +2376,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: twill, weight: 2, guess: [weave] }
     photo: clothes/bottom-041.webp
     label:
       size: '48'
@@ -2312,6 +2400,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2, guess: [weave] }
     photo: clothes/bottom-042.webp
     label:
       size: '30'
@@ -2333,6 +2422,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/bottom-043.webp
     label:
       size: '48'
@@ -2357,6 +2447,7 @@ items:
     warmth: 3
     pattern: check
     material: wool
+    fabric: { weave: flannel, weight: 2, guess: [weave] }
     photo: clothes/bottom-044.webp
     label:
       size: EUR 46
@@ -2379,6 +2470,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: flannel, weight: 2, guess: [weave] }
     photo: clothes/bottom-045.webp
     label:
       size: '76'
@@ -2400,6 +2492,7 @@ items:
     warmth: 2
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 1 }
     photo: clothes/bottom-046.webp
     label:
       size: '46'
@@ -2421,6 +2514,7 @@ items:
     warmth: 3
     pattern: solid
     material: denim
+    fabric: { weave: denim, weight: 3 }
     photo: clothes/bottom-047.webp
     label:
       size: 30/32
@@ -2444,6 +2538,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2 }
     photo: clothes/bottom-048.webp
     label:
       size: '76'
@@ -2465,6 +2560,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2 }
     photo: clothes/bottom-049.webp
     label:
       size: EUR 44
@@ -2488,6 +2584,7 @@ items:
     warmth: 4
     pattern: solid
     material: wool
+    fabric: { weave: flannel, weight: 3, guess: [weave] }
     photo: clothes/bottom-050.webp
     label:
       size: '76'
@@ -2510,6 +2607,7 @@ items:
     warmth: 4
     pattern: solid
     material: cotton
+    fabric: { weave: moleskin, weight: 3 }
     photo: clothes/bottom-051.webp
     label:
       size: '46'
@@ -2536,6 +2634,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2 }
     photo: clothes/bottom-052.webp
     label:
       size: '46'
@@ -2557,6 +2656,7 @@ items:
     warmth: 3
     pattern: other
     material: polyester
+    fabric: { weave: plisse, weight: 2 }
     photo: clothes/bottom-053.webp
     label:
       size: '2'
@@ -2580,6 +2680,7 @@ items:
     warmth: 3
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2 }
     photo: clothes/bottom-054.webp
     label:
       size: W31 L34
@@ -2741,6 +2842,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: linen, weight: 2, guess: [weave] }
     photo: clothes/bottom-013.webp
     label:
       size: S
@@ -2762,6 +2864,7 @@ items:
     warmth: 4
     pattern: other
     material: wool
+    fabric: { weave: tweed, weight: 3 }
     photo: clothes/bottom-014.webp
     label:
       size: XS
@@ -2785,6 +2888,7 @@ items:
     warmth: 4
     pattern: other
     material: cotton
+    fabric: { weave: corduroy, weight: 3, scale: bold }
     photo: clothes/bottom-015.webp
     label:
       size: S
@@ -2807,6 +2911,7 @@ items:
     warmth: 4
     pattern: other
     material: wool
+    fabric: { weave: herringbone, weight: 3, scale: bold }
     photo: clothes/bottom-016.webp
     label:
       size: S
@@ -2829,6 +2934,7 @@ items:
     warmth: 2
     pattern: check
     material: cotton
+    fabric: { weave: seersucker, weight: 1 }
     photo: clothes/bottom-017.webp
     label:
       size: "28"
@@ -2851,6 +2957,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: dobby, weight: 2, guess: [weave] }
     photo: clothes/bottom-018.webp
     label:
       size: "S"
@@ -2873,6 +2980,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: satin, weight: 2 }
     photo: clothes/bottom-019.webp
     label:
       size: "30"
@@ -2894,6 +3002,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: flannel, weight: 2, guess: [weave] }
     photo: clothes/bottom-020.webp
     label:
       size: "S"
@@ -2916,6 +3025,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: twill, weight: 2 }
     photo: clothes/bottom-021.webp
     label:
       size: "S"
@@ -2937,6 +3047,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: satin, weight: 1 }
     photo: clothes/bottom-022.webp
     label:
       size: "L"
@@ -2958,6 +3069,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: poplin, weight: 1, guess: [weave] }
     photo: clothes/bottom-023.webp
     label:
       size: "S"
@@ -2979,6 +3091,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: sateen, weight: 2, guess: [weave] }
     photo: clothes/bottom-024.webp
     label:
       size: "30"
@@ -3001,6 +3114,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
+    fabric: { weave: herringbone, weight: 2, scale: fine }
     photo: clothes/bottom-025.webp
     label:
       size: "S"
@@ -3022,6 +3136,7 @@ items:
     warmth: 2
     pattern: solid
     material: other
+    fabric: { weave: satin, weight: 1 }
     photo: clothes/bottom-026.webp
     label:
       size: M
@@ -3039,6 +3154,7 @@ items:
     warmth: 3
     pattern: solid
     material: polyester
+    fabric: { weave: seersucker, weight: 2 }
     photo: clothes/bottom-027.webp
     label:
       size: S
@@ -3062,6 +3178,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/bottom-028.webp
     label:
       size: US 28R
@@ -3085,6 +3202,7 @@ items:
     warmth: 3
     pattern: solid
     material: wool
+    fabric: { weave: worsted, weight: 2, guess: [weave] }
     photo: clothes/bottom-029.webp
     label:
       size: US 28R
@@ -3266,6 +3384,7 @@ items:
     warmth: 5
     pattern: other
     material: wool
+    fabric: { weave: knit_mid, weight: 2 }
     photo: clothes/acc-006.webp
     label:
       composition:
@@ -3283,6 +3402,7 @@ items:
     warmth: 4
     pattern: solid
     material: wool
+    fabric: { weave: knit_rib, weight: 2 }
     photo: clothes/acc-007.webp
     notes: '선명한 블루 골지 니트. 라벨 사진 없음 — 소재(울)·모델명 미확인, 온라인에서 같은 상품 못 찾음'
 
@@ -3296,5 +3416,6 @@ items:
     warmth: 5
     pattern: solid
     material: nylon
+    fabric: { weave: quilted, weight: 2 }
     photo: clothes/acc-008.webp
     notes: '퀼팅 패딩 겉감에 한쪽 끝 고리(끼워 매는 방식). 라벨 사진 없음 — 소재(나일론 겉감 추정)·모델명 미확인'
