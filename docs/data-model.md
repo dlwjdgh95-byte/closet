@@ -10,6 +10,7 @@
 | `data/brands.yaml` | 브랜드 프로필 (무드, 기본 격식, 실루엣 성향, 관점) |
 | `data/moods.yaml` | 무드 태그 사전과 무드 간 궁합 |
 | `data/colors.yaml` | 색 사전 (기본색 여부, 색 계열, 화면용 색상값) |
+| `data/fabrics.yaml` | 직조 사전 (표면 느낌, 조직감 크기) |
 | `data/tpo.yaml` | TPO별 허용 격식 범위와 목표 격식 |
 | `data/scoring.yaml` | 날씨 필터 규칙과 밸런스 점수 가중치 ([추천 로직](recommendation.md)) |
 | `scripts/validate.py` | 위 파일들의 형식 검증 |
@@ -44,11 +45,13 @@
 | `color.tone` | `light` / `medium` / `dark` | 명암 대비 |
 | `formality` | 1~5 (아래 척도) | TPO 필터, 격식 일관성 |
 | `fit` | `slim` / `regular` / `relaxed` / `oversized` (액세서리는 생략) | 실루엣 균형 |
+| `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외, `tight`는 점수 감점 |
 | `warmth` | 1~5 (아래 척도). 가방·모자처럼 계절을 타지 않는 액세서리는 생략 | 날씨·계절 |
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |
 | `mood_override` | 선택, 무드 태그 1~3개 | 브랜드 전형과 다른 옷의 무드 |
 | `photo` | 선택, `web/assets` 기준 누끼 사진 경로 (`clothes/outer-011.webp`) | 옷장 페이지에 사진으로 표시 |
+| `fabric` | 선택, 소재 속성 (아래 "소재 속성") | 소재 조합 규칙의 재료 |
 | `label` | 선택, 케어라벨 정보 (아래) | 세탁·보관, 이후 소재 기반 규칙 |
 | `shape` | 선택, 모양 (아래 "넣입/빼입용 모양") | 넣입/빼입 판단 |
 | `tuck` | 선택, 상의만 `never` / `prefer` | 넣입/빼입 강제 (하프집 오버셔츠 등) |
@@ -56,6 +59,23 @@
 | `notes` | 선택 | 메모 |
 
 `label` 칸: `size`, `model`(모델명), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). 대표 소재 `material`은 겉감의 주 섬유로 정합니다.
+
+### 소재 속성 (`fabric`)
+
+`material`은 섬유(면, 울)만 말해서 옥스퍼드 셔츠와 몰스킨 자켓이 같은 "면"이 됩니다. 소재 조합을 따지려면 짜임과 두께가 필요해서 따로 둡니다.
+
+| 칸 | 값 | 뜻 |
+|---|---|---|
+| `weave` | `fabrics.yaml`의 키 (`oxford`, `moleskin`, `corduroy` 등) | 직조. 표면 느낌과 조직감 크기의 기본값을 사전에서 물려받음 |
+| `weight` | 1 가벼움 / 2 중간 / 3 묵직 | 원단의 무게감. 포플린 셔츠 1, 치노·수트지 2, 데님·코듀로이·멜튼 3 |
+| `scale` | 선택, `fine` / `medium` / `bold` | 조직감 크기가 사전 기본값과 다를 때만 (굵은 골 코듀로이는 `bold`) |
+| `guess` | 선택, 추정한 칸 목록 | 이름·라벨에 근거가 없어 사진만 보고 정한 칸 |
+
+직조 사전(`fabrics.yaml`)은 직조마다 `surface`(표면: `smooth` 매끈 / `textured` 조직감 / `napped` 기모·털 / `sheen` 광택)와 `scale`(조직감 크기)을 정합니다. 코드에서는 `data.fabric(옷, closet.fabrics)`가 둘을 합쳐 돌려줍니다.
+
+예: `fabric: { weave: corduroy, weight: 3, scale: bold }`
+
+실제 옷의 값은 이름·라벨·사진으로 채운 초안입니다. `weight`는 모두 추정이고, `guess: [weave]`가 붙은 옷은 직조도 사진으로만 정했습니다. 아직 점수에는 쓰지 않습니다. 쓸 때의 원칙은 탈락이 아니라 가점 위주입니다: 무게감은 아래와 바깥이 더 묵직하게, 색이 비슷하면 표면은 다르게, 조직감 크기가 다르게 섞이면 가점, 같은 굵기가 반복되면 감점.
 
 ### 넣입/빼입용 모양 (`shape`)
 
@@ -137,3 +157,12 @@ TPO는 옷에 태그하지 않고 허용 격식 범위로 표현합니다. 코�
 3. Claude가 슬롯, 색, 톤, 패턴, 핏, 격식, 보온도 초안을 채우고 `wardrobe.yaml`에 추가합니다. 사진만으로 정한 값은 추정값입니다.
 4. 누끼: `python3 scripts/cutout.py <사진> <옷 id> ...` 가 배경을 지운 `web/assets/clothes/<옷 id>.webp`를 만들고, 옷에 `photo: clothes/<옷 id>.webp`를 적으면 옷장 페이지가 그림 대신 사진을 겁니다.
 5. `python3 scripts/validate.py`로 확인합니다(사진 파일이 없으면 오류).
+
+## 착용 체크 페이지
+
+지금 몸에 맞는지, 빼입으면 어색한 셔츠인지는 입는 사람만 아는 정보라서 누르는 페이지로 받습니다.
+
+- `python3 scripts/build_check.py`가 실제 옷을 `web/check.html`에 넣어 `web/dist/check.html`과 그 옆 `clothes/` 사진 폴더를 만듭니다.
+- 페이지는 옷마다 `맞음 / 끼임 / 안 맞음`을 고르고, 셔츠는 `넣어서만 입어요`를 켤 수 있습니다. 항상 빼입는 옷(`tuck: never`)은 묻지 않습니다.
+- 누른 값은 페이지 저장소의 `checks/<옷 id>` 문서에 쌓입니다: `{ fit: tight | no, tuck: true }`. 기본값(맞음, 넣입 전용 아님)인 옷은 문서가 없습니다.
+- 저장소를 옷마다 JSON 파일로 내려받아 `python3 scripts/apply_checks.py <checks 폴더>`를 돌리면 `wardrobe.yaml`에 옮겨집니다: `fit: tight` → `fits_now: tight`, `fit: no` → `fits_now: too_small`, `tuck: true` → `tuck: prefer`. 체크에서 풀린 값은 지워지므로, 몸이 바뀌면 다시 체크하고 다시 돌리면 됩니다.

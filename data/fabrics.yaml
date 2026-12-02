@@ -1,0 +1,42 @@
+# 직조(원단 짜임) 사전. 옷의 fabric.weave는 이 키만 씁니다.
+# surface: 표면 느낌. smooth 매끈 / textured 조직감 / napped 기모·털 / sheen 광택
+# scale: 조직감의 크기. fine 잔 조직 / medium 중간 / bold 굵은 조직
+#   같은 직조라도 옷마다 다르면 옷의 fabric.scale로 덮어씁니다(굵은 골 코듀로이 등).
+# 소재 조합 규칙의 재료입니다: 크기가 다른 조직이 섞이면 좋고, 같은 굵기가 반복되면 어색합니다.
+
+weaves:
+  # 셔츠지
+  poplin:      { label: 포플린·브로드, surface: smooth, scale: fine }
+  oxford:      { label: 옥스퍼드, surface: textured, scale: fine }
+  chambray:    { label: 샴브레이, surface: textured, scale: fine }
+  gauze:       { label: 거즈·크링클, surface: textured, scale: fine }
+  seersucker:  { label: 시어서커, surface: textured, scale: medium }
+  linen:       { label: 린넨·헴프 평직, surface: textured, scale: medium }
+  challis:     { label: 비스코스·레이온 평직, surface: smooth, scale: fine }
+  # 면 바지·자켓지
+  twill:       { label: 트윌·치노, surface: smooth, scale: fine }
+  sateen:      { label: 백새틴(퍼티그·베이커), surface: smooth, scale: fine }
+  canvas:      { label: 캔버스·덕, surface: textured, scale: medium }
+  denim:       { label: 데님, surface: textured, scale: medium }
+  dobby:       { label: 도비·잔무늬 조직, surface: textured, scale: fine }
+  moleskin:    { label: 몰스킨, surface: napped, scale: fine }
+  corduroy:    { label: 코듀로이, surface: napped, scale: medium }
+  # 울
+  worsted:     { label: 소모 울(매끈한 수트지), surface: smooth, scale: fine }
+  flannel:     { label: 플란넬, surface: napped, scale: fine }
+  herringbone: { label: 헤링본, surface: textured, scale: medium }
+  tweed:       { label: 트위드, surface: textured, scale: bold }
+  melton:      { label: 멜튼(코트지), surface: napped, scale: fine }
+  boiled_wool: { label: 보일드 울, surface: napped, scale: medium }
+  boucle:      { label: 부클, surface: napped, scale: bold }
+  fleece:      { label: 보아·플리스, surface: napped, scale: bold }
+  # 광택·합성
+  satin:       { label: 새틴·큐프라, surface: sheen, scale: fine }
+  nylon_plain: { label: 나일론·폴리 평직, surface: sheen, scale: fine }
+  quilted:     { label: 퀼팅·패딩, surface: sheen, scale: medium }
+  plisse:      { label: 주름 가공, surface: textured, scale: medium }
+  # 니트·저지
+  jersey:      { label: 저지·스웨트, surface: smooth, scale: fine }
+  knit_fine:   { label: 하이게이지 니트, surface: smooth, scale: fine }
+  knit_mid:    { label: 미들게이지 니트, surface: textured, scale: medium }
+  knit_rib:    { label: 골지 니트, surface: textured, scale: medium }

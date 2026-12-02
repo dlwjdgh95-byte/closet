@@ -3,7 +3,7 @@ import unittest
 
 from closet import data, llm, weather
 from closet.recommend import (CORE_SLOTS, Context, Outfit, candidates, mood_relation,
-                              recommend, score_color, score_fit, score_formality,
+                              recommend, score_color, score_fit, score_formality, score_outfit,
                               target_warmth, tuck_style)
 
 
@@ -24,6 +24,68 @@ class RecommendTest(unittest.TestCase):
         self.assertTrue(data._check_label({"composition": {"shell": {"cotton": 60}}}))
         self.assertTrue(data._check_label({"colour": "red"}))
 
+    def test_fabric_merges_weave_defaults_with_item_overrides(self):
+        fabrics = self.closet.fabrics
+        cord = data.fabric(self.by_id["bottom-038"], fabrics)      # 굵은 골 코듀로이
+        self.assertEqual((cord["surface"], cord["scale"], cord["weight"]), ("napped", "bold", 3))
+        oxford = data.fabric(self.by_id["top-033"], fabrics)       # 조직 크기는 사전 기본값
+        self.assertEqual((oxford["surface"], oxford["scale"]), ("textured", "fine"))
+        self.assertIsNone(data.fabric({"name": "소재 속성 없는 옷"}, fabrics))
+
+    def test_fabric_is_validated(self):
+        weaves = self.closet.fabrics
+        self.assertEqual(data._check_fabric({"weave": "oxford", "weight": 2, "guess": ["weave"]}, weaves), [])
+        self.assertTrue(data._check_fabric({"weave": "velvet", "weight": 2}, weaves))
+        self.assertTrue(data._check_fabric({"weave": "oxford", "weight": 4}, weaves))
+        self.assertTrue(data._check_fabric({"weave": "oxford", "weight": 2, "scale": "huge"}, weaves))
+
+    def test_every_real_item_has_fabric(self):
+        missing = [it["id"] for it in self.closet.items if it.get("photo") and not it.get("fabric")]
+        self.assertEqual(missing, [])
+
+    def test_too_small_items_are_never_candidates(self):
+        small = [it["id"] for it in self.closet.items if it.get("fits_now") == "too_small"]
+        self.assertTrue(small)
+        for tpo in self.closet.tpo:
+            for temp in (-5, 6, 14, 22, 28):
+                cands = candidates(self.closet, Context(tpo, temp))
+                picked = {it["id"] for items in cands.values() for it in items}
+                self.assertFalse(picked & set(small))
+
+    def test_tight_items_stay_candidates(self):
+        cands = candidates(self.closet, Context("commute", 6))
+        self.assertIn("bottom-049", {it["id"] for it in cands["bottom"]})   # 끼지만 입을 수 있음
+
+    def test_tight_item_lowers_total(self):
+        ctx = Context("commute", 14)
+        ids = ("top-033", "bottom-049", "shoes-002")                      # bottom-049는 끼는 치노
+        tight = score_outfit(self.closet, ctx, Outfit(items={it["slot"]: it for it in self.core(*ids)}))
+        loose_items = {it["slot"]: dict(it, fits_now=None) for it in self.core(*ids)}
+        loose = score_outfit(self.closet, ctx, Outfit(items=loose_items))
+        self.assertAlmostEqual(loose.total - tight.total, self.closet.scoring["tight_penalty"], places=3)
+        self.assertIn("베이지 원턱 턴업 치노", tight.reasons["fits_now"])
+        self.assertNotIn("fits_now", loose.reasons)
+
+    def test_apply_checks_sets_and_clears(self):
+        import importlib.util
+        from pathlib import Path
+        spec = importlib.util.spec_from_file_location(
+            "apply_checks", Path(__file__).resolve().parent.parent / "scripts" / "apply_checks.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        text = ("items:\n"
+                "  - id: top-900\n    slot: top\n    category: shirt\n    fit: regular\n"
+                "    tuck: prefer\n    warmth: 2\n    photo: clothes/x.webp\n\n"
+                "  - id: bottom-900\n    slot: bottom\n    category: chino\n    fit: regular\n"
+                "    warmth: 2\n    photo: clothes/y.webp\n")
+        out, changed = mod.apply({"bottom-900": {"fit": "no"}}, text)
+        self.assertEqual(changed, 2)
+        self.assertNotIn("tuck: prefer", out)                 # 체크에서 꺼진 넣입 전용은 지움
+        self.assertIn("    fit: regular\n    fits_now: too_small\n", out)
+        back, _ = mod.apply({"top-900": {"tuck": True}}, out)
+        self.assertNotIn("fits_now", back)                    # 다시 맞게 되면 칸을 지움
+        self.assertIn("    tuck: prefer\n    warmth: 2\n", back)
+
     def test_moods_inherit_from_brand_unless_overridden(self):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
         self.assertEqual(self.by_id["top-016"]["moods"], ["classic", "minimal"])  # 덮어쓰기
@@ -41,12 +103,14 @@ class RecommendTest(unittest.TestCase):
         t = lambda top, bottom, outer=None: tuck_style(*(self.by_id[i] if i else None for i in (top, bottom, outer)))[0]
         self.assertEqual(t("top-051", "bottom-045"), "untucked")              # 스웨트셔츠 립 밑단
         self.assertEqual(t("top-036", "bottom-045"), "untucked")              # 하프집 오버셔츠
-        self.assertEqual(t("top-023", "bottom-018"), "untucked")              # 밴딩 알바 팬츠
+        self.assertEqual(t("top-029", "bottom-018"), "untucked")              # 밴딩 알바 팬츠
         self.assertEqual(t("top-033", "bottom-028", "outer-034"), "tucked")   # 셋업
         self.assertEqual(t("top-033", "bottom-045"), "tucked")                # 투턱 하이웨이스트
         self.assertEqual(t("top-029", "bottom-033", "outer-017"), "tucked")   # 크롭 트러커 + 긴 셔츠
         self.assertEqual(t("top-029", "bottom-033"), "untucked")              # 반넣입은 쓰지 않음
-        self.assertEqual(t("top-024", "bottom-033"), "untucked")              # 오버핏
+        self.assertEqual(t("top-024", "bottom-033"), "tucked")                # 착용 체크: 넣어서만 입는 셔츠
+        loose = {k: v for k, v in self.by_id["top-024"].items() if k != "tuck"}
+        self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")   # 오버핏
         self.assertEqual(t("top-033", "bottom-033", "outer-039"), "untucked") # 베스트는 무시
 
     def test_target_warmth(self):

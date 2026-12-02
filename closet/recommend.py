@@ -47,6 +47,8 @@ def candidates(closet, ctx):
     avoid = set(closet.scoring["rain_avoid_materials"]) if ctx.rain else set()
     out = {}
     for it in closet.items:
+        if it.get("fits_now") == "too_small":   # 지금 안 맞는 옷은 후보에서 뺌
+            continue
         if not lo <= it["formality"] <= hi:
             continue
         if it["material"] in avoid:
@@ -199,8 +201,13 @@ def score_outfit(closet, ctx, outfit):
     weights = closet.scoring["weights"]
     outfit.scores = {k: round(v[0], 3) for k, v in parts.items()}
     outfit.reasons = {k: v[1] for k, v in parts.items()}
-    outfit.total = round(sum(weights[k] * v[0] for k, v in parts.items())
-                         / sum(weights[k] for k in parts), 4)
+    total = sum(weights[k] * v[0] for k, v in parts.items()) / sum(weights[k] for k in parts)
+    # 끼는 옷(fits_now: tight)은 한 벌마다 점수를 조금 깎습니다. 편한 옷이 먼저 나오고, 대안이 없을 때만 올라옵니다.
+    tight = [it for it in core if it.get("fits_now") == "tight"]
+    if tight:
+        total -= closet.scoring.get("tight_penalty", 0) * len(tight)
+        outfit.reasons["fits_now"] = "끼는 옷: " + ", ".join(it["name"] for it in tight)
+    outfit.total = round(max(total, 0.0), 4)
     outfit.weather_gap, outfit.reasons["weather"] = weather_fit(closet, core, ctx.temp)
     outfit.tuck, outfit.reasons["tuck"] = tuck_style(
         outfit.items["top"], outfit.items["bottom"], outfit.items.get("outer"))

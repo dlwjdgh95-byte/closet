@@ -25,6 +25,12 @@ SHAPE_FIELDS = {
     "outer": {"length": ("cropped", "regular", "long")},
 }
 TUCK_OVERRIDES = ("never", "prefer")
+# 지금 몸에 맞는지(착용 체크 결과). 칸이 없으면 맞는 옷. too_small은 추천에서 뺍니다.
+FITS_NOW = ("tight", "too_small")
+# 소재 조합용 속성. 직조 사전은 data/fabrics.yaml.
+SURFACES = ("smooth", "textured", "napped", "sheen")
+SCALES = ("fine", "medium", "bold")
+FABRIC_KEYS = ("weave", "weight", "scale", "guess")
 _RIB_TOPS = {"knit", "sweatshirt", "hoodie"}
 _STRAIGHT_TOPS = {"tshirt", "polo"}
 _ELASTIC_BOTTOMS = {"alva", "sylvian", "easypants", "sweatpants"}
@@ -49,6 +55,16 @@ def shape(item):
     return {**shape_defaults(item), **{k: v for k, v in (item.get("shape") or {}).items() if k != "guess"}}
 
 
+def fabric(item, fabrics):
+    """옷의 소재 속성: 직조 사전의 표면·조직 크기에 옷의 무게감과 덮어쓴 값을 합칩니다. 없으면 None."""
+    fb = item.get("fabric")
+    if not fb or fb.get("weave") not in fabrics:
+        return None
+    base = fabrics[fb["weave"]]
+    return {"weave": fb["weave"], "label": base["label"], "surface": base["surface"],
+            "scale": fb.get("scale", base["scale"]), "weight": fb.get("weight")}
+
+
 @dataclass
 class Closet:
     items: list      # 옷 dict 목록. 각 옷에 계산된 "moods" 키가 추가됩니다.
@@ -56,6 +72,7 @@ class Closet:
     moods: dict
     mood_pairs: dict  # {"good": {frozenset, ...}, "clash": {frozenset, ...}}
     colors: dict
+    fabrics: dict    # 직조 사전 (fabrics.yaml)
     tpo: dict
     scoring: dict
 
@@ -78,6 +95,7 @@ def load(data_dir=DATA_DIR):
         moods=moods_file["moods"],
         mood_pairs={k: {frozenset(p) for p in moods_file["pairs"][k]} for k in ("good", "clash")},
         colors=_read(data_dir, "colors.yaml")["colors"],
+        fabrics=_read(data_dir, "fabrics.yaml")["weaves"],
         tpo=_read(data_dir, "tpo.yaml")["tpo"],
         scoring=_read(data_dir, "scoring.yaml"),
     )
@@ -125,6 +143,25 @@ def _check_shape(it, ids):
     return errors
 
 
+def _check_fabric(fb, weaves):
+    """fabric(소재 속성): 직조, 무게감 1~3, 조직 크기 덮어쓰기."""
+    if fb is None:
+        return []
+    if not isinstance(fb, dict):
+        return ["fabric은 사전 형식"]
+    errors = [f"fabric에 알 수 없는 칸 {k}" for k in fb if k not in FABRIC_KEYS]
+    if fb.get("weave") not in weaves:
+        errors.append(f"fabric.weave {fb.get('weave')}는 fabrics.yaml에 없음")
+    w = fb.get("weight")
+    if not (isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= 3):
+        errors.append("fabric.weight는 1~3 정수")
+    if "scale" in fb and fb["scale"] not in SCALES:
+        errors.append(f"fabric.scale은 {list(SCALES)} 중 하나")
+    errors += [f"fabric.guess에 알 수 없는 칸 {g}" for g in fb.get("guess") or []
+               if g not in ("weave", "weight", "scale")]
+    return errors
+
+
 def _is_range(v):
     return (isinstance(v, list) and len(v) == 2
             and all(isinstance(x, int) and 1 <= x <= 5 for x in v) and v[0] <= v[1])
@@ -142,6 +179,11 @@ def validate(data_dir=DATA_DIR):
     colors = set(_read(data_dir, "colors.yaml")["colors"])
     brands = _read(data_dir, "brands.yaml")["brands"]
     items = _read(data_dir, "wardrobe.yaml")["items"]
+    weaves = _read(data_dir, "fabrics.yaml")["weaves"]
+
+    for key, w in weaves.items():
+        if not w.get("label") or w.get("surface") not in SURFACES or w.get("scale") not in SCALES:
+            errors.append(f"fabrics.{key}: label, surface {list(SURFACES)}, scale {list(SCALES)} 필요")
 
     for kind in ("good", "clash"):
         for pair in moods_file["pairs"][kind]:
@@ -178,6 +220,8 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: slot은 {list(SLOTS)} 중 하나")
         if "fit" in it and it["fit"] not in FITS:
             errors.append(f"{where}: fit은 {list(FITS)} 중 하나")
+        if "fits_now" in it and (not wearable or it["fits_now"] not in FITS_NOW):
+            errors.append(f"{where}: fits_now는 {list(FITS_NOW)} 중 하나 (맞는 옷은 칸을 비움)")
         if "pattern" in it and it["pattern"] not in PATTERNS:
             errors.append(f"{where}: pattern은 {list(PATTERNS)} 중 하나")
         if "material" in it and it["material"] not in MATERIALS:
@@ -186,6 +230,7 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: web/assets/{it['photo']} 사진이 없음")
         errors += [f"{where}: {e}" for e in _check_label(it.get("label"))]
         errors += [f"{where}: {e}" for e in _check_shape(it, ids)]
+        errors += [f"{where}: {e}" for e in _check_fabric(it.get("fabric"), weaves)]
         for f in ("formality", "warmth"):
             if f in it and not _is_level(it[f]):
                 errors.append(f"{where}: {f}는 1~5 정수")
