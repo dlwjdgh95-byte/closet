@@ -2,7 +2,7 @@
 
 아직 API 호출은 붙이지 않았습니다. 프롬프트만 만들어 두고, 연결은 써 보면서 결정합니다.
 """
-from .recommend import AXIS_LABELS, CORE_SLOTS, TUCK_LABELS
+from .recommend import AXIS_LABELS, SHOWN_SLOTS, TUCK_LABELS
 
 
 def build_prompt(closet, ctx, outfits):
@@ -15,7 +15,7 @@ def build_prompt(closet, ctx, outfits):
     ]
     for i, o in enumerate(outfits, 1):
         lines.append(f"후보 {i} (점수 {o.total:.2f})")
-        for slot in CORE_SLOTS + ("accessory",):
+        for slot in SHOWN_SLOTS:
             it = o.items.get(slot)
             if it:
                 brand = closet.brands.get(it.get("brand"), {})

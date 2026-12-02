@@ -181,6 +181,7 @@ items:
     formality: 2
     fit: relaxed
     shape: { length: regular }
+    mid: true          # 다른 아우터 안에 받쳐 입는 옷
     warmth: 4
     pattern: solid
     material: nylon
@@ -1564,6 +1565,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 2
     fit: relaxed
+    shape: { neck: half_zip }
     warmth: 3
     pattern: solid
     material: cotton
@@ -1609,6 +1611,7 @@ items:
     formality: 3
     fit: regular
     fits_now: tight
+    shape: { neck: v }
     warmth: 2
     pattern: solid
     material: wool
@@ -1724,6 +1727,7 @@ items:
     formality: 3
     fit: regular
     fits_now: tight
+    shape: { neck: turtle }
     warmth: 3
     pattern: solid
     material: wool
@@ -1747,6 +1751,7 @@ items:
     formality: 3
     fit: regular
     fits_now: tight
+    shape: { neck: turtle }
     warmth: 3
     pattern: solid
     material: wool
@@ -1770,6 +1775,7 @@ items:
     formality: 3
     fit: regular
     fits_now: tight
+    shape: { neck: turtle }
     warmth: 3
     pattern: solid
     material: wool
@@ -2022,6 +2028,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 4
     fit: slim
+    shape: { neck: turtle }
     warmth: 5
     pattern: solid
     material: wool
@@ -2118,6 +2125,7 @@ items:
     color: { primary: charcoal, tone: dark }
     formality: 3
     fit: regular
+    shape: { neck: half_zip }
     warmth: 4
     pattern: solid
     material: wool

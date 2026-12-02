@@ -130,6 +130,15 @@ body {
 .piece svg, .piece .photo { width: 100%; height: auto; overflow: visible; filter: drop-shadow(6px 12px 10px rgba(0,0,0,.6)); }
 .piece .photo { display: block; min-height: 0; flex: 0 1 auto; object-fit: contain; }
 .piece.has-photo { max-height: 100%; }   /* 누끼 사진은 칸 높이를 넘지 않게 */
+/* 겹쳐 입는 옷: 안에 입는 옷(받쳐 입는 겉옷, 니트 안 셔츠)을 겉옷 뒤에 반쯤 보이게 겁니다 */
+.stack { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 0; flex: 0 1 auto; }
+.piece .photo.under {
+  position: absolute; top: 0; left: 0; width: 100%; height: auto; max-height: 130%; object-position: 50% 0; z-index: -1;
+  transform-origin: 50% 0; transform: translateX(-34%) rotate(-3deg);
+  filter: brightness(.84) drop-shadow(4px 8px 8px rgba(0,0,0,.55));
+}
+.set .top .photo.under { transform: translateX(34%) rotate(3deg); }
+.set.no-outer .top .photo.under { transform: translateX(-34%) rotate(-3deg); }
 .piece figcaption {
   max-width: 100%;
   font-family: var(--display); font-weight: 700;
@@ -482,11 +491,14 @@ function renderOutfit(o) {
   const look = (item) => item.photo   // 누끼 사진이 있으면 사진, 없으면 그림
     ? `<img class="photo" src="assets/${item.photo}" alt="${item.name}" draggable="false">` : garment(item);
   const tuck = (item) => item === it("top") && o.tuck ? ` · ${o.tuck}` : "";   // 상의 꼬리표에 넣입/빼입
-  const piece = (item, cls = "") => `<figure class="piece ${cls}${item.photo ? " has-photo" : ""}" style="--i:${i++}">${look(item)}<figcaption>${caption(item)}${tuck(item)}</figcaption></figure>`;
-  const put = (slot, cls) => it(slot) ? piece(it(slot), cls) : "";
+  const behind = (back) => back && back.photo ? `<img class="photo under" src="assets/${back.photo}" alt="${back.name}" draggable="false">` : "";
+  const piece = (item, cls = "", back) => `<figure class="piece ${cls}${item.photo ? " has-photo" : ""}" style="--i:${i++}">` +
+    (back ? `<div class="stack">${behind(back)}${look(item)}</div>` : look(item)) +
+    `<figcaption>${caption(item)}${tuck(item)}${back ? `<br>+ ${caption(back)}` : ""}</figcaption></figure>`;
+  const put = (slot, cls, back) => it(slot) ? piece(it(slot), cls, back) : "";   // back: 그 옷 안에 겹쳐 입는 옷
   const drape = it("accessory") && it("accessory").category === "muffler";   // 머플러는 걸고, 가방·모자는 바닥에
   const html = `<div class="set${it("outer") ? "" : " no-outer"}">` +
-    put("outer", "hung outer") + put("top", "hung top") + put("bottom", "hung bottom peg") +
+    put("outer", "hung outer", it("mid")) + put("top", "hung top", it("inner")) + put("bottom", "hung bottom peg") +
     `<div class="side">${drape ? put("accessory", "hung drape peg") : ""}<div class="floor">${put("shoes")}${drape ? "" : put("accessory")}</div></div></div>`;
   $("interior").classList.remove("leaving");
   $("interior").innerHTML = html;

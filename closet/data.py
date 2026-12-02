@@ -20,7 +20,8 @@ REQUIRED_WEARABLE = ("fit", "warmth")
 
 # 넣입/빼입 판단용 모양 속성. 옷에 shape가 없으면 카테고리 기본값을 씁니다.
 SHAPE_FIELDS = {
-    "top": {"length": ("short", "regular", "long"), "hem": ("straight", "curved", "rib")},
+    "top": {"length": ("short", "regular", "long"), "hem": ("straight", "curved", "rib"),
+            "neck": ("crew", "v", "turtle", "half_zip", "collar", "hood")},
     "bottom": {"rise": ("low", "mid", "high"), "waist": ("belted", "elastic")},
     "outer": {"length": ("cropped", "regular", "long")},
 }
@@ -34,6 +35,9 @@ FABRIC_KEYS = ("weave", "weight", "scale", "guess")
 _RIB_TOPS = {"knit", "sweatshirt", "hoodie"}
 _STRAIGHT_TOPS = {"tshirt", "polo"}
 _ELASTIC_BOTTOMS = {"alva", "sylvian", "easypants", "sweatpants"}
+_COLLAR_TOPS = {"shirt", "polo"}
+# 다른 아우터 안에 받쳐 입을 수 있는 아우터(겹쳐 입기의 중간 겹). 옷의 mid 값이 있으면 그것이 우선합니다.
+_MID_OUTERS = {"cardigan", "vest", "blazer"}
 _LONG_OUTERS = {"coat", "peacoat"}
 _CROPPED_OUTERS = {"bomber", "blouson"}
 
@@ -43,7 +47,8 @@ def shape_defaults(item):
     slot, cat = item.get("slot"), item.get("category")
     if slot == "top":
         hem = "rib" if cat in _RIB_TOPS else "straight" if cat in _STRAIGHT_TOPS else "curved"
-        return {"length": "regular", "hem": hem}
+        neck = "collar" if cat in _COLLAR_TOPS else "hood" if cat == "hoodie" else "crew"
+        return {"length": "regular", "hem": hem, "neck": neck}
     if slot == "bottom":
         return {"rise": "mid", "waist": "elastic" if cat in _ELASTIC_BOTTOMS else "belted"}
     if slot == "outer":
@@ -53,6 +58,11 @@ def shape_defaults(item):
 
 def shape(item):
     return {**shape_defaults(item), **{k: v for k, v in (item.get("shape") or {}).items() if k != "guess"}}
+
+
+def is_mid(item):
+    """다른 아우터 안에 받쳐 입을 수 있는 아우터인지(가디건·베스트·블레이저·인너 다운)."""
+    return item.get("slot") == "outer" and item.get("mid", item.get("category") in _MID_OUTERS)
 
 
 def fabric(item, fabrics):
@@ -120,7 +130,7 @@ def _check_label(label):
 
 
 def _check_shape(it, ids):
-    """shape(모양), tuck(넣입 오버라이드), setup_with(셋업 짝)."""
+    """shape(모양), tuck(넣입 오버라이드), mid(받쳐 입는 아우터), setup_with(셋업 짝)."""
     errors = []
     fields = SHAPE_FIELDS.get(it.get("slot"), {})
     sh = it.get("shape")
@@ -136,6 +146,8 @@ def _check_shape(it, ids):
                 errors.append(f"shape.{k}는 {list(fields[k])} 중 하나")
     if "tuck" in it and (it.get("slot") != "top" or it["tuck"] not in TUCK_OVERRIDES):
         errors.append(f"tuck은 상의에만, {list(TUCK_OVERRIDES)} 중 하나")
+    if "mid" in it and (it.get("slot") != "outer" or not isinstance(it["mid"], bool)):
+        errors.append("mid는 아우터에만, true 또는 false")
     if "setup_with" in it:
         mate = ids.get(it["setup_with"])
         if not mate or mate.get("setup_with") != it.get("id"):
