@@ -4,7 +4,7 @@ import json
 import sys
 
 from . import data, llm, weather
-from .recommend import AXIS_LABELS, CORE_SLOTS, Context, recommend, target_warmth
+from .recommend import AXIS_LABELS, CORE_SLOTS, TUCK_LABELS, Context, recommend, target_warmth
 
 SLOT_LABELS = {"outer": "아우터", "top": "상의", "bottom": "하의", "shoes": "신발", "accessory": "액세서리"}
 
@@ -39,7 +39,7 @@ def main(argv=None):
     elif args.json:
         print(json.dumps([{
             "total": o.total, "scores": o.scores, "reasons": o.reasons,
-            "weather_gap": o.weather_gap,
+            "weather_gap": o.weather_gap, "tuck": o.tuck,
             "items": {slot: it["id"] for slot, it in o.items.items()},
         } for o in outfits], ensure_ascii=False, indent=2))
     else:
@@ -54,6 +54,7 @@ def main(argv=None):
                 if it:
                     brand = closet.brands.get(it.get("brand"), {}).get("name", "")
                     print(f"   {SLOT_LABELS[slot]:<5} {it['name']}" + (f" ({brand})" if brand else ""))
+            print(f"   - 상의: {TUCK_LABELS[o.tuck]} ({o.reasons['tuck']})")
             print(f"   - 날씨: {o.reasons['weather']}")
             for axis, score in o.scores.items():
                 print(f"   - {AXIS_LABELS[axis]} {score:.2f}: {o.reasons[axis]}")

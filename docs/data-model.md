@@ -14,7 +14,7 @@
 | `data/scoring.yaml` | 날씨 필터 규칙과 밸런스 점수 가중치 ([추천 로직](recommendation.md)) |
 | `scripts/validate.py` | 위 파일들의 형식 검증 |
 
-현재 브랜드 15개와 옷 52벌은 실제 브랜드를 바탕으로 만든 가상의 샘플입니다.
+`wardrobe.yaml`의 "실제 옷" 구역은 사진으로 등록한 실제 옷이고, 나머지는 실제 브랜드를 바탕으로 만든 가상의 샘플입니다.
 
 ## 슬롯
 
@@ -48,8 +48,28 @@
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |
 | `mood_override` | 선택, 무드 태그 1~3개 | 브랜드 전형과 다른 옷의 무드 |
-| `photo` | 선택, 사진 경로 | 사진 입력 연동 |
+| `photo` | 선택, `web/assets` 기준 누끼 사진 경로 (`clothes/outer-011.webp`) | 옷장 페이지에 사진으로 표시 |
+| `label` | 선택, 케어라벨 정보 (아래) | 세탁·보관, 이후 소재 기반 규칙 |
+| `shape` | 선택, 모양 (아래 "넣입/빼입용 모양") | 넣입/빼입 판단 |
+| `tuck` | 선택, 상의만 `never` / `prefer` | 넣입/빼입 강제 (하프집 오버셔츠 등) |
+| `setup_with` | 선택, 셋업 짝의 `id` (서로 가리킴) | 셋업은 넣입 |
 | `notes` | 선택 | 메모 |
+
+`label` 칸: `size`, `model`(모델명), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). 대표 소재 `material`은 겉감의 주 섬유로 정합니다.
+
+### 넣입/빼입용 모양 (`shape`)
+
+치수 대신 모양 몇 가지로 판단합니다. 값이 없으면 카테고리 기본값을 씁니다.
+
+| 슬롯 | 칸 | 값 | 기본값 |
+|---|---|---|---|
+| 상의 | `length` 기장 | `short` / `regular` / `long` | `regular` |
+| 상의 | `hem` 밑단 | `straight` 일자 / `curved` 라운드 / `rib` 립(시보리) | 셔츠 `curved`, 티·폴로 `straight`, 니트·맨투맨·후디 `rib` |
+| 하의 | `rise` 밑위 | `low` / `mid` / `high` | `mid` |
+| 하의 | `waist` 허리 | `belted` 벨트고리 / `elastic` 밴딩·드로스트링 | 알바·실비안·이지팬츠·스웨트팬츠 `elastic`, 나머지 `belted` |
+| 아우터 | `length` 기장 | `cropped` / `regular` / `long` | 코트·피코트 `long`, 봄버·블루종 `cropped` |
+
+사진으로 정했지만 애매한 칸은 `guess`에 적습니다. 예: `shape: { rise: high, waist: belted, guess: [rise] }`. 실제로 입어 보고 맞으면 `guess`에서 지웁니다.
 
 계절 태그는 따로 두지 않고 `warmth`로 대신합니다. 기온과 바로 대응되어 날씨 반영이 쉽습니다.
 
@@ -112,6 +132,8 @@ TPO는 옷에 태그하지 않고 허용 격식 범위로 표현합니다. 코�
 
 ## 사진 입력 흐름
 
-1. 옷 사진을 올리면 Claude가 슬롯, 색, 톤, 패턴, 핏, 격식, 보온도 초안을 채웁니다. 라벨이나 로고가 보이면 브랜드도 채웁니다.
-2. 소재·두께와 평소 입는 핏은 사진만으로 부정확하므로 한마디 덧붙여 주시면 좋습니다.
-3. 검수가 끝나면 `wardrobe.yaml`에 추가하고 `python3 scripts/validate.py`로 확인합니다.
+1. 옷마다 **사진 3장**을 보냅니다: 전체 1장, 케어라벨(혼용률·세탁법) 1장, 브랜드·사이즈 택 1장. 라벨 내용은 `label`에 그대로 옮깁니다. 핏처럼 사진으로 알기 어려운 점은 한마디 덧붙이면 좋습니다.
+2. 여러 벌을 모아 한 번에 보내면 한 PR로 묶어 등록합니다.
+3. Claude가 슬롯, 색, 톤, 패턴, 핏, 격식, 보온도 초안을 채우고 `wardrobe.yaml`에 추가합니다. 사진만으로 정한 값은 추정값입니다.
+4. 누끼: `python3 scripts/cutout.py <사진> <옷 id> ...` 가 배경을 지운 `web/assets/clothes/<옷 id>.webp`를 만들고, 옷에 `photo: clothes/<옷 id>.webp`를 적으면 옷장 페이지가 그림 대신 사진을 겁니다.
+5. `python3 scripts/validate.py`로 확인합니다(사진 파일이 없으면 오류).

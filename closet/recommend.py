@@ -2,9 +2,12 @@
 from dataclasses import dataclass, field
 from itertools import combinations, product
 
+from .data import shape
+
 CORE_SLOTS = ("outer", "top", "bottom", "shoes")
 FIT_WIDTH = {"slim": 0, "regular": 1, "relaxed": 2, "oversized": 3}
 AXIS_LABELS = {"color": "색", "formality": "격식", "fit": "핏", "mood": "무드"}
+TUCK_LABELS = {"tucked": "넣입", "untucked": "빼입"}   # 반넣입은 쓰지 않음(사용자 지시)
 
 
 @dataclass
@@ -21,6 +24,7 @@ class Outfit:
     reasons: dict = field(default_factory=dict)
     total: float = 0.0
     weather_gap: int = 0             # 목표 보온도와의 차이. 0이면 날씨에 딱 맞음
+    tuck: str = ""                   # tucked / untucked (점수에는 넣지 않고 표시만)
 
     @property
     def core(self):
@@ -198,10 +202,54 @@ def score_outfit(closet, ctx, outfit):
     outfit.total = round(sum(weights[k] * v[0] for k, v in parts.items())
                          / sum(weights[k] for k in parts), 4)
     outfit.weather_gap, outfit.reasons["weather"] = weather_fit(closet, core, ctx.temp)
+    outfit.tuck, outfit.reasons["tuck"] = tuck_style(
+        outfit.items["top"], outfit.items["bottom"], outfit.items.get("outer"))
     return outfit
 
 
-# ---------- 3. 액세서리 ----------
+# ---------- 3. 넣입/빼입 ----------
+
+def tuck_style(top, bottom, outer=None):
+    """상의를 넣어 입을지 정합니다. (tucked | untucked, 이유). 위 규칙부터 먼저 적용합니다.
+
+    표시만 하고 점수에는 넣지 않습니다. 모양 속성 대부분이 사진 추정값이라 순위를 흔들지 않게 합니다.
+    """
+    t, b = shape(top), shape(bottom)
+    if outer and outer["category"] == "vest":     # 베스트는 상의 밑단 판단에 영향 없음
+        outer = None
+    o = shape(outer) if outer else {}
+    belted = b["waist"] == "belted"
+    if top.get("tuck") == "never":
+        return "untucked", "빼입는 옷"
+    if top.get("tuck") == "prefer":
+        return "tucked", "넣입는 옷"
+    if t["hem"] == "rib":
+        return "untucked", "밑단이 립(시보리)"
+    if top.get("warmth", 0) >= 4:
+        return "untucked", "두꺼운 상의"
+    if t["length"] == "short" and t["hem"] == "straight":
+        return "untucked", "짧은 일자 밑단"
+    if not belted:
+        return "untucked", "밴딩 허리"
+    if outer and outer.get("setup_with") == bottom["id"]:
+        return "tucked", "셋업"
+    if outer and outer["category"] == "blazer":
+        return "tucked", "블레이저에 벨트 허리 하의"
+    if top["category"] == "shirt" and top["fit"] != "oversized":
+        if bottom["formality"] >= 4:
+            return "tucked", "단정한 하의"
+        if b["rise"] == "high":
+            return "tucked", "밑위가 높은 하의"
+        if t["length"] == "long" and bottom["category"] == "slacks":
+            return "tucked", "긴 셔츠에 슬랙스"
+    if o.get("length") == "cropped" and t["length"] == "long":
+        return "tucked", "짧은 아우터 아래 긴 셔츠"
+    if top["fit"] == "oversized":
+        return "untucked", "오버핏 상의"
+    return "untucked", "기본"
+
+
+# ---------- 4. 액세서리 ----------
 
 def pick_accessory(closet, outfit, accessories):
     """코어 코디에 가장 잘 맞는 액세서리 하나. 맞는 것이 없으면 None."""
@@ -222,7 +270,7 @@ def pick_accessory(closet, outfit, accessories):
     return best
 
 
-# ---------- 4. 순위 ----------
+# ---------- 5. 순위 ----------
 
 def recommend(closet, ctx, n=3):
     """상위 n개 코디.

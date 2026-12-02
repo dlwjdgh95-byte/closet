@@ -2,7 +2,7 @@
 
 아직 API 호출은 붙이지 않았습니다. 프롬프트만 만들어 두고, 연결은 써 보면서 결정합니다.
 """
-from .recommend import AXIS_LABELS, CORE_SLOTS
+from .recommend import AXIS_LABELS, CORE_SLOTS, TUCK_LABELS
 
 
 def build_prompt(closet, ctx, outfits):
@@ -22,6 +22,6 @@ def build_prompt(closet, ctx, outfits):
                 note = f" / {brand['name']}: {brand['note']}" if brand else ""
                 lines.append(f"- {it['name']} [{', '.join(it['moods'])}]{note}")
         lines.append("  " + ", ".join(f"{AXIS_LABELS[k]} {v:.2f}" for k, v in o.scores.items())
-                     + f", 날씨: {o.reasons['weather']}")
+                     + f", 날씨: {o.reasons['weather']}, 상의 {TUCK_LABELS[o.tuck]}")
         lines.append("")
     return "\n".join(lines)

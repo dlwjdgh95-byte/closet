@@ -99,3 +99,184 @@ brands:
     formality: [3, 4]
     silhouette: regular
     note: 투박하지만 격식 있는 프랑스 구두
+  kapital:
+    name: kapital
+    moods: [amekaji, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 오카야마 코지마의 손맛 나는 데님·워크웨어, 빈티지를 비틀어 만든 옷
+  ymc:
+    name: ymc
+    moods: [contemporary, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 런던의 실용적인 캐주얼, 기능적인 디테일을 담백하게
+  nanga:
+    name: nanga
+    moods: [techwear, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 일본 침낭 공방에서 시작한 다운, 아웃도어 기능을 일상복으로
+  engineered_garments:
+    name: engineered garments
+    moods: [workwear, amekaji]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 뉴욕 기반, 밀리터리·워크웨어를 테일러링으로 푼 유틸리티 룩 (미국 생산)
+  our_legacy:
+    name: our legacy
+    moods: [minimal, contemporary]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 스톡홀름의 절제된 테일러링, 클래식을 느슨하게 비튼 옷
+
+  acne_studios:
+    name: acne studios
+    moods: [minimal, contemporary]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 스톡홀름의 컨템포러리, 데님과 오버사이즈 실루엣이 강점
+  espionage:
+    name: espionage
+    moods: [workwear, amekaji]
+    formality: [1, 2]
+    silhouette: regular
+    note: 군복·워크웨어에서 따온 국내 브랜드(N37°56')
+  muji:
+    name: muji
+    moods: [minimal, contemporary]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 무인양품, 장식을 덜어낸 담백한 기본 아이템
+  buzz_rickson:
+    name: buzz rickson's
+    moods: [amekaji, workwear]
+    formality: [1, 2]
+    silhouette: regular
+    note: 일본의 밀리터리·워크웨어 복각 브랜드
+  altea:
+    name: altea
+    moods: [classic, contemporary]
+    formality: [3, 4]
+    silhouette: regular
+    note: 밀라노 기반의 이탈리아 테일러링·니트
+  arket:
+    name: arket
+    moods: [minimal, contemporary]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 스톡홀름 기반, 오래 입는 담백한 기본 아이템
+  herno:
+    name: herno
+    moods: [techwear, minimal]
+    formality: [2, 4]
+    silhouette: regular
+    note: 이탈리아의 아우터 전문, 기능성 소재를 테일러링으로 다듬은 옷
+  meanswhile:
+    name: meanswhile
+    moods: [minimal, techwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 일본 브랜드, 기능성 소재를 담백한 일상복으로 푼 옷
+  wrangler:
+    name: wrangler
+    moods: [amekaji, workwear]
+    formality: [1, 2]
+    silhouette: regular
+    note: 미국 웨스턴·데님 워크웨어의 대표 브랜드
+  ll_bean:
+    name: l.l.bean
+    moods: [amekaji, classic]
+    formality: [1, 3]
+    silhouette: regular
+    note: 미국 메인주의 아웃도어·캐주얼, 튼튼한 클래식 아이템
+  jw_anderson:
+    name: jw anderson
+    moods: [contemporary, minimal]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 영국 디자이너 브랜드, 유니클로와의 협업 라인 포함
+  aspesi:
+    name: aspesi
+    moods: [classic, minimal]
+    formality: [2, 4]
+    silhouette: regular
+    note: 이탈리아 레냐노의 아우터 브랜드, 담백한 셔츠와 기능성 재킷
+  the_north_face:
+    name: the north face
+    moods: [techwear, sporty]
+    formality: [1, 2]
+    silhouette: relaxed
+    note: 미국 아웃도어, 눕시 같은 다운이 대표
+  maison_margiela:
+    name: maison margiela
+    moods: [minimal, contemporary]
+    formality: [2, 4]
+    silhouette: relaxed
+    note: 파리의 해체주의 하우스, 네 땀 스티치 숫자 라벨
+  orslow:
+    name: orSlow
+    moods: [amekaji, workwear]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 일본 데님·밀리터리 복각, 오래 입는 워크웨어
+  barbour:
+    name: Barbour
+    moods: [classic, workwear]
+    formality: [2, 3]
+    silhouette: regular
+    note: 영국 왁스 재킷 하우스, 여기선 arket 협업 라인
+  thisisneverthat:
+    name: thisisneverthat
+    moods: [street, sporty]
+    formality: [1, 2]
+    silhouette: relaxed
+    note: 서울 기반 스트리트 브랜드, 나일론·워크 계열 편한 실루엣
+  ciota:
+    name: CIOTA
+    moods: [amekaji, workwear]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 일본 데님 브랜드, 정직한 인디고 데님
+  albam:
+    name: albam
+    moods: [classic, workwear]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 런던 기반 워크웨어 감성의 담백한 기본 아이템
+  nigel_cabourn:
+    name: nigel cabourn
+    moods: [workwear, amekaji]
+    formality: [2, 3]
+    silhouette: relaxed
+    note: 영국 디자이너의 빈티지 밀리터리·워크웨어 재해석 (일본 생산 라인)
+  j_press:
+    name: J.Press
+    moods: [preppy, classic]
+    formality: [3, 4]
+    silhouette: regular
+    note: 1902년 뉴헤이븐 출신 아이비·프레피 클래식 (일본 온워드 라이선스 라벨)
+  sedici:
+    name: SEDICI
+    moods: [classic, minimal]
+    formality: [3, 4]
+    silhouette: regular
+    note: 이탈리아 PT 토리노 제조 택이 달린 울 슬랙스 라인
+  the_knit_company:
+    name: the knit company
+    moods: [minimal, classic]
+    formality: [2, 4]
+    silhouette: regular
+    note: 국내 니트 전문 브랜드, 기본 울 니트
+  comme_des_garcons_shirt:
+    name: comme des garçons shirt
+    moods: [contemporary, minimal]
+    formality: [2, 4]
+    silhouette: regular
+    note: 꼼데가르송의 셔츠·기본 아이템 라인, 단정한 기본기에 위트
+  howlin:
+    name: howlin'
+    moods: [classic, amekaji]
+    formality: [1, 3]
+    silhouette: relaxed
+    note: 벨기에 브랜드, 스코틀랜드산 램스울 니트·페어아일

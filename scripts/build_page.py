@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from closet import data  # noqa: E402
-from closet.recommend import Context, recommend, target_warmth  # noqa: E402
+from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
 
 PER_SCENARIO = 10
 
@@ -38,8 +38,15 @@ def weather(closet):
             "rain_probability": closet.scoring["rain_probability"]}
 
 
+def real_only(closet):
+    """실제 옷(누끼 사진 있는 옷)이 있는 슬롯은 샘플 옷을 뺍니다. 신발처럼 아직 없는 슬롯만 샘플로 채웁니다."""
+    real_slots = {it["slot"] for it in closet.items if it.get("photo")}
+    closet.items = [it for it in closet.items if it.get("photo") or it["slot"] not in real_slots]
+    return closet
+
+
 def build():
-    closet = data.load()
+    closet = real_only(data.load())
     scenarios, used = {}, set()
     for tpo in closet.tpo:
         for warmth, temp in representative_temps(closet).items():
@@ -48,9 +55,10 @@ def build():
                 scenarios[f"{tpo}|{warmth}|{int(rain)}"] = [{
                     "items": {slot: it["id"] for slot, it in o.items.items()},
                     "total": o.total, "scores": o.scores, "reasons": o.reasons,
+                    "tuck": TUCK_LABELS[o.tuck],
                 } for o in outfits]
                 used |= {it["id"] for o in outfits for it in o.items.values()}
-    keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material")
+    keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material", "photo")
     payload = {
         "tpo": {k: v["label"] for k, v in closet.tpo.items()},
         "warmth_by_temp": closet.scoring["warmth_by_temp"],
