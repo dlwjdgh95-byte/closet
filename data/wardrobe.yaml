@@ -1414,26 +1414,24 @@ items:
     notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
 
   - id: top-052
-    name: 수에드헤드 페어아일 크루넥 니트
+    name: 페어아일 크루넥 니트
     slot: top
     category: knit
     brand: ymc
     color: { primary: ivory, secondary: orange, tone: light }
     formality: 2
-    fit: relaxed
+    fit: oversized
     warmth: 4
     pattern: other
     material: wool
     photo: clothes/top-052.webp
     label:
-      model: Suedehead Fair Isle Crew Neck Jumper
-      code: P8XAO (배색 번호 미확인)
-      fit_name: Relaxed fit
+      size: L
       composition:
-        shell: { wool: 100 }
+        shell: { lambswool: 100 }
       made_in: Scotland
-      care: [찬물 손세탁]
-    notes: '사용자 호칭: ymc 페어아일. 에크루(아이보리) 바탕 전체 페어아일 — 러스트 레드·오렌지·옐로·올리브·더스티 블루 띠, 아이보리 립(목·소매·밑단). 라벨 사진 없음. 사용자 지시(12-02): 배색이 달라도 패턴이 같은 상품 정보로 채움 → 같은 줄의 스코틀랜드산 심리스 페어아일인 수에드헤드 페어아일(브라운 배색 P8XAO-20)로 채움. 모델·품번·소재·세탁은 ymc 공식몰 수에드헤드 표기(브러시드 램스울 울 100%, 래글런·심리스, Made in Scotland, Hand Wash Cold) 기준. 편집숍 한 곳은 메리노90·캐시미어10으로 표기해 라벨과 다를 수 있음. 사이즈 미확인. 포멀·보온도는 추정'
+      care: [찬물 손세탁, 단독 세탁·단독 건조, 젖은 상태에서 형태 잡기, 뉘어서 건조, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 P]
+    notes: '사용자 호칭: ymc 페어아일. 에크루(아이보리) 바탕 전체 페어아일 — 러스트 레드·오렌지·옐로·올리브·더스티 블루 띠, 아이보리 립(목·소매·밑단), 셋인 슬리브. 사용자: L이라 본인에게 좀 큼 → 핏 oversized. 라벨에 모델명·품번 없음(온라인에서도 같은 상품 미확인, 래글런인 수에드헤드 라인과는 소매가 달라 그 정보는 쓰지 않음). 포멀·보온도는 추정'
 
   - id: top-051
     name: 그레이 멜란지 크루넥 스웨트셔츠
