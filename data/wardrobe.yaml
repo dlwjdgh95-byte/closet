@@ -235,7 +235,7 @@ items:
         lining: { viscose: 100 }
       fabric_from: 포르투갈
       care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
-    notes: 싱글 3버튼 노치드 라펠 롱코트, 테일러드 구조
+    notes: 싱글 3버튼 노치드 라펠 롱코트, 테일러드 구조 사진은 온라인 상품 사진(reversible.com).
 
   - id: outer-016
     name: 네이비 패딩 셔츠 자켓
@@ -303,7 +303,7 @@ items:
         shell: { wool: 100 }
       fabric_from: 포르투갈
       care: [물세탁 금지, 표백 금지, 건조기 금지, 다림질 금지, 드라이클리닝(약하게)]
-    notes: 캠프 칼라, 플랩 포켓 2개, 안감 없는 얇은 울 자켓
+    notes: 캠프 칼라, 플랩 포켓 2개, 안감 없는 얇은 울 자켓 사진은 온라인 상품 사진(clothbase.com).
 
   - id: outer-019
     name: 네이비 울 피코트
@@ -326,7 +326,7 @@ items:
       made_in: 루마니아
       fabric_from: 이탈리아 (Nova Fides, 프라토)
       care: [물세탁 금지, 표백 금지, 건조기 금지, 중온 다림질(140~160℃), 드라이클리닝]
-    notes: 더블 브레스티드, 큰 칼라, 플랩 포켓. 최초 생산 2023-06-19
+    notes: 더블 브레스티드, 큰 칼라, 플랩 포켓. 최초 생산 2023-06-19 사진은 온라인 상품 사진(cdn.endource.com).
 
   - id: outer-020
     name: 블랙 보일드 울 프린지 자켓
@@ -341,12 +341,13 @@ items:
     material: wool
     photo: clothes/outer-020.webp
     label:
+      model: Labour Chore Fringe Jacket
       size: L
       composition:
         shell: { wool: 85, polyester: 15 }
       made_in: 폴란드
       care: [찬물 손세탁, 단독 세탁·건조, 비틀어 짜지 않기, 젖은 상태에서 모양 잡아 건조, 젖은 채 쌓아두지 않기, 스팀 금지]
-    notes: 버진 울 85%. 보일드 울 질감, 밑단 프린지, 패치 포켓 3개, 버튼 여밈
+    notes: 버진 울 85%. 보일드 울 질감, 밑단 프린지, 패치 포켓 3개, 버튼 여밈 사진은 온라인 상품 사진(images.garmentory.com).
 
   - id: outer-021
     name: 블랙 울 발마칸 코트
@@ -396,12 +397,13 @@ items:
     material: wool
     photo: clothes/top-017.webp
     label:
+      model: Relaxed Wool-Twill Shirt
       size: "EUR L (CN 185/108A)"
       fit_name: Relaxed
       composition:
         shell: { wool: 100 }
       care: [물세탁 금지, 필요할 때만 염소계 아닌 표백제, 그늘에 걸어 말림, 중온 다림질(150℃), 드라이클리닝]
-    notes: 릴랙스드 핏 울 셔츠
+    notes: 릴랙스드 핏 울 셔츠 사진은 온라인 상품 사진(media.cos.com).
 
   - id: outer-023
     name: 크림 베드포드 자켓
@@ -416,12 +418,13 @@ items:
     material: cotton
     photo: clothes/outer-023.webp
     label:
+      model: Bedford Jacket
       size: M
       composition:
         shell: { cotton: 90, linen: 10 }
       made_in: 미국
       care: [기계세탁 불가, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 베드포드 자켓(Bedford Jacket). 케어 라벨은 크림 퍼티그 팬츠와 동일하다고 사용자 확인. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 베드포드 자켓(Bedford Jacket). 케어 라벨은 크림 퍼티그 팬츠와 동일하다고 사용자 확인. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(independence-chicago.com).
 
   - id: outer-024
     name: 올리브 베드포드 자켓
@@ -436,12 +439,13 @@ items:
     material: cotton
     photo: clothes/outer-024.webp
     label:
+      model: Bedford Jacket
       size: M
       composition:
         shell: { cotton: 80, polyester: 20 }
       made_in: 미국
       care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 베드포드 자켓(Bedford Jacket). 패치 포켓 다수. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 베드포드 자켓(Bedford Jacket). 패치 포켓 다수. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(thebureaubelfast.s3-eu-west-1.amazonaws.com).
 
   - id: outer-025
     name: 브라운 베드포드 자켓
@@ -456,12 +460,13 @@ items:
     material: cotton
     photo: clothes/outer-025.webp
     label:
+      model: Bedford Jacket
       size: M
       composition:
         shell: { cotton: 100 }
       made_in: 미국
       care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 베드포드 자켓(Bedford Jacket). 러스트 브라운. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 베드포드 자켓(Bedford Jacket). 러스트 브라운. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(cdn.shoplightspeed.com).
 
   - id: outer-026
     name: 블랙 코듀로이 로이터 자켓
@@ -476,13 +481,14 @@ items:
     material: cotton
     photo: clothes/outer-026.webp
     label:
+      model: Loiter Jacket
       size: M
       composition:
         shell: { cotton: 100 }
         sleeve_lining: { polyester: 51, cotton: 49 }
       made_in: 미국
       care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 로이터 자켓(Loiter Jacket) 굵은 골 코듀로이. 블랙 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 로이터 자켓(Loiter Jacket) 굵은 골 코듀로이. 블랙 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(images.garmentory.com).
 
   - id: outer-027
     name: 차콜 헤링본 로이터 자켓
@@ -497,13 +503,14 @@ items:
     material: wool
     photo: clothes/outer-027.webp
     label:
+      model: Loiter Jacket
       size: M
       composition:
         shell: { polyester: 37, acrylic: 36, wool: 21, silk: 4, polyurethane: 2 }
         lining: { polyester: 51, cotton: 49 }
       made_in: 미국
       care: [손세탁, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 로이터 자켓(Loiter Jacket) 헤링본. 차콜 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 로이터 자켓(Loiter Jacket) 헤링본. 차콜 칼라일 팬츠와 셋업 구성. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(picclickimg.com).
 
   - id: top-018
     name: 블루 샤브레이 웨스턴 셔츠
@@ -627,6 +634,7 @@ items:
     material: nylon
     photo: clothes/outer-032.webp
     label:
+      model: HMLYN Down Parka
       size: US XL (ASIA XXL)
       code: NF0A4QYX
       season: F20
@@ -636,7 +644,7 @@ items:
         fill: { down: 75, feather: 25 }
       made_in: 베트남
       care: [미지근한 물 약한 세탁, 뒤집어서 단독 세탁, 중성세제, 표백 금지, 건조기 저온, 다림질 금지, 드라이클리닝 금지]
-    notes: '후드 달린 숏 다운. 충전재 다운 비율은 라벨이 일부 가려져 75%로 읽음. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '후드 달린 숏 다운. 충전재 다운 비율은 라벨이 일부 가려져 75%로 읽음. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.sivasdescalzo.com).'
 
   - id: outer-033
     name: 블랙 울 유틸리티 베스트
@@ -675,7 +683,7 @@ items:
         lining: { polyester: 100 }
       made_in: 루마니아
       care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
-    notes: '네이비 셋업(bottom-028과 한 벌). 포멀·핏·보온도는 사진 기준 추정'
+    notes: '네이비 셋업(bottom-028과 한 벌). 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(cdn.endource.com).'
 
   - id: outer-035
     name: 블랙 울 셋업 자켓
@@ -696,7 +704,7 @@ items:
         lining: { polyester: 100 }
       made_in: 루마니아
       care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
-    notes: '블랙 셋업(bottom-029와 한 벌). 사이즈 택 사진 없음. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '블랙 셋업(bottom-029와 한 벌). 사이즈 택 사진 없음. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(di2ponv0v5otw.cloudfront.net).'
 
   - id: outer-036
     name: 블랙 언라인드 나일론 자켓
@@ -823,7 +831,7 @@ items:
       made_in: 포르투갈
       fabric_from: 이탈리아
       care: [손세탁 단독, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 가능(트리클로로에틸렌 제외), 평건조]
-    notes: 워싱 느낌 리넨 체크, 자개 단추. 포멀·핏·보온도는 사진 기준 추정
+    notes: 워싱 느낌 리넨 체크, 자개 단추. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(stadiumgoods.com).
 
   - id: top-023
     name: 화이트 핀스트라이프 셔츠
@@ -838,13 +846,14 @@ items:
     material: other
     photo: clothes/top-023.webp
     label:
+      model: Borrowed Shirt
       size: "50"
       composition:
         shell: { polyester: 100 }
       made_in: 포르투갈
       fabric_from: 이탈리아
       care: [30° 중성세제 세탁, 유사 색상과 세탁, 표백 금지, 건조기 금지, 평건조 권장]
-    notes: 'Our Legacy Shirting 원단, 얇고 섬세한 소재(취급 주의), 자개 단추. 품번 라벨 미촬영. 포멀·핏·보온도는 사진 기준 추정'
+    notes: 'Our Legacy Shirting 원단, 얇고 섬세한 소재(취급 주의), 자개 단추. 품번 라벨 미촬영. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(img.mytheresa.com).'
 
   - id: top-024
     name: 블루 스트라이프 BD 셔츠
@@ -956,6 +965,7 @@ items:
     material: cotton
     photo: clothes/top-029.webp
     label:
+      model: Relaxed Poplin Shirt
       size: EUR 50
       fit_name: relaxed fit
       code: 1299919-003
@@ -963,7 +973,7 @@ items:
         shell: { cotton: 100 }
       made_in: 중국
       care: [40도 세탁, 표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 P]
-    notes: '첫 생산 2025-02-18. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '첫 생산 2025-02-18. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.arket.com).'
   - id: top-030
     name: 그레이 블랙 레드 체크 셔츠
     slot: top
@@ -1036,13 +1046,14 @@ items:
     material: cotton
     photo: clothes/top-033.webp
     label:
+      model: Oxford Oversized Shirt (Uniqlo x JW Anderson)
       size: L
       code: 331-479996
       composition:
         shell: { cotton: 60, rayon: 40 }
       made_in: 캄보디아
       care: [30도 세탁 네트 사용, 건조기 금지]
-    notes: 'JW Anderson x 유니클로 협업. 가슴 주머니. 포멀·핏·보온도는 사진 기준 추정'
+    notes: 'JW Anderson x 유니클로 협업. 가슴 주머니. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(i.ebayimg.com).'
   - id: top-034
     name: 아이보리 코튼 셔츠
     slot: top
@@ -1391,7 +1402,7 @@ items:
         shell: { cotton: 100 }
       made_in: 튀르키예
       care: [40도 물세탁, 표백 금지, 드라이클리닝 금지, 그늘 건조, 중온 다림질]
-    notes: '2020-09-14 첫 생산. 품번은 사진에 일부만 보여 앞 7자리만 기록. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '2020-09-14 첫 생산. 품번은 사진에 일부만 보여 앞 7자리만 기록. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(cdn.endource.com).'
 
   - id: top-049
     name: 블루 샴브레이 워크 셔츠
@@ -1406,12 +1417,13 @@ items:
     material: cotton
     photo: clothes/top-049.webp
     label:
+      model: U.S. Navy Chambray Work Shirt
       size: 16-16½
       code: BR25995
       composition:
         shell: { cotton: 100 }
       care: [30도 물세탁, 표백 금지, 건조기 금지, 저온 다림질]
-    notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(sonofastag.com).'
 
   - id: top-063
     name: 수그덴 하프집 스웨트셔츠
@@ -1431,7 +1443,7 @@ items:
       composition:
         shell: { cotton: 100 }
       care: [기계세탁 가능]
-    notes: '사용자 호칭: sugden ymc 코튼 집업. 빛바랜 블랙(차콜) 카라 하프집, 가슴 패치 포켓, 립 소매·밑단. 라벨 사진 없음 — 모델명은 사용자, 소재(루프백 코튼 100%)·세탁은 온라인 판매처 표기 기준. 사이즈 L은 사진상 추정'
+    notes: '사용자 호칭: sugden ymc 코튼 집업. 빛바랜 블랙(차콜) 카라 하프집, 가슴 패치 포켓, 립 소매·밑단. 라벨 사진 없음 — 모델명은 사용자, 소재(루프백 코튼 100%)·세탁은 온라인 판매처 표기 기준. 사이즈 L은 사진상 추정. 사진은 온라인 상품 사진(consortium.co.uk).'
 
   - id: top-062
     name: 네이비 램스울 크루넥 니트
@@ -1453,7 +1465,7 @@ items:
         shell: { lambswool: 100 }
       made_in: China
       care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질(덧천 사용), 드라이클리닝 F(석유계·짧게), 세탁망 사용]
-    notes: '하이게이지 크루넥, 가슴 로고 없음. 모델명은 판매처 표기(FZ-N108 Crew Knit). 포멀·핏·보온도는 추정'
+    notes: '하이게이지 크루넥, 가슴 로고 없음. 모델명은 판매처 표기(FZ-N108 Crew Knit). 포멀·핏·보온도는 추정. 사진은 온라인 상품 사진(comme-des-garcons.de).'
 
   - id: top-061
     name: 블랙 울 브이넥 니트
@@ -1705,7 +1717,7 @@ items:
       composition:
         shell: { cotton: 100 }
       care: [단독 세탁, 40도 물세탁, 표백 금지, 중온 다림질(160도)]
-    notes: '생산국·건조 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '생산국·건조 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.arket.com).'
 
   - id: outer-041
     name: 네이비 헤링본 울 블레이저
@@ -1979,13 +1991,14 @@ items:
     material: wool
     photo: clothes/bottom-030.webp
     label:
+      model: Dressed Wool Trousers
       size: '46'
       code: 131007-164
       composition:
         shell: { wool: 100 }
         lining: { viscose: 100 }
       made_in: 루마니아
-    notes: 'outer-040과 한 벌. 포멀·핏·보온도는 사진 기준 추정'
+    notes: 'outer-040과 한 벌. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.arket.com).'
 
   - id: bottom-031
     name: 네이비 울 턴업 슬랙스
@@ -2006,7 +2019,7 @@ items:
         shell: { wool: 66, polyester: 32, elastane: 2 }
       made_in: 루마니아
       care: [물세탁 금지, 표백 금지, 다림질 2점(140~160도), 드라이클리닝, 걸어서 건조]
-    notes: '품번 O/N 362504. 턴업 단. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '품번 O/N 362504. 턴업 단. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(cdn.endource.com).'
 
   - id: bottom-032
     name: 네이비 린넨 이지 팬츠
@@ -2028,7 +2041,7 @@ items:
         pocket_lining: { cotton: 100 }
       made_in: 중국
       care: [30도 물세탁(약하게), 표백 금지, 다림질 2점, 드라이클리닝 금지, 걸어서 건조]
-    notes: '밴딩 허리(CN 170/76A). 포멀·핏·보온도는 사진 기준 추정'
+    notes: '밴딩 허리(CN 170/76A). 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(cdn.endource.com).'
 
   - id: bottom-033
     name: 라이트블루 워싱 데님
@@ -2059,13 +2072,14 @@ items:
     material: denim
     photo: clothes/bottom-034.webp
     label:
+      model: Barbour x ARKET Ocean Waxed Denim Loose Jeans
       size: EUR 29
       code: 1285490-001
       composition:
         shell: { cotton: 100 }
       made_in: 튀르키예
       care: [물세탁 금지, 표백 금지, 다림질 2점(160도), 드라이클리닝 P, 걸어서 건조]
-    notes: 'Barbour x arket 협업. 생산 2025-03(first production 05/03/25), O/N 367747. 핏·보온도는 사진 기준 추정'
+    notes: 'Barbour x arket 협업. 생산 2025-03(first production 05/03/25), O/N 367747. 핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(barbour.com).'
 
   - id: bottom-035
     name: 올리브 패티그 팬츠
@@ -2080,12 +2094,13 @@ items:
     material: cotton
     photo: clothes/bottom-035.webp
     label:
+      model: US Army Fatigue Pants
       size: 'EU XS / JPN S(1) / US XS'
       composition:
         shell: { cotton: 100 }
       made_in: 일본
       care: [40도 물세탁(같은 색끼리), 중성세제만, 텀블건조 금지, 표백 금지, 다림질 중온, 드라이클리닝 금지]
-    notes: '핏·보온도는 사진 기준 추정'
+    notes: '핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(standardandstrange.com).'
 
   - id: bottom-036
     name: 블랙워치 체크 나일론 팬츠
@@ -2122,6 +2137,7 @@ items:
     material: denim
     photo: clothes/bottom-037.webp
     label:
+      model: Second Cut
       size: '30'
       fit_name: Second Cut
       code: M2205SB
@@ -2131,7 +2147,7 @@ items:
       made_in: 포르투갈
       fabric_from: 이탈리아
       care: [40도 물세탁, 표백 금지, 텀블건조 금지, 다림질 중온, 드라이클리닝(트리클로로에틸렌 제외), 안료염색이라 물빠짐·이염 주의]
-    notes: '단추는 황동 100%. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '단추는 황동 100%. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(images.garmentory.com).'
 
   - id: bottom-038
     name: 네이비 코듀로이 팬츠
@@ -2152,7 +2168,7 @@ items:
         shell: { cotton: 100 }
       made_in: 튀르키예
       care: [뒤집어 세탁(약 30도), 뒤집어 다림질, 걸어서 건조, 표백 금지]
-    notes: 'CN 175/76A, O/N 538709. 굵은 골 코듀로이. 포멀·핏·보온도는 사진 기준 추정'
+    notes: 'CN 175/76A, O/N 538709. 굵은 골 코듀로이. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.cos.com).'
 
   - id: bottom-039
     name: 인디고 와이드 데님
@@ -2167,12 +2183,14 @@ items:
     material: denim
     photo: clothes/bottom-039.webp
     label:
+      model: Baggy 5 Pocket Pants
       size: '30'
       code: PTLM-25BG
       composition:
         shell: { cotton: 100 }
+      made_in: 일본
       care: [30도 물세탁, 나머지 항목은 금지 표시(아이콘 판독 불확실)]
-    notes: '생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '생산국은 공식 상품 정보 기준(일본, 13.5oz 수빈 코튼 셀비지 데님). 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(shop.ciota.jp).'
 
   - id: bottom-040
     name: 네이비 헴프 와이드 이지 팬츠
@@ -2375,6 +2393,7 @@ items:
     material: cotton
     photo: clothes/bottom-049.webp
     label:
+      model: Loose Cotton Chinos
       size: EUR 44
       code: 1271171-001
       composition:
@@ -2382,7 +2401,7 @@ items:
         lining: { cotton: 100 }
       made_in: China
       care: [40도 물세탁, 염소표백 금지, 중온 다림질, 드라이클리닝 가능(P), 건조기 금지]
-    notes: 'CN 170/76A. 첫 생산 2024/9/10. 포멀·핏·보온도는 사진 기준 추정'
+    notes: 'CN 170/76A. 첫 생산 2024/9/10. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.arket.com).'
 
   - id: bottom-050
     name: 브라운 그레이 울 투턱 슬랙스
@@ -2428,7 +2447,7 @@ items:
         button: { bone: 100 }
       fabric_from: Italy
       care: [물세탁 금지, 염소표백 금지, 건조기 금지, 중온 다림질, 드라이클리닝 금지, 부분 세탁만 가능]
-    notes: '사용자 확인: 몰스킨 소재. 무릎 절개 패널 있는 5포켓·버튼플라이. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 추정'
+    notes: '사용자 확인: 몰스킨 소재. 무릎 절개 패널 있는 5포켓·버튼플라이. 생산국 표기는 사진에서 확인 안 됨. 포멀·핏·보온도는 추정. 사진은 온라인 상품 사진(alwaysincolour.com).'
 
   - id: bottom-052
     name: 라이트 베이지 코튼 치노
@@ -2448,7 +2467,7 @@ items:
         shell: { cotton: 100 }
       made_in: Romania
       care: [30도 물세탁, 염소표백 금지, 건조기 금지, 다리미 최대 110도, 드라이클리닝 가능(P)]
-    notes: '라벨 문구 "cotoni da lavoro e dopolavoro". 안쪽 레드·화이트 스트라이프 안감. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '라벨 문구 "cotoni da lavoro e dopolavoro". 안쪽 레드·화이트 스트라이프 안감. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(aspesi.com).'
 
   - id: bottom-053
     name: 블랙 립 이지 팬츠
@@ -2645,12 +2664,13 @@ items:
     material: cotton
     photo: clothes/bottom-013.webp
     label:
+      model: Fatigue Pant
       size: S
       composition:
         shell: { cotton: 90, linen: 10 }
       made_in: 미국
       care: [기계세탁 불가, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 퍼티그 팬츠(Fatigue Pant). 드로스트링, 패치 포켓. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 퍼티그 팬츠(Fatigue Pant). 드로스트링, 패치 포켓. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(shopcanoeclub.com).
 
   - id: bottom-014
     name: 브라운 트위드 칼라일 팬츠
@@ -2665,13 +2685,14 @@ items:
     material: wool
     photo: clothes/bottom-014.webp
     label:
+      model: Carlyle Pant
       size: XS
       composition:
         shell: { polyester: 60, wool: 40 }
         knee_lining: { polyester: 51, cotton: 49 }
       made_in: 미국
       care: [기계세탁 30°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 칼라일 팬츠(Carlyle Pant). 사이즈 XS(사용자 확인). (포멀/핏/보온도는 사진 기준 추정)
+    notes: 칼라일 팬츠(Carlyle Pant). 사이즈 XS(사용자 확인). (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(shopcanoeclub.com).
 
   - id: bottom-015
     name: 블랙 코듀로이 칼라일 팬츠
@@ -2686,12 +2707,13 @@ items:
     material: cotton
     photo: clothes/bottom-015.webp
     label:
+      model: Carlyle Pant
       size: S
       composition:
         shell: { cotton: 100 }
       made_in: 미국
       care: [기계세탁 40°, 표백 금지, 건조기 금지, 옷걸이 건조, 스팀·드라이 다림질, 드라이클리닝 가능]
-    notes: 칼라일 팬츠(Carlyle Pant) 굵은 골 코듀로이, 밑단 턴업. 블랙 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정)
+    notes: 칼라일 팬츠(Carlyle Pant) 굵은 골 코듀로이, 밑단 턴업. 블랙 로이터 자켓과 셋업. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(images.garmentory.com).
 
   - id: bottom-016
     name: 차콜 헤링본 칼라일 팬츠
@@ -2789,13 +2811,14 @@ items:
     material: wool
     photo: clothes/bottom-020.webp
     label:
+      model: Alva Skate Trouser
       size: "S"
       composition:
         shell: { wool: 44, polyester: 40, polyamide: 15, elastane: 1 }
       made_in: 폴란드
       fabric_from: 이탈리아
       care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
-    notes: 드로스트링·밴딩 허리. 포멀·핏·보온도는 사진 기준 추정
+    notes: 드로스트링·밴딩 허리. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(bluesstore.co).
 
   - id: bottom-021
     name: 그레이 코튼 알바 팬츠
@@ -2870,13 +2893,14 @@ items:
     material: cotton
     photo: clothes/bottom-024.webp
     label:
+      model: Painter Trouser
       size: "30"
       composition:
         shell: { cotton: 100 }
       made_in: 포르투갈
       fabric_from: 프랑스
       care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 담가두지 않기]
-    notes: 버튼 플라이, 측면 툴 루프, 베이커 팬츠형. 포멀·핏·보온도는 사진 기준 추정
+    notes: 버튼 플라이, 측면 툴 루프, 베이커 팬츠형. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(images.garmentory.com).
 
   - id: bottom-025
     name: 올리브 오가닉 코튼 알바 팬츠
@@ -2891,12 +2915,13 @@ items:
     material: cotton
     photo: clothes/bottom-025.webp
     label:
+      model: Alva Skate Trouser
       size: "S"
       composition:
         shell: { cotton: 100 }
       made_in: 포르투갈
       care: [찬물 기계세탁 30°, 비슷한 색과 세탁, 밝은 색 직물·가구 접촉 주의, 젖은 채 쌓아두지 않기, 직사광선 피해 건조]
-    notes: 오가닉 코튼, 헤링본 질감 드로스트링 팬츠. 포멀·핏·보온도는 사진 기준 추정
+    notes: 오가닉 코튼, 헤링본 질감 드로스트링 팬츠. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(couvertureandthegarbstore.com).
 
   - id: bottom-026
     name: 올리브 큐프라 실비안 팬츠
@@ -2911,8 +2936,9 @@ items:
     material: other
     photo: clothes/bottom-026.webp
     label:
+      model: Sylvian Trouser
       size: M
-    notes: '큐프라 소재(사용자 확인), 광택 있는 워싱 원단, 밴딩 허리에 단추 하나. 혼용률·생산국은 라벨 사진이 없어 미등록. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '큐프라 소재(사용자 확인), 광택 있는 워싱 원단, 밴딩 허리에 단추 하나. 혼용률·생산국은 라벨 사진이 없어 미등록. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(images.garmentory.com).'
 
   - id: bottom-027
     name: 네이비 시어서커 알바 팬츠
@@ -2927,13 +2953,14 @@ items:
     material: polyester
     photo: clothes/bottom-027.webp
     label:
+      model: Alva Skate Trouser
       size: S
       composition:
         shell: { polyester: 40, cotton: 35, wool: 20, nylon: 4, elastane: 1 }
       made_in: 폴란드
       fabric_from: 이탈리아
       care: [물세탁 금지, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝만 P]
-    notes: '울 섞인 오돌토돌한 원단, 밴딩에 끈 허리. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '울 섞인 오돌토돌한 원단, 밴딩에 끈 허리. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(frontiers-man.com).'
 
   - id: bottom-028
     name: 네이비 울 셋업 팬츠
@@ -2948,13 +2975,14 @@ items:
     material: wool
     photo: clothes/bottom-028.webp
     label:
+      model: Wool Slim-Fit Straight-Leg Trousers
       size: US 28R
       composition:
         shell: { wool: 100 }
         lining: { polyester: 100 }
       made_in: 튀르키예
       care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
-    notes: '네이비 셋업(outer-034와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '네이비 셋업(outer-034와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.cos.com).'
 
   - id: bottom-029
     name: 블랙 울 셋업 팬츠
@@ -2969,13 +2997,14 @@ items:
     material: wool
     photo: clothes/bottom-029.webp
     label:
+      model: Wool Pressfold Trousers
       size: US 28R
       composition:
         shell: { wool: 100 }
         lining: { polyester: 100 }
       made_in: 튀르키예
       care: [물세탁 금지, 표백 금지, 그늘 건조, 중온 다림질, 드라이클리닝만]
-    notes: '블랙 셋업(outer-035와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 포멀·핏·보온도는 사진 기준 추정'
+    notes: '블랙 셋업(outer-035와 한 벌). 케어라벨은 사용자 지시로 자켓과 동일. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(i.pinimg.com).'
 
   - id: shoes-001
     name: 블랙 더비 슈즈
@@ -3179,4 +3208,6 @@ items:
     pattern: solid
     material: nylon
     photo: clothes/acc-008.webp
-    notes: '퀼팅 패딩 겉감에 한쪽 끝 고리(끼워 매는 방식). 라벨 사진 없음 — 소재(나일론 겉감 추정)·모델명 미확인'
+    label:
+      model: Warm Padded Scarf (현 PUFFTECH)
+    notes: '퀼팅 패딩 겉감에 한쪽 끝 고리(끼워 매는 방식). 라벨 사진 없음 — 모델명은 온라인 상품 기준, 소재(나일론 겉감 추정) 미확인. 사진은 온라인 상품 사진(cdn.shopify.com).'
