@@ -279,11 +279,18 @@ class RecommendTest(unittest.TestCase):
 
     def test_formality_prefers_consistent_levels(self):
         score = lambda *ids: score_formality(self.closet, self.core(*ids), "commute")[0]
-        even = score("top-001", "bottom-001", "shoes-001")          # 전부 격식 4
+        even = score("top-033", "bottom-038")                       # 전부 격식 3
         dress_down = score("top-001", "bottom-004")                 # 옥스퍼드 셔츠(4)에 워싱 데님(2)
         dressy_bottom = score("top-005", "bottom-001")              # 무지 티셔츠(2)에 울 슬랙스(4)
         self.assertGreater(even, dressy_bottom)
         self.assertGreater(dress_down, dressy_bottom)               # 윗옷이 단정한 쪽으로 섞는 것은 덜 깎음
+        cfg = self.closet.scoring["formality"]
+        self.assertLessEqual(0.2 * 0.7 * (1 - cfg["dressy_bottom"]), self.closet.scoring["variety_margin"])  # 슬랙스+캐주얼도 묶음에 듦
+        tailored, why = score_formality(self.closet, self.core("outer-034", "top-052", "bottom-028"), "commute")
+        self.assertIn("윗옷과 바지가 함께 단정", why)                 # 네이비 울 셋업(4) 안에 페어아일 니트(2): 바지만 단정한 게 아님
+        only_bottom, why = score_formality(self.closet, self.core("outer-017", "top-052", "bottom-028"), "commute")
+        self.assertIn("바지만 단정", why)                            # 데님 자켓(2) + 니트(2) + 울 슬랙스(4)
+        self.assertGreater(tailored, only_bottom)
 
     def test_fit_prefers_balance(self):
         balanced, _ = score_fit(self.core("top-003", "bottom-001"))   # relaxed + regular
@@ -312,19 +319,29 @@ class RecommendTest(unittest.TestCase):
         loose = dict(self.by_id["top-029"], fit="oversized")                              # 긴 오버핏 셔츠는 빼입
         self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")
         self.assertIn("긴 상의를 빼서 입음", score_fit([loose, self.by_id["bottom-033"]], "untucked", cfg)[1])
+        knit = self.by_id["top-052"]                                                      # 립 밑단 니트는 길어도 깎지 않음
+        long_knit = dict(knit, shape=dict(knit.get("shape") or {}, length="long"))
+        self.assertEqual(score_fit([long_knit, self.by_id["bottom-033"]], "untucked", cfg),
+                         score_fit([knit, self.by_id["bottom-033"]], "untucked", cfg))
 
     def test_fabric_rewards_mixed_texture_and_flags_same_cloth(self):
         fab = lambda *ids: score_fabric(self.closet, self.core(*ids))
         uniform, why = fab("outer-031", "top-033", "bottom-051")      # 블랙 몰스킨 자켓 + 블랙 몰스킨 바지
         self.assertIn("셋업이 아닌데", why)
         setup, _ = fab("outer-034", "top-033", "bottom-028")          # 네이비 울 셋업은 같은 소재가 의도
-        mixed, _ = fab("outer-031", "top-033", "bottom-045")          # 몰스킨 + 옥스퍼드 + 플란넬
+        mixed, _ = fab("outer-014", "top-058", "bottom-033")          # 보아 + 하이게이지 니트 + 데님: 쌍마다 결이 다름
         denim, why = fab("outer-017", "top-033", "bottom-047")        # 인디고 데님 자켓 + 아이보리 데님
         self.assertIn("같은 소재", why)
         self.assertLess(uniform, denim)
         self.assertLess(denim, setup)
         self.assertLessEqual(setup, mixed)
         self.assertEqual(fab("top-001", "bottom-001")[0], self.closet.scoring["fabric"]["unknown"])   # 샘플 옷
+        # 맞닿는 옷끼리 한 쌍씩 봅니다: 아우터만 결이 다르고 위아래가 같은 결이면 만점이 아님
+        self.assertEqual(mixed, 1.0)
+        partly, why = fab("outer-014", "top-058", "bottom-028")       # 보아 / 하이게이지 니트 / 소모 울: 위아래가 같은 결
+        self.assertIn("일부만", why)
+        self.assertLess(partly, mixed)
+        self.assertEqual(fab("outer-034", "bottom-028")[1], "셋업")   # 셋업 위아래는 대비를 따지지 않음
 
     def test_early_winter_is_stricter_than_late_autumn(self):
         thin = lambda temp: [b["id"] for b in candidates(self.closet, Context("commute", temp))["bottom"] if b["warmth"] <= 2]
