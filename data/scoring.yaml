@@ -5,23 +5,56 @@ tight_penalty: 0.05
 
 # 1등과 점수 차이가 이 값 안인 조합은 똑같이 좋은 것으로 보고, 그 안에서 옷이 겹치지 않게 고릅니다.
 # 0이면 예전처럼 점수순으로만 고릅니다.
-variety_margin: 0.08
+variety_margin: 0.03
+
+# 샘플 신발(사진 없는 신발)을 점수에 넣을지. false면 실제 신발만 점수를 매기고,
+# 실제 신발이 없을 때는 코디를 고른 뒤 어울리는 샘플 신발을 붙이기만 합니다.
+score_sample_shoes: false
 
 # 날씨는 점수가 아니라 최우선 필터입니다(아래 warmth_* 규칙).
 # 날씨를 통과한 조합끼리만 아래 가중치로 밸런스 점수를 매깁니다.
 # 합이 1이 아니어도 자동으로 정규화합니다.
 weights:
-  color: 0.35
-  formality: 0.30
+  color: 0.30
+  formality: 0.20
   fit: 0.20
-  mood: 0.15
+  fabric: 0.20
+  mood: 0.10
+
+# 아래는 축 안의 세부 값입니다. 1.0이 만점이고, 낮출수록 그 조합이 덜 나옵니다.
+color:
+  palette: [1.0, 1.0, 0.5, 0.2]   # 유채색 계열이 0·1·2·3개 이상. 기본색만 쓴 코디도 포인트 색 하나와 같은 만점
+  contrast: [1.0, 0.9, 0.8]       # 위아래 명암이 다름 / 같지만 아우터가 다름 / 전부 같음(톤온톤)
+  pattern: [1.0, 1.0, 0.4, 0.1]   # 무늬 있는 옷이 0·1·2·3벌 이상
+
+formality:
+  even: [1.0, 0.95]               # 옷끼리 격식 차이가 0·1
+  dress_down: 0.85                # 차이 2, 윗옷이 더 단정한 쪽(자켓에 편한 바지). 일부러 섞는 조합
+  dressy_bottom: 0.6              # 차이 2, 바지만 단정한 쪽
+  far: 0.0                        # 차이 3 이상
+
+fit:
+  same: { slim: 0.6, regular: 0.9, relaxed: 1.0, oversized: 0.6 }   # 위아래 품이 같을 때
+  apart: [1.0, 0.9, 0.7]          # 위아래 품이 1·2·3단계 다를 때
+  proportion_weight: 0.4          # 핏 점수에서 비율(기장·밑위·넣입)이 차지하는 몫
+  high_waist: 1.0                 # 밑위가 높고 허리선이 드러남(넣입, 짧은 상의, 짧은 아우터)
+  plain: 0.9                      # 그 밖의 경우
+  long_untucked: 0.4              # 긴 상의를 빼서 입음
+  tucked_elastic: 0.4             # 밴딩·드로스트링 허리에 넣어 입음
+
+fabric:
+  contrast: [0.85, 0.95, 1.0]     # 표면·조직 크기가 전부 같음 / 한 가지가 다름 / 둘 다 섞임
+  same_weave: 0.6                 # 셋업이 아닌데 위아래가 같은 소재(데님·코듀로이·몰스킨처럼 결이 뚜렷한 것)
+  same_weave_same_colour: 0.3     # 그중에 색까지 같음
+  unknown: 0.85                   # 소재 정보가 없는 옷
 
 # 체감기온(℃) → 목표 보온도. 위에서부터 처음 맞는 줄을 씁니다.
 warmth_by_temp:
   - { min_temp: 25, warmth: 1 }
   - { min_temp: 18, warmth: 2 }
   - { min_temp: 10, warmth: 3 }
-  - { min_temp: 3,  warmth: 4 }
+  - { min_temp: 7,  warmth: 4 }     # 늦가을: 간절기 자켓에 니트, 또는 코트에 셔츠
+  - { min_temp: 3,  warmth: 4.5 }   # 초겨울: 4와 5가 모두 맞음. 얇은 자켓 한 벌이나 얇은 바지는 빠짐
   - { min_temp: -99, warmth: 5 }
 
 # 슬롯별 허용 보온도 = 목표 + [아래, 위]
@@ -45,6 +78,7 @@ layering:
   mid: true                 # 아우터 안에 가디건·베스트·인너 다운
   mid_from: 4               # 목표 보온도가 이 값 이상일 때만
   blazer_under_coat: true   # 코트 안에 블레이저
+  four_layers: false        # 셔츠+니트+가디건(블레이저)+아우터처럼 소매가 네 겹이 되는 조합. 베스트·인너 다운은 해당 없음
 
 # 비 오는 날 피하는 소재
 rain_avoid_materials: [suede]

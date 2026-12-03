@@ -42,6 +42,7 @@
 | `brand` | `brands.yaml`의 키, 없으면 생략 | 무드·관점 상속 |
 | `color.primary` | `colors.yaml`의 키 | 색 조합 |
 | `color.secondary` | 선택, 패턴의 두 번째 색 | 색 조합 |
+| `color.secondary_hidden` | 선택, `true`. 두 번째 색이 안감처럼 겉에서 보이지 않을 때 | 색 조합에서 그 색을 세지 않음 |
 | `color.tone` | `light` / `medium` / `dark` | 명암 대비 |
 | `formality` | 1~5 (아래 척도) | TPO 필터, 격식 일관성 |
 | `fit` | `slim` / `regular` / `relaxed` / `oversized` (액세서리는 생략) | 실루엣 균형 |
