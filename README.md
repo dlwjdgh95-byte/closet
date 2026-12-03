@@ -11,6 +11,7 @@ python3 -m closet --tpo commute --temp 8
 - 추천 로직과 실행 방법: [docs/recommendation.md](docs/recommendation.md)
 - 옷장 페이지 만들기: `python3 scripts/build_page.py --standalone` 후 `web/dist/closet.html` 열기
 - 옷장 사진·영상: `web/assets/` (바꿀 때 규칙은 [docs/recommendation.md](docs/recommendation.md)의 "옷장 페이지")
+- 해외 몰 핫딜 감시(텔레그램 알림): [docs/pricewatch.md](docs/pricewatch.md)
 - 데이터 검증: `python3 scripts/validate.py`
 - 테스트: `python3 -m unittest discover tests`
 
