@@ -247,14 +247,19 @@ def score_formality(closet, core, tpo):
     cfg = closet.scoring.get("formality") or {}
     levels = [it["formality"] for it in core]
     spread = max(levels) - min(levels)
-    bottom = _roles(core)["bottom"]["formality"]
+    bottom_item = _roles(core)["bottom"]
+    bottom = bottom_item["formality"]
+    upper = max(it["formality"] for it in core if it is not bottom_item)
     if spread <= 1:
         consistency, why = _step(cfg.get("even", (1.0, 0.85)), spread), "격식이 고름"
     elif spread == 2 and bottom < max(levels):
         # 윗옷이 더 차려입은 쪽(자켓에 편한 바지). 격식을 일부러 섞는 드레스 다운으로 봅니다.
         consistency, why = cfg.get("dress_down", 0.4), f"격식을 섞음({min(levels)}~{max(levels)}, 윗옷이 단정)"
+    elif spread == 2 and upper == max(levels):
+        # 바지와 윗옷 한 벌이 함께 단정하고 나머지만 편한 옷(코트·블레이저에 슬랙스, 안에 캐주얼 셔츠). 이것도 드레스 다운입니다.
+        consistency, why = cfg.get("dress_down", 0.4), f"격식을 섞음({min(levels)}~{max(levels)}, 윗옷과 바지가 함께 단정)"
     elif spread == 2:
-        consistency, why = cfg.get("dressy_bottom", 0.4), f"격식 차이가 큼({min(levels)}~{max(levels)}, 바지만 단정)"
+        consistency, why = cfg.get("dressy_bottom", 0.4), f"격식을 섞음({min(levels)}~{max(levels)}, 바지만 단정)"
     else:
         consistency, why = cfg.get("far", 0.0), f"격식 차이가 큼({min(levels)}~{max(levels)})"
     mean = sum(levels) / len(levels)
@@ -278,7 +283,8 @@ def proportion(by_slot, tuck, cfg):
     t, b = shape(top), shape(bottom)
     if tuck == "tucked" and b["waist"] != "belted":
         return cfg.get("tucked_elastic", 0.9), "밴딩 허리에 넣어 입음"
-    if tuck == "untucked" and t["length"] == "long" and not (outer and shape(outer)["length"] == "long"):
+    if tuck == "untucked" and t["length"] == "long" and t["hem"] != "rib" \
+            and not (outer and shape(outer)["length"] == "long"):   # 립 밑단 니트·맨투맨은 길어도 빼서 입는 옷
         return cfg.get("long_untucked", 0.9), "긴 상의를 빼서 입음"
     waist_shown = tuck == "tucked" or t["length"] == "short" or (outer and shape(outer)["length"] == "cropped")
     if b["rise"] == "high" and waist_shown:
@@ -314,17 +320,31 @@ def score_fit(core, tuck=None, cfg=None):
     return score, why
 
 
+def fabric_pairs(by_slot):
+    """소재가 맞닿아 보이는 옷 쌍: 윗몸에서 바로 겹친 옷끼리, 그리고 윗옷 하나하나와 하의. 셋업 한 벌은 뺍니다."""
+    upper = [by_slot[s] for s in ("outer", "mid", "top") if s in by_slot]
+    pairs = list(zip(upper, upper[1:])) + [(u, by_slot["bottom"]) for u in upper]
+    return [(a, b) for a, b in pairs if a.get("setup_with") != b["id"] and b.get("setup_with") != a["id"]]
+
+
 def score_fabric(closet, core):
-    """소재: 표면과 조직 크기가 섞이면 좋고, 셋업이 아닌데 위아래가 같은 소재면 유니폼처럼 보여 깎습니다."""
+    """소재: 맞닿는 옷끼리 표면과 조직 크기가 다르면 좋고, 셋업이 아닌데 위아래가 같은 소재면 유니폼처럼 보여 깎습니다."""
     cfg = closet.scoring.get("fabric") or {}
     by_slot = _roles(core)
     seen = [(by_slot[s], fabric(by_slot[s], closet.fabrics)) for s in ("outer", "mid", "top", "bottom") if s in by_slot]
-    known = [f for _, f in seen if f]
+    known = {it["id"]: f for it, f in seen if f}
+    pairs = [(known[a["id"]], known[b["id"]]) for a, b in fabric_pairs(by_slot) if a["id"] in known and b["id"] in known]
     if len(known) < 2:
         return cfg.get("unknown", 0.85), "소재 정보 없음"
-    varied = (len({f["surface"] for f in known}) > 1) + (len({f["scale"] for f in known}) > 1)
-    score = _step(cfg.get("contrast", (0.7, 0.9, 1.0)), varied)
-    why = ("소재 결이 모두 비슷함", "소재 결에 변화가 있음", "표면과 조직 크기가 고루 섞임")[varied]
+    if not pairs:                                      # 셋업 위아래만 입은 경우
+        return 1.0, "셋업"
+    # 한 쌍마다 표면·조직 크기 중 다른 것의 수(0~2)로 단계를 정하고, 모든 쌍을 평균합니다.
+    steps = cfg.get("contrast", (0.7, 0.9, 1.0))
+    levels = [(a["surface"] != b["surface"]) + (a["scale"] != b["scale"]) for a, b in pairs]
+    score = sum(_step(steps, n) for n in levels) / len(levels)
+    flat = levels.count(0)
+    why = ("소재 결이 모두 비슷함" if flat == len(levels) else "맞닿는 옷마다 소재 결이 다름" if flat == 0
+           else "소재 결이 일부만 다름")
     bottom, fb = by_slot["bottom"], fabric(by_slot["bottom"], closet.fabrics)
     for it, f in seen:
         if it is bottom or not f or not fb or f["weave"] != fb["weave"]:
