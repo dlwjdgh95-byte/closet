@@ -203,7 +203,7 @@ items:
     slot: outer
     category: jacket
     brand: ymc
-    color: { primary: brown, secondary: olive, tone: medium }
+    color: { primary: brown, secondary: olive, secondary_hidden: true, tone: medium }   # 올리브는 안감
     formality: 2
     fit: relaxed
     shape: { length: cropped }
@@ -651,7 +651,7 @@ items:
     slot: outer
     category: jacket
     brand: aspesi
-    color: { primary: black, secondary: red, tone: dark }
+    color: { primary: black, secondary: red, secondary_hidden: true, tone: dark }   # 레드 타탄은 안감
     formality: 3
     fit: relaxed
     shape: { length: cropped, guess: [length] }

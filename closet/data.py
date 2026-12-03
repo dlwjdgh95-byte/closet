@@ -65,6 +65,11 @@ def is_mid(item):
     return item.get("slot") == "outer" and item.get("mid", item.get("category") in _MID_OUTERS)
 
 
+def is_sample(item):
+    """사진이 없는 옷은 실제 옷을 등록하기 전에 넣어 둔 샘플입니다."""
+    return not item.get("photo")
+
+
 def fabric(item, fabrics):
     """옷의 소재 속성: 직조 사전의 표면·조직 크기에 옷의 무게감과 덮어쓴 값을 합칩니다. 없으면 None."""
     fb = item.get("fabric")
@@ -254,6 +259,8 @@ def validate(data_dir=DATA_DIR):
                        for f in ("primary", "secondary") if f in c and c[f] not in colors]
             if c.get("tone") not in TONES:
                 errors.append(f"{where}: color.tone은 {list(TONES)} 중 하나")
+            if "secondary_hidden" in c and (c["secondary_hidden"] is not True or "secondary" not in c):
+                errors.append(f"{where}: color.secondary_hidden은 secondary가 있을 때 true만")
         brand = it.get("brand")
         if brand is not None and brand not in brands:
             errors.append(f"{where}: brands.yaml에 없는 브랜드 {brand}")
