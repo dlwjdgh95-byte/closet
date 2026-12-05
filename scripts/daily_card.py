@@ -1,0 +1,385 @@
+"""매일 아침 '오늘의 5안' 카드.
+
+오늘 날씨(AccuWeather 낮·밤 체감기온과 강수확률)를 받아 상황(TPO)별로 실제 옷만 써서
+코디 5개를 고르고, 카드 PNG와 JSON을 만듭니다. 최근 며칠 추천한 옷은 뒤로 미룹니다.
+
+    python3 scripts/daily_card.py --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
+        [--date 2026-12-07] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
+
+배분: 평일 출퇴근 3·친목 1·데이트 1, 주말 친목 3·데이트 2.
+기온: 출퇴근은 낮·밤 체감 평균(비는 낮 50%+). 평일 친목·데이트는 저녁이라 밤 체감(비는 밤 50%+).
+      주말 친목·데이트는 낮~저녁이라 낮·밤 평균(비는 낮이나 밤 50%+).
+"""
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from closet import data  # noqa: E402
+from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
+
+DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
+WEEKDAYS = "월화수목금토일"
+WEEKDAY_SPLIT = (("commute", 3), ("social", 1), ("date", 1))
+WEEKEND_SPLIT = (("social", 3), ("date", 2))
+FALLBACK = ("commute", "social", "date")     # 한 상황이 모자라면 이 순서로 남은 칸을 넘김
+HISTORY_DAYS = 3                             # 최근 며칠 추천한 옷을 미룰지
+KEEP_DAYS = 30
+VARIED_SLOTS = ("outer", "mid", "top", "inner", "bottom")
+TOTAL = 5
+TODAY_WEIGHT = 3                             # 오늘 이미 고른 옷은 어제 옷(2)보다 더 미룸
+ACC_MAX = 2                                  # 같은 머플러는 하루 카드에 두 번까지
+
+
+def real_only(closet):
+    """실제 옷(누끼 사진 있는 옷)이 있는 슬롯은 샘플 옷을 뺍니다. 신발처럼 아직 없는 슬롯만 샘플로 채웁니다."""
+    real_slots = {it["slot"] for it in closet.items if it.get("photo")}
+    closet.items = [it for it in closet.items if it.get("photo") or it["slot"] not in real_slots]
+    return closet
+
+
+# ---------- 1. 배분과 날씨 ----------
+
+def parse_split(text):
+    out = []
+    for part in text.split(","):
+        tpo, n = part.split("=")
+        out.append((tpo.strip(), int(n)))
+    return tuple(out)
+
+
+def plan(date, weather, rain_probability=50, split=None):
+    """[(tpo, 개수, 체감기온, 비)]. weather: day_feel, night_feel, day_rain, night_rain."""
+    weekend = date.weekday() >= 5
+    split = split or (WEEKEND_SPLIT if weekend else WEEKDAY_SPLIT)
+    avg = round((weather["day_feel"] + weather["night_feel"]) / 2, 1)
+    day_rain = weather["day_rain"] >= rain_probability
+    night_rain = weather["night_rain"] >= rain_probability
+    rows = []
+    for tpo, n in split:
+        if n <= 0:
+            continue
+        if tpo == "commute":
+            temp, rain = avg, day_rain
+        elif weekend:
+            temp, rain = avg, day_rain or night_rain
+        else:                                    # 평일 모임·데이트는 퇴근 뒤 저녁
+            temp, rain = round(weather["night_feel"], 1), night_rain
+        rows.append((tpo, n, temp, rain))
+    return rows
+
+
+# ---------- 2. 기록 ----------
+
+def load_history(path):
+    """기록 파일이 없거나 깨져 있어도 멈추지 않고 빈 기록으로 시작합니다."""
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for day in raw:
+        if isinstance(day, dict) and isinstance(day.get("date"), str):
+            outfits = day.get("outfits") if isinstance(day.get("outfits"), list) else []
+            out.append({"date": day["date"], "outfits": [
+                o for o in outfits if isinstance(o, dict) and isinstance(o.get("items"), dict)]})
+    return out
+
+
+def _recent_days(history, date, days=HISTORY_DAYS):
+    for day in history:
+        try:
+            ago = (date - dt.date.fromisoformat(day["date"])).days
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 1 <= ago <= days:
+            yield ago, day.get("outfits", [])
+
+
+def recent_avoid(history, date, days=HISTORY_DAYS):
+    """최근 며칠 추천한 옷 id. 어제 옷은 두 번 세어 더 미룹니다."""
+    avoid = Counter()
+    for ago, outfits in _recent_days(history, date, days):
+        for o in outfits:
+            for slot, item_id in o.get("items", {}).items():
+                if slot in VARIED_SLOTS and isinstance(item_id, str):
+                    avoid[item_id] += 2 if ago == 1 else 1
+    return avoid
+
+
+def recent_keys(history, date, days=HISTORY_DAYS):
+    """최근 며칠 카드에 나온 코디(아우터·상의·하의 등 묶음)."""
+    return {frozenset(i for s, i in o.get("items", {}).items() if s in VARIED_SLOTS)
+            for _, outfits in _recent_days(history, date, days) for o in outfits}
+
+
+def save_history(path, history, date, rows):
+    today = date.isoformat()
+    cutoff = date - dt.timedelta(days=KEEP_DAYS)
+    kept = [d for d in history if d.get("date") != today and d.get("date", "") >= cutoff.isoformat()]
+    kept.append({"date": today, "outfits": [
+        {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in rows]})
+    kept.sort(key=lambda d: d["date"])
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(path).with_suffix(".tmp")
+    tmp.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+# ---------- 3. 고르기 ----------
+
+def _key(outfit):
+    return frozenset(it["id"] for s, it in outfit.items.items() if s in VARIED_SLOTS)
+
+
+def pick(closet, rows, avoid=(), recent=()):
+    """상황별로 차례대로 고르고, 앞에서 고른 옷은 다음 상황에서 뒤로 미룹니다.
+    최근 며칠 카드에 나온 코디와 같은 코디, 오늘 이미 고른 코디와 아우터·상의가 둘 다 같은 코디는
+    다른 후보가 있는 한 빼고, 한 상황이 개수를 못 채우면 남은 칸을 다른 상황으로 넘깁니다."""
+    state = {"used": Counter(avoid), "seen": set(), "pairs": set(), "recent": set(recent), "repeated": 0}
+    out, short = [], 0
+    for tpo, n, temp, rain in rows:
+        got = _pick_tpo(closet, Context(tpo, temp, rain), n, state)
+        short += n - len(got)
+        out += [{"tpo": tpo, "temp": temp, "rain": rain, "outfit": o} for o in got]
+    for tpo in FALLBACK:
+        if not short:
+            break
+        row = next((r for r in rows if r[0] == tpo), None)
+        if row is None:
+            continue
+        got = _pick_tpo(closet, Context(tpo, row[2], row[3]), short, state)
+        short -= len(got)
+        out += [{"tpo": tpo, "temp": row[2], "rain": row[3], "outfit": o} for o in got]
+    _trim_accessories(closet, out)
+    pick.repeated = state["repeated"]
+    return out
+
+
+pick.repeated = 0
+
+
+def _pair(outfit):
+    return (outfit.items.get("outer", {}).get("id"), outfit.items["top"]["id"])
+
+
+def _pick_tpo(closet, ctx, n, state):
+    for extra in (0, 4, 10, 20):
+        pool = [o for o in recommend(closet, ctx, n + extra, avoid=list(state["used"].elements()))
+                if _key(o) not in state["seen"]]
+        fresh = [o for o in pool if _pair(o) not in state["pairs"] and _key(o) not in state["recent"]]
+        if len(fresh) >= n:
+            break
+    got = fresh[:n]
+    if len(got) < n:                    # 이 기온에 맞는 옷이 적으면 겹치는 코디도 채움
+        rest = [o for o in pool if o not in got]
+        rest.sort(key=lambda o: (_key(o) in state["recent"], _pair(o) in state["pairs"]))
+        got += rest[:n - len(got)]
+    for o in got:
+        state["seen"].add(_key(o))
+        state["pairs"].add(_pair(o))
+        state["repeated"] += _key(o) in state["recent"]
+        for s, it in o.items.items():
+            if s in VARIED_SLOTS:
+                state["used"][it["id"]] += TODAY_WEIGHT
+    return got
+
+
+def _trim_accessories(closet, rows):
+    """머플러는 쌀쌀한 날(목표 보온도 4 이상)에만, 같은 것은 하루에 두 번까지만 보여 줍니다."""
+    count = Counter()
+    for r in rows:
+        o = r["outfit"]
+        acc = o.items.get("accessory")
+        if not acc:
+            continue
+        if target_warmth(closet, r["temp"]) < 4 or count[acc["id"]] >= ACC_MAX:
+            del o.items["accessory"]
+        else:
+            count[acc["id"]] += 1
+
+
+# ---------- 4. 카드 ----------
+
+TPO_LABELS = {"commute": "출퇴근", "social": "친목모임", "date": "데이트"}
+CARD_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
+SLOT_NOTES = {"mid": "아우터 안에", "inner": "니트 안에 · 넣어 입기"}
+TUCK_WORDS = {"tucked": "넣어 입기", "untucked": "빼서 입기"}
+
+
+def deg(x):
+    """반올림(0.5는 올림)하고 -0은 0으로."""
+    n = int(abs(x) + 0.5)
+    return n if x >= 0 or n == 0 else -n
+
+
+def weather_line(weather, rain_probability=50):
+    rain = max(weather["day_rain"], weather["night_rain"])
+    rain_text = f"비 {rain:.0f}% (우산)" if rain >= rain_probability else "비 없음"
+    return f"낮 체감 {deg(weather['day_feel'])}°C · 밤 체감 {deg(weather['night_feel'])}°C · {rain_text}"
+
+
+def to_json(closet, date, weather, rows, rain_probability=50, repeated=0):
+    def item(it):
+        brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
+        return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
+                "sample": not it.get("photo")}
+
+    return {
+        "date": date.isoformat(),
+        "title": f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일",
+        "weather": weather_line(weather, rain_probability),
+        "repeated": repeated,
+        "cold": min(weather["day_feel"], weather["night_feel"]) <= -5,
+        "outfits": [{
+            "tpo": r["tpo"], "tpo_label": TPO_LABELS.get(r["tpo"], r["tpo"]),
+            "temp": r["temp"], "rain": r["rain"],
+            "tuck": r["outfit"].tuck, "tuck_label": TUCK_LABELS.get(r["outfit"].tuck, ""),
+            "weather_gap": r["outfit"].weather_gap,
+            "weather_note": r["outfit"].reasons.get("weather", ""),
+            "loose": list(r["outfit"].loose),
+            "items": {s: item(it) for s, it in r["outfit"].items.items()},
+        } for r in rows],
+    }
+
+
+def render_html(payload, assets=ROOT / "web" / "assets"):
+    e = html.escape
+    rows_html = []
+    no_shoes = False
+    k = max([4] + [sum(1 for s in CARD_SLOTS if s in o["items"] and s not in o["loose"])
+                   for o in payload["outfits"]])
+    for i, o in enumerate(payload["outfits"], 1):
+        cells = []
+        for slot in CARD_SLOTS:
+            it = o["items"].get(slot)
+            if not it or slot in o["loose"]:
+                continue
+            photo = assets / it["photo"] if it.get("photo") else None
+            img = (f'<img src="{photo.as_uri()}">' if photo and photo.is_file()
+                   else '<div class="nophoto">사진 없음</div>')
+            note = f'<div class="note">{SLOT_NOTES[slot]}</div>' if slot in SLOT_NOTES else ""
+            cells.append(f'<div class="cell"><div class="ph">{img}</div>{note}'
+                         f'<div class="brand">{e(it["brand"].upper())}</div><div class="name">{e(it["name"])}</div></div>')
+        if "shoes" in o["loose"] or "shoes" not in o["items"]:
+            no_shoes = True
+        sub = f'{o["tpo_label"]} · 체감 {deg(o["temp"])}°' + (" · 비" if o["rain"] else "")
+        warn = f'<div class="warn">{e(o["weather_note"])}</div>' if o["weather_gap"] else ""
+        badge = f'<div class="badge">{TUCK_WORDS.get(o["tuck"], "")}</div>' if o["tuck"] else ""
+        rows_html.append(
+            f'<section class="row"><div class="num"><div class="n">{i}</div><div class="tpo">{e(sub)}</div>'
+            f'{badge}{warn}</div><div class="cells" style="--k:{k}">{"".join(cells)}</div></section>')
+    foot_left = "실제 옷만 · 지금 맞는 옷만 · 최근 3일 추천한 옷은 뒤로"
+    if payload.get("repeated"):
+        foot_left += f' · 이 기온에 맞는 옷이 적어 {payload["repeated"]}안은 최근과 같음'
+    if payload.get("cold"):
+        foot_left += " · 한파: 머플러·장갑 챙기기"
+    foot_right = "신발은 아직 옷장에 없음" if no_shoes else ""
+    if len(payload["outfits"]) < TOTAL:
+        foot_right = f'오늘 조건에서는 {len(payload["outfits"])}안만 가능 · ' + foot_right
+    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{{margin:0;background:#efe5d6;font-family:'Noto Sans KR',sans-serif;color:#2b2420}}
+.card{{width:1200px;padding:48px 52px 40px;box-sizing:border-box}}
+header{{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #2b2420;padding-bottom:22px}}
+h1{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:44px;margin:0}}
+.wx{{font-size:18px;color:#4a3f38}}
+.row{{display:flex;gap:24px;padding:24px 0;border-bottom:1px solid #d8cbb8}}
+.num{{width:150px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}}
+.n{{font-family:'Noto Serif KR',serif;font-size:64px;color:#8a4a22;line-height:1}}
+.tpo{{font-size:15px;color:#4a3f38;text-align:center}}
+.badge{{border:1.5px solid #8a4a22;color:#8a4a22;border-radius:20px;padding:4px 14px;font-size:14px}}
+.warn{{font-size:12px;color:#a0522d;text-align:center}}
+.cells{{flex:1;display:grid;grid-template-columns:repeat(var(--k),1fr);gap:18px}}
+.ph{{aspect-ratio:1/1;background:#f7f1e8;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden}}
+.ph img{{max-width:92%;max-height:92%;object-fit:contain}}
+.nophoto{{color:#a99;font-size:14px}}
+.note{{font-size:13px;color:#8b7d70;margin-top:10px}}
+.brand{{font-size:13px;font-weight:700;color:#8a4a22;margin-top:10px;letter-spacing:.04em}}
+.note+.brand{{margin-top:2px}}
+.name{{font-size:15px;margin-top:4px}}
+footer{{display:flex;justify-content:space-between;font-size:14px;color:#6b5d52;padding-top:18px}}
+</style></head><body><div class="card">
+<header><h1>{e(payload["title"])} · 오늘의 5안</h1><div class="wx">{e(payload["weather"])}</div></header>
+{"".join(rows_html)}
+<footer><div>{e(foot_left)}</div><div>{e(foot_right)}</div></footer>
+</div></body></html>"""
+
+
+SHOT_JS = """
+const {chromium} = require('playwright');
+(async () => {
+  const [src, out] = process.argv.slice(1);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({viewport: {width: 1200, height: 800}, deviceScaleFactor: 2});
+  await page.goto('file://' + src, {waitUntil: 'networkidle', timeout: 30000}).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('.card').screenshot({path: out});
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+def to_png(html_text, path):
+    """Playwright(Node, 미리 설치됨)로 카드만 찍습니다. 사진은 file:// 로 읽으므로 HTML도 파일로 씁니다."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "card.html"
+        src.write_text(html_text, encoding="utf-8")
+        subprocess.run(["node", "-e", SHOT_JS, str(src), str(Path(path).resolve())], check=True, timeout=120)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="오늘의 5안 카드")
+    p.add_argument("--day-feel", type=float, required=True, help="낮 체감기온(AccuWeather RealFeel)")
+    p.add_argument("--night-feel", type=float, required=True, help="밤 체감기온")
+    p.add_argument("--day-rain", type=float, required=True, help="낮 강수확률(%%)")
+    p.add_argument("--night-rain", type=float, required=True, help="밤 강수확률(%%)")
+    p.add_argument("--date", type=dt.date.fromisoformat, default=None, help="기본: 오늘(한국 시간)")
+    p.add_argument("--split", type=parse_split, default=None, help="예: commute=3,social=1,date=1")
+    p.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
+    p.add_argument("--no-png", action="store_true")
+    args = p.parse_args(argv)
+
+    date = args.date or dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+    weather = {"day_feel": args.day_feel, "night_feel": args.night_feel,
+               "day_rain": args.day_rain, "night_rain": args.night_rain}
+    history_path = args.history or args.out / "history.json"
+
+    closet = real_only(data.load())
+    for tpo, _ in args.split or ():
+        if tpo not in closet.tpo:
+            p.error(f"--split: 모르는 상황 {tpo} (가능: {', '.join(closet.tpo)})")
+    rain_p = closet.scoring.get("rain_probability", 50)
+    history = load_history(history_path)
+    rows = pick(closet, plan(date, weather, rain_p, args.split), recent_avoid(history, date),
+                recent_keys(history, date))
+    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    stem = f"{date:%m%d}_{WEEKDAYS[date.weekday()]}_5안"
+    (args.out / f"{stem}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not args.no_png:
+        to_png(render_html(payload), args.out / f"{stem}.png")
+        print(args.out / f"{stem}.png")
+    save_history(history_path, history, date, rows)
+    for i, o in enumerate(payload["outfits"], 1):
+        names = " / ".join(f'{it["brand"]} {it["name"]}' for s, it in o["items"].items() if s not in o["loose"])
+        print(f'{i}. [{o["tpo_label"]} {o["temp"]}°{" 비" if o["rain"] else ""}] {o["tuck_label"]} | {names}')
+
+
+if __name__ == "__main__":
+    main()

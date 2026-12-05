@@ -1,0 +1,121 @@
+"""매일 아침 5안 카드(scripts/daily_card.py)."""
+import datetime as dt
+import importlib.util
+import json
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from closet import data
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("daily_card", ROOT / "scripts" / "daily_card.py")
+dc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(dc)
+
+MON, SAT = dt.date(2026, 12, 7), dt.date(2026, 12, 5)
+WX = {"day_feel": 11, "night_feel": 4, "day_rain": 49, "night_rain": 50}
+
+
+class PlanTest(unittest.TestCase):
+    def test_weekday_split_and_temps(self):
+        rows = dc.plan(MON, WX)
+        self.assertEqual([(t, n) for t, n, *_ in rows], [("commute", 3), ("social", 1), ("date", 1)])
+        self.assertEqual(rows[0][2:], (7.5, False))      # 출퇴근: 낮·밤 평균, 낮 49%는 비 아님
+        self.assertEqual(rows[1][2:], (4, True))         # 평일 저녁 모임: 밤 체감, 밤 50%는 비
+
+    def test_weekend_split(self):
+        rows = dc.plan(SAT, WX)
+        self.assertEqual([(t, n) for t, n, *_ in rows], [("social", 3), ("date", 2)])
+        self.assertEqual(rows[0][2:], (7.5, True))
+
+    def test_split_override(self):
+        self.assertEqual(dc.parse_split("commute=2,date=3"), (("commute", 2), ("date", 3)))
+
+
+class PickTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = dc.real_only(data.load())
+
+    def test_five_real_outfits_without_duplicates(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX))
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(len({dc._key(r["outfit"]) for r in rows}), 5)
+        for r in rows:
+            lo, hi = self.closet.tpo[r["tpo"]]["formality"]
+            for slot, it in r["outfit"].items.items():
+                if slot == "shoes":
+                    self.assertIn("shoes", r["outfit"].loose)   # 실제 신발이 없어 점수 밖
+                else:
+                    self.assertTrue(it.get("photo"), it["id"])
+                    self.assertTrue(lo <= it["formality"] <= hi)
+
+    def test_history_pushes_back_recent_clothes(self):
+        first = dc.pick(self.closet, dc.plan(MON, WX))
+        history = [{"date": "2026-12-06", "outfits": [
+            {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in first]}]
+        avoid = dc.recent_avoid(history, MON)
+        self.assertTrue(avoid)
+        self.assertTrue(all(v == 2 for v in avoid.values()))        # 어제 것은 두 번
+        self.assertFalse(dc.recent_avoid(history, MON + dt.timedelta(days=5)))
+        again = dc.pick(self.closet, dc.plan(MON, WX), avoid)
+        self.assertNotEqual([dc._key(r["outfit"]) for r in again], [dc._key(r["outfit"]) for r in first])
+
+    def test_short_tpo_spills_over(self):
+        real = dc._pick_tpo
+        dc._pick_tpo = lambda closet, ctx, n, state: [] if ctx.tpo == "social" else real(closet, ctx, n, state)
+        try:
+            rows = dc.pick(self.closet, dc.plan(MON, WX))
+        finally:
+            dc._pick_tpo = real
+        self.assertEqual(len(rows), 5)                     # 모임 1칸이 출퇴근으로 넘어감
+        self.assertEqual(Counter(r["tpo"] for r in rows), Counter(commute=4, date=1))
+
+    def test_save_history_replaces_same_day(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "h.json"
+            dc.save_history(path, [], MON, rows)
+            dc.save_history(path, dc.load_history(path), MON, rows)
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual([d["date"] for d in saved], ["2026-12-07"])
+            self.assertEqual(dc.load_history(Path(tmp) / "없음.json"), [])
+
+    def test_html_hides_sample_shoes(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX))
+        html = dc.render_html(dc.to_json(self.closet, MON, WX, rows))
+        self.assertIn("신발은 아직 옷장에 없음", html)
+        self.assertNotIn("사진 없음", html)
+        self.assertEqual(html.count('class="n"'), 5)
+
+    def test_same_day_outfits_do_not_share_outer_and_top(self):
+        for wx in (WX, {"day_feel": 5, "night_feel": -1, "day_rain": 0, "night_rain": 0}):
+            rows = dc.pick(self.closet, dc.plan(MON, wx))
+            pairs = [dc._pair(r["outfit"]) for r in rows]
+            self.assertEqual(len(pairs), len(set(pairs)))
+
+    def test_recent_outfits_are_not_repeated(self):
+        first = dc.pick(self.closet, dc.plan(MON, WX))
+        history = [{"date": "2026-12-06", "outfits": [
+            {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in first]}]
+        again = dc.pick(self.closet, dc.plan(MON, WX), dc.recent_avoid(history, MON), dc.recent_keys(history, MON))
+        self.assertFalse({dc._key(r["outfit"]) for r in again} & {dc._key(r["outfit"]) for r in first})
+
+
+class RobustTest(unittest.TestCase):
+    def test_broken_history_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "h.json"
+            for text in ("{}", "[1]", '[{"date": null}]', '[{"date": "2026-12-06", "outfits": null}]', "깨짐"):
+                path.write_text(text, encoding="utf-8")
+                history = dc.load_history(path)
+                self.assertFalse(dc.recent_avoid(history, MON))
+
+    def test_degrees(self):
+        self.assertEqual([dc.deg(x) for x in (-0.4, 7.5, 2.5, -2.5, 11.1)], [0, 8, 3, -3, 11])
+
+
+if __name__ == "__main__":
+    unittest.main()
