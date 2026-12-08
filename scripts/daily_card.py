@@ -1,4 +1,4 @@
-"""매일 아침 '오늘의 5안' 카드.
+"""매일 아침 '오늘의 코디' 카드.
 
 오늘 날씨(AccuWeather 낮·밤 체감기온과 강수확률)를 받아 상황(TPO)별로 실제 옷만 써서
 코디 5개를 고르고, 카드 PNG와 JSON을 만듭니다. 최근 며칠 추천한 옷은 뒤로 미룹니다.
@@ -6,7 +6,7 @@
     python3 scripts/daily_card.py --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
         [--date 2026-12-07] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
 
-배분: 평일 출퇴근 3·친목 1·데이트 1, 주말 친목 3·데이트 2.
+배분(하루 2안): 평일 출퇴근 1 + 저녁 약속 1(친목·데이트 번갈아), 주말 친목 1·데이트 1.
 기온: 출퇴근은 낮·밤 체감 평균(비는 낮 50%+). 평일 친목·데이트는 저녁이라 밤 체감(비는 밤 50%+).
       주말 친목·데이트는 낮~저녁이라 낮·밤 평균(비는 낮이나 밤 50%+).
 """
@@ -29,15 +29,16 @@ from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # n
 
 DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
 WEEKDAYS = "월화수목금토일"
-WEEKDAY_SPLIT = (("commute", 3), ("social", 1), ("date", 1))
-WEEKEND_SPLIT = (("social", 3), ("date", 2))
+# 하루 2안(사용자 지시 12-08). 평일은 출퇴근 1 + 저녁 약속 1(친목·데이트를 하루씩 번갈아), 주말은 친목 1 + 데이트 1.
+WEEKDAY_SPLIT = (("commute", 1), ("social", 1))
+WEEKDAY_SPLIT_ALT = (("commute", 1), ("date", 1))
+WEEKEND_SPLIT = (("social", 1), ("date", 1))
 FALLBACK = ("commute", "social", "date")     # 한 상황이 모자라면 이 순서로 남은 칸을 넘김
 HISTORY_DAYS = 7                             # 최근 며칠 추천한 옷을 미룰지 (가까운 날일수록 더 미룸)
 SKIP_DAYS = 1                                # 어제 카드에 나온 옷은 아예 빼고 고름 (옷이 모자랄 때만 풂)
-MAX_LAYERED = 2                              # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 하루 두 개까지
+MAX_LAYERED = 2                              # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 하루 두 개까지, 그리고 절반까지
 KEEP_DAYS = 30
 VARIED_SLOTS = ("outer", "mid", "top", "inner", "bottom")
-TOTAL = 5
 TODAY_WEIGHT = HISTORY_DAYS + 2              # 오늘 이미 고른 옷은 어제 옷보다 더 미룸
 ACC_MAX = 2                                  # 같은 머플러는 하루 카드에 두 번까지
 
@@ -62,7 +63,8 @@ def parse_split(text):
 def plan(date, weather, rain_probability=50, split=None):
     """[(tpo, 개수, 체감기온, 비)]. weather: day_feel, night_feel, day_rain, night_rain."""
     weekend = date.weekday() >= 5
-    split = split or (WEEKEND_SPLIT if weekend else WEEKDAY_SPLIT)
+    split = split or (WEEKEND_SPLIT if weekend else
+                      WEEKDAY_SPLIT if date.toordinal() % 2 else WEEKDAY_SPLIT_ALT)
     avg = round((weather["day_feel"] + weather["night_feel"]) / 2, 1)
     day_rain = weather["day_rain"] >= rain_probability
     night_rain = weather["night_rain"] >= rain_probability
@@ -162,7 +164,8 @@ def pick(closet, rows, avoid=(), recent=(), skip=None):
     겹쳐 입는 코디는 하루 MAX_LAYERED개까지. 최근 카드와 같은 코디, 오늘 이미 고른 코디와 아우터·상의가
     둘 다 같은 코디는 다른 후보가 있는 한 빼고, 한 상황이 개수를 못 채우면 남은 칸을 다른 상황으로 넘깁니다."""
     state = {"used": Counter(avoid), "seen": set(), "pairs": set(), "recent": set(recent), "repeated": 0,
-             "skip": dict(skip or {}), "layered": 0, "reused": set()}
+             "skip": dict(skip or {}), "layered": 0, "reused": set(),
+             "max_layered": min(MAX_LAYERED, max(1, sum(r[1] for r in rows) // 2))}
     out, short = [], 0
     for tpo, n, temp, rain in rows:
         got = _pick_tpo(closet, Context(tpo, temp, rain), n, state)
@@ -239,7 +242,7 @@ def _pick_tpo(closet, ctx, n, state):
     for o in spare:
         if len(got) >= n:
             break
-        if _key(o) in state["seen"] or (is_layered(o) and state["layered"] >= MAX_LAYERED):
+        if _key(o) in state["seen"] or (is_layered(o) and state["layered"] >= state["max_layered"]):
             continue
         got.append(o)
         _commit(state, o)
@@ -249,11 +252,11 @@ def _pick_tpo(closet, ctx, n, state):
 def _next(closet, ctx, state, exclude, spare):
     """이 옷장에서 다음 코디 하나. 겹쳐 입는 코디 몫이 남았으면 함께 보고, 다 썼으면 한 벌씩 입는 코디만 봅니다."""
     avoid = list(state["used"].elements())
-    for layering in ([True, False] if state["layered"] < MAX_LAYERED else [False]):
+    for layering in ([True, False] if state["layered"] < state["max_layered"] else [False]):
         for o in recommend(_view(closet, exclude, layering), ctx, 3, avoid=avoid):
             if _key(o) in state["seen"]:
                 continue
-            if is_layered(o) and state["layered"] >= MAX_LAYERED:
+            if is_layered(o) and state["layered"] >= state["max_layered"]:
                 continue
             if o.weather_gap or _pair(o) in state["pairs"] or _key(o) in state["recent"]:
                 if all(_key(o) != _key(x) for x in spare):
@@ -297,7 +300,7 @@ def weather_line(weather, rain_probability=50):
     return f"낮 체감 {deg(weather['day_feel'])}°C · 밤 체감 {deg(weather['night_feel'])}°C · {rain_text}"
 
 
-def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0):
+def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0):
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
@@ -307,6 +310,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "date": date.isoformat(),
         "title": f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일",
         "weather": weather_line(weather, rain_probability),
+        "planned": planned,
         "repeated": repeated,
         "reused": reused,
         "cold": min(weather["day_feel"], weather["night_feel"]) <= -5,
@@ -356,7 +360,7 @@ def render_html(payload, assets=ROOT / "web" / "assets"):
     if payload.get("cold"):
         foot_left += " · 한파: 머플러·장갑 챙기기"
     foot_right = "신발은 아직 옷장에 없음" if no_shoes else ""
-    if len(payload["outfits"]) < TOTAL:
+    if len(payload["outfits"]) < payload.get("planned", 0):
         foot_right = f'오늘 조건에서는 {len(payload["outfits"])}안만 가능 · ' + foot_right
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -382,7 +386,7 @@ h1{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:44px;margin:0}}
 .name{{font-size:15px;margin-top:4px}}
 footer{{display:flex;justify-content:space-between;font-size:14px;color:#6b5d52;padding-top:18px}}
 </style></head><body><div class="card">
-<header><h1>{e(payload["title"])} · 오늘의 5안</h1><div class="wx">{e(payload["weather"])}</div></header>
+<header><h1>{e(payload["title"])} · 오늘의 {len(payload["outfits"])}안</h1><div class="wx">{e(payload["weather"])}</div></header>
 {"".join(rows_html)}
 <footer><div>{e(foot_left)}</div><div>{e(foot_right)}</div></footer>
 </div></body></html>"""
@@ -413,7 +417,7 @@ def to_png(html_text, path):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="오늘의 5안 카드")
+    p = argparse.ArgumentParser(description="오늘의 코디 카드")
     p.add_argument("--day-feel", type=float, required=True, help="낮 체감기온(AccuWeather RealFeel)")
     p.add_argument("--night-feel", type=float, required=True, help="밤 체감기온")
     p.add_argument("--day-rain", type=float, required=True, help="낮 강수확률(%%)")
@@ -436,12 +440,12 @@ def main(argv=None):
             p.error(f"--split: 모르는 상황 {tpo} (가능: {', '.join(closet.tpo)})")
     rain_p = closet.scoring.get("rain_probability", 50)
     history = load_history(history_path)
-    rows = pick(closet, plan(date, weather, rain_p, args.split), recent_avoid(history, date),
-                recent_keys(history, date), recent_items(history, date))
-    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused)
+    todo = plan(date, weather, rain_p, args.split)
+    rows = pick(closet, todo, recent_avoid(history, date), recent_keys(history, date), recent_items(history, date))
+    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo))
 
     args.out.mkdir(parents=True, exist_ok=True)
-    stem = f"{date:%m%d}_{WEEKDAYS[date.weekday()]}_5안"
+    stem = f"{date:%m%d}_{WEEKDAYS[date.weekday()]}_코디"
     (args.out / f"{stem}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     if not args.no_png:
         to_png(render_html(payload), args.out / f"{stem}.png")
