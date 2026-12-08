@@ -1,4 +1,5 @@
 """추천 로직: 날씨와 TPO로 먼저 거르고, 남은 조합을 색·격식·핏·무드 점수로 순위 매깁니다."""
+import math
 from collections import Counter
 from dataclasses import dataclass, field
 from itertools import combinations, product
@@ -42,11 +43,34 @@ class Outfit:
 
 # ---------- 1. 필터 ----------
 
-def target_warmth(closet, temp):
+def _warmth_row(closet, temp):
     for row in closet.scoring["warmth_by_temp"]:
         if temp >= row["min_temp"]:
-            return row["warmth"]
-    return 5
+            return row
+    return {"warmth": 5}
+
+
+def target_warmth(closet, temp):
+    return _warmth_row(closet, temp)["warmth"]
+
+
+def warmth_range(closet, temp, layered=False):
+    """이 기온에 딱 맞는 윗몸 보온도의 범위 (아래, 위).
+
+    목표가 4.5처럼 중간이면 4와 5가 모두 맞습니다. 한 벌씩 입은 코디는 upto까지 맞는 것으로 봅니다
+    (추운 날 코트+니트처럼 도톰한 옷 두 겹은 6). 아우터 안에 한 겹 더 받쳐 입은 코디(layered)는
+    목표까지만 맞습니다. 그래야 겹쳐 입은 코디가 한 벌씩 입은 코디보다 덥게 나오지 않습니다.
+    """
+    row = _warmth_row(closet, temp)
+    target = row["warmth"]
+    hi = math.ceil(target)
+    return math.floor(target), hi if layered else max(hi, row.get("upto", 0))
+
+
+def warmth_gap(closet, upper, temp, layered=False):
+    """윗몸 보온도가 맞는 범위에서 몇 단계 벗어났는지. 0이면 딱 맞음, 음수 없이 크기만."""
+    lo, hi = warmth_range(closet, temp, layered)
+    return math.ceil(max(lo - upper, upper - hi, 0))
 
 
 def wearable(closet, ctx):
@@ -95,11 +119,18 @@ def layering(closet):
     return closet.scoring.get("layering") or {}
 
 
-def layered_warmth(closet, layers):
-    """겹쳐 입은 윗몸의 보온도. 가장 따뜻한 옷을 기준으로, 도톰한 옷이 한 겹 더 있을 때마다 한 단계 올립니다."""
-    thick = layering(closet).get("thick")
+def layered_warmth(closet, layers, mid=None):
+    """겹쳐 입은 윗몸의 보온도. 가장 따뜻한 옷을 기준으로, 도톰한 옷이 한 겹 더 있을 때마다 한 단계 올립니다.
+
+    5에서 자르지 않습니다. 코트+블레이저+니트(7)가 코트+니트(6)와 같은 두께로 보이면
+    겹쳐 입은 코디가 한 벌씩 입은 코디보다 덥게 나옵니다.
+    """
+    cfg = layering(closet)
+    thick = cfg.get("thick")
     extra = max(0, sum(1 for w in layers if w >= thick) - 1) if thick else 0
-    return min(5, max(layers) + extra)
+    if thick and mid is not None and mid < thick:    # 아우터 안에 받쳐 입은 얇은 겉옷(나일론 자켓·얇은 베스트)도 한 겹
+        extra += cfg.get("thin_mid", 0)
+    return max(layers) + extra
 
 
 def can_take_inner(top, shirt):
@@ -161,7 +192,7 @@ def upper_units(closet, ctx):
         if inner and m and m["category"] in BULKY_MIDS and not four:   # 셔츠+니트+가디건+아우터: 소매가 네 겹
             continue
         layers = [x["warmth"] for x in (o, m) if x] + [tw]
-        gap = int(abs(layered_warmth(closet, layers) - target))   # 목표가 4.5면 4와 5가 모두 딱 맞는 두께
+        gap = warmth_gap(closet, layered_warmth(closet, layers, m["warmth"] if m else None), ctx.temp, bool(m))
         groups.setdefault(gap, []).append((o, m, t, inner))
     return groups
 
@@ -182,7 +213,7 @@ def pick_inner(closet, outfit, shirts, used):
         pattern = 1.0 if s["pattern"] == "solid" else 0.9 if patterned == 0 else 0.3
         formality = max(0.0, 1 - abs(s["formality"] - top["formality"]) / 2)
         score = 0.4 * contrast + 0.3 * harmony + 0.15 * pattern + 0.15 * formality
-        score -= 0.15 * used[s["id"]] + (closet.scoring.get("tight_penalty", 0) if s.get("fits_now") == "tight" else 0)
+        score -= 0.15 * min(used[s["id"]], 3) + (closet.scoring.get("tight_penalty", 0) if s.get("fits_now") == "tight" else 0)
         if best_score is None or score > best_score:
             best, best_score = s, score
     return best
@@ -397,16 +428,17 @@ def weather_fit(closet, outfit, temp):
     by_slot = outfit.items
     layers = [by_slot[s]["warmth"] for s in ("outer", "mid") if s in by_slot]
     layers.append(min(5, by_slot["top"]["warmth"] + (1 if outfit.needs_inner else 0)))
-    upper = layered_warmth(closet, layers)
-    if upper <= target - 1:
+    upper = layered_warmth(closet, layers, by_slot["mid"]["warmth"] if "mid" in by_slot else None)
+    lo, hi = warmth_range(closet, temp, "mid" in by_slot)
+    if upper < lo:
         why = "조금 춥게 느껴질 수 있음"
-    elif upper >= target + 1:
+    elif upper > hi:
         why = "조금 덥게 느껴질 수 있음"
     else:
         why = "기온에 맞는 두께"     # 목표가 4.5처럼 중간이면 4와 5가 모두 맞는 두께
     if by_slot["bottom"]["warmth"] <= target - 2:
         why += ", 하의는 얇은 편"
-    return int(abs(upper - target)), why
+    return warmth_gap(closet, upper, temp, "mid" in by_slot), why
 
 
 def score_outfit(closet, ctx, outfit, cache=None):
