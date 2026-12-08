@@ -11,6 +11,7 @@
       주말 친목·데이트는 낮~저녁이라 낮·밤 평균(비는 낮이나 밤 50%+).
 """
 import argparse
+import copy
 import datetime as dt
 import html
 import json
@@ -31,11 +32,13 @@ WEEKDAYS = "월화수목금토일"
 WEEKDAY_SPLIT = (("commute", 3), ("social", 1), ("date", 1))
 WEEKEND_SPLIT = (("social", 3), ("date", 2))
 FALLBACK = ("commute", "social", "date")     # 한 상황이 모자라면 이 순서로 남은 칸을 넘김
-HISTORY_DAYS = 3                             # 최근 며칠 추천한 옷을 미룰지
+HISTORY_DAYS = 7                             # 최근 며칠 추천한 옷을 미룰지 (가까운 날일수록 더 미룸)
+SKIP_DAYS = 1                                # 어제 카드에 나온 옷은 아예 빼고 고름 (옷이 모자랄 때만 풂)
+MAX_LAYERED = 2                              # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 하루 두 개까지
 KEEP_DAYS = 30
 VARIED_SLOTS = ("outer", "mid", "top", "inner", "bottom")
 TOTAL = 5
-TODAY_WEIGHT = 3                             # 오늘 이미 고른 옷은 어제 옷(2)보다 더 미룸
+TODAY_WEIGHT = HISTORY_DAYS + 2              # 오늘 이미 고른 옷은 어제 옷보다 더 미룸
 ACC_MAX = 2                                  # 같은 머플러는 하루 카드에 두 번까지
 
 
@@ -107,14 +110,24 @@ def _recent_days(history, date, days=HISTORY_DAYS):
 
 
 def recent_avoid(history, date, days=HISTORY_DAYS):
-    """최근 며칠 추천한 옷 id. 어제 옷은 두 번 세어 더 미룹니다."""
+    """최근 며칠 추천한 옷 id와 미루는 세기. 어제 7, 그제 6, … 이레 전 1: 가장 오래 안 나온 옷부터 돌아옵니다."""
     avoid = Counter()
     for ago, outfits in _recent_days(history, date, days):
         for o in outfits:
             for slot, item_id in o.get("items", {}).items():
                 if slot in VARIED_SLOTS and isinstance(item_id, str):
-                    avoid[item_id] += 2 if ago == 1 else 1
+                    avoid[item_id] += days + 1 - ago
     return avoid
+
+
+def recent_items(history, date, days=SKIP_DAYS):
+    """며칠 전까지의 카드에 나온 옷 id를 날짜별로. {1: {어제 옷}, 2: {그제 옷}}"""
+    out = {}
+    for ago, outfits in _recent_days(history, date, days):
+        for o in outfits:
+            out.setdefault(ago, set()).update(
+                i for s, i in o.get("items", {}).items() if s in VARIED_SLOTS and isinstance(i, str))
+    return out
 
 
 def recent_keys(history, date, days=HISTORY_DAYS):
@@ -142,11 +155,14 @@ def _key(outfit):
     return frozenset(it["id"] for s, it in outfit.items.items() if s in VARIED_SLOTS)
 
 
-def pick(closet, rows, avoid=(), recent=()):
+def pick(closet, rows, avoid=(), recent=(), skip=None):
     """상황별로 차례대로 고르고, 앞에서 고른 옷은 다음 상황에서 뒤로 미룹니다.
-    최근 며칠 카드에 나온 코디와 같은 코디, 오늘 이미 고른 코디와 아우터·상의가 둘 다 같은 코디는
-    다른 후보가 있는 한 빼고, 한 상황이 개수를 못 채우면 남은 칸을 다른 상황으로 넘깁니다."""
-    state = {"used": Counter(avoid), "seen": set(), "pairs": set(), "recent": set(recent), "repeated": 0}
+
+    skip({며칠 전: 옷 id들})에 든 최근 카드의 옷은 빼고 고르고, 옷이 모자랄 때만 오래된 날부터 풉니다.
+    겹쳐 입는 코디는 하루 MAX_LAYERED개까지. 최근 카드와 같은 코디, 오늘 이미 고른 코디와 아우터·상의가
+    둘 다 같은 코디는 다른 후보가 있는 한 빼고, 한 상황이 개수를 못 채우면 남은 칸을 다른 상황으로 넘깁니다."""
+    state = {"used": Counter(avoid), "seen": set(), "pairs": set(), "recent": set(recent), "repeated": 0,
+             "skip": dict(skip or {}), "layered": 0, "reused": set()}
     out, short = [], 0
     for tpo, n, temp, rain in rows:
         got = _pick_tpo(closet, Context(tpo, temp, rain), n, state)
@@ -162,37 +178,89 @@ def pick(closet, rows, avoid=(), recent=()):
         short -= len(got)
         out += [{"tpo": tpo, "temp": row[2], "rain": row[3], "outfit": o} for o in got]
     _trim_accessories(closet, out)
-    pick.repeated = state["repeated"]
+    pick.repeated, pick.reused = state["repeated"], len(state["reused"])
     return out
 
 
-pick.repeated = 0
+pick.repeated = pick.reused = 0
 
 
 def _pair(outfit):
     return (outfit.items.get("outer", {}).get("id"), outfit.items["top"]["id"])
 
 
+def is_layered(outfit):
+    return "mid" in outfit.items or "inner" in outfit.items
+
+
+def _view(closet, exclude=(), layering=True):
+    """옷 몇 벌을 뺀(그리고 겹쳐 입기를 끈) 옷장 사본. 원본은 건드리지 않습니다."""
+    view = copy.copy(closet)
+    view.items = [it for it in closet.items if it["id"] not in exclude]
+    if not layering:
+        view.scoring = dict(closet.scoring, layering=dict(closet.scoring.get("layering") or {},
+                                                          mid=False, inner_shirt=False))
+    return view
+
+
+def _commit(state, o):
+    state["seen"].add(_key(o))
+    state["pairs"].add(_pair(o))
+    state["repeated"] += _key(o) in state["recent"]
+    state["layered"] += is_layered(o)
+    skipped = set().union(*state["skip"].values()) if state["skip"] else set()
+    for s, it in o.items.items():
+        if s in VARIED_SLOTS:
+            state["used"][it["id"]] += TODAY_WEIGHT
+            if it["id"] in skipped:
+                state["reused"].add(it["id"])
+
+
 def _pick_tpo(closet, ctx, n, state):
-    for extra in (0, 4, 10, 20):
-        pool = [o for o in recommend(closet, ctx, n + extra, avoid=list(state["used"].elements()))
-                if _key(o) not in state["seen"]]
-        fresh = [o for o in pool if _pair(o) not in state["pairs"] and _key(o) not in state["recent"]]
-        if len(fresh) >= n:
+    """최근 카드의 옷을 뺀 옷장에서 먼저 고르고, n개가 안 되면 오래된 날 옷부터 풉니다.
+
+    한 번에 한 코디씩 고르고 고른 옷을 바로 '오늘 쓴 옷'으로 세어, 같은 날 같은 옷이 되도록 안 겹치게 합니다.
+    날씨에 덜 맞는 코디, 오늘 이미 고른 코디와 아우터·상의가 같은 코디, 최근 카드와 같은 코디는
+    모든 단계를 다 본 뒤에도 칸이 남을 때에만 씁니다.
+    """
+    days = sorted(state["skip"], reverse=True)             # 오래된 날부터 풂
+    levels = [set().union(*(state["skip"][d] for d in days[i:])) for i in range(len(days))] + [set()]
+    got, spare = [], []
+    for exclude in levels:
+        while len(got) < n:
+            o = _next(closet, ctx, state, exclude, spare)
+            if o is None:
+                break
+            got.append(o)
+            _commit(state, o)
+        if len(got) >= n:
             break
-    got = fresh[:n]
-    if len(got) < n:                    # 이 기온에 맞는 옷이 적으면 겹치는 코디도 채움
-        rest = [o for o in pool if o not in got]
-        rest.sort(key=lambda o: (_key(o) in state["recent"], _pair(o) in state["pairs"]))
-        got += rest[:n - len(got)]
-    for o in got:
-        state["seen"].add(_key(o))
-        state["pairs"].add(_pair(o))
-        state["repeated"] += _key(o) in state["recent"]
-        for s, it in o.items.items():
-            if s in VARIED_SLOTS:
-                state["used"][it["id"]] += TODAY_WEIGHT
+    spare.sort(key=lambda o: (o.weather_gap, _key(o) in state["recent"], _pair(o) in state["pairs"], -o.total))
+    for o in spare:
+        if len(got) >= n:
+            break
+        if _key(o) in state["seen"] or (is_layered(o) and state["layered"] >= MAX_LAYERED):
+            continue
+        got.append(o)
+        _commit(state, o)
     return got
+
+
+def _next(closet, ctx, state, exclude, spare):
+    """이 옷장에서 다음 코디 하나. 겹쳐 입는 코디 몫이 남았으면 함께 보고, 다 썼으면 한 벌씩 입는 코디만 봅니다."""
+    avoid = list(state["used"].elements())
+    for layering in ([True, False] if state["layered"] < MAX_LAYERED else [False]):
+        for o in recommend(_view(closet, exclude, layering), ctx, 3, avoid=avoid):
+            if _key(o) in state["seen"]:
+                continue
+            if is_layered(o) and state["layered"] >= MAX_LAYERED:
+                continue
+            if o.weather_gap or _pair(o) in state["pairs"] or _key(o) in state["recent"]:
+                if all(_key(o) != _key(x) for x in spare):
+                    spare.append(o)
+                continue
+            return o
+    return None
 
 
 def _trim_accessories(closet, rows):
@@ -229,7 +297,7 @@ def weather_line(weather, rain_probability=50):
     return f"낮 체감 {deg(weather['day_feel'])}°C · 밤 체감 {deg(weather['night_feel'])}°C · {rain_text}"
 
 
-def to_json(closet, date, weather, rows, rain_probability=50, repeated=0):
+def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0):
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
@@ -240,6 +308,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0):
         "title": f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일",
         "weather": weather_line(weather, rain_probability),
         "repeated": repeated,
+        "reused": reused,
         "cold": min(weather["day_feel"], weather["night_feel"]) <= -5,
         "outfits": [{
             "tpo": r["tpo"], "tpo_label": TPO_LABELS.get(r["tpo"], r["tpo"]),
@@ -279,7 +348,9 @@ def render_html(payload, assets=ROOT / "web" / "assets"):
         rows_html.append(
             f'<section class="row"><div class="num"><div class="n">{i}</div><div class="tpo">{e(sub)}</div>'
             f'{badge}{warn}</div><div class="cells" style="--k:{k}">{"".join(cells)}</div></section>')
-    foot_left = "실제 옷만 · 지금 맞는 옷만 · 최근 3일 추천한 옷은 뒤로"
+    foot_left = "실제 옷만 · 지금 맞는 옷만 · 어제 카드에 나온 옷은 빼고 · 최근 7일 옷은 뒤로"
+    if payload.get("reused"):
+        foot_left += f' (맞는 옷이 모자라 {payload["reused"]}벌은 다시 나옴)'
     if payload.get("repeated"):
         foot_left += f' · 이 기온에 맞는 옷이 적어 {payload["repeated"]}안은 최근과 같음'
     if payload.get("cold"):
@@ -366,8 +437,8 @@ def main(argv=None):
     rain_p = closet.scoring.get("rain_probability", 50)
     history = load_history(history_path)
     rows = pick(closet, plan(date, weather, rain_p, args.split), recent_avoid(history, date),
-                recent_keys(history, date))
-    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated)
+                recent_keys(history, date), recent_items(history, date))
+    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused)
 
     args.out.mkdir(parents=True, exist_ok=True)
     stem = f"{date:%m%d}_{WEEKDAYS[date.weekday()]}_5안"

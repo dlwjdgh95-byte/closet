@@ -58,8 +58,9 @@ class PickTest(unittest.TestCase):
             {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in first]}]
         avoid = dc.recent_avoid(history, MON)
         self.assertTrue(avoid)
-        self.assertTrue(all(v == 2 for v in avoid.values()))        # 어제 것은 두 번
-        self.assertFalse(dc.recent_avoid(history, MON + dt.timedelta(days=5)))
+        self.assertTrue(all(v == dc.HISTORY_DAYS for v in avoid.values()))   # 어제 옷을 가장 세게 미룸
+        self.assertTrue(all(v == 1 for v in dc.recent_avoid(history, MON + dt.timedelta(days=6)).values()))
+        self.assertFalse(dc.recent_avoid(history, MON + dt.timedelta(days=7)))
         again = dc.pick(self.closet, dc.plan(MON, WX), avoid)
         self.assertNotEqual([dc._key(r["outfit"]) for r in again], [dc._key(r["outfit"]) for r in first])
 
@@ -102,6 +103,33 @@ class PickTest(unittest.TestCase):
             {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in first]}]
         again = dc.pick(self.closet, dc.plan(MON, WX), dc.recent_avoid(history, MON), dc.recent_keys(history, MON))
         self.assertFalse({dc._key(r["outfit"]) for r in again} & {dc._key(r["outfit"]) for r in first})
+
+    def test_at_most_two_layered_outfits(self):
+        for wx in (WX, {"day_feel": 8, "night_feel": 2.5, "day_rain": 0, "night_rain": 0},
+                   {"day_feel": 1, "night_feel": -6, "day_rain": 0, "night_rain": 0}):
+            rows = dc.pick(self.closet, dc.plan(MON, wx))
+            self.assertEqual(len(rows), 5)
+            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), dc.MAX_LAYERED)
+
+    def test_yesterdays_clothes_are_skipped(self):
+        history, wx = [], {"day_feel": 8, "night_feel": 3, "day_rain": 0, "night_rain": 0}
+        seen = {}
+        for i in range(4):
+            day = MON + dt.timedelta(days=i)
+            rows = dc.pick(self.closet, dc.plan(day, wx), dc.recent_avoid(history, day),
+                           dc.recent_keys(history, day), dc.recent_items(history, day))
+            ids = {it["id"] for r in rows for s, it in r["outfit"].items.items() if s in dc.VARIED_SLOTS}
+            self.assertFalse(ids & seen.get(i - 1, set()), i)           # 어제 옷은 안 나옴
+            self.assertFalse(any(r["outfit"].weather_gap for r in rows), i)
+            seen[i] = ids
+            history.append({"date": day.isoformat(), "outfits": [
+                {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in rows]})
+
+    def test_skipped_clothes_come_back_when_closet_runs_short(self):
+        tops = {it["id"] for it in self.closet.items if it["slot"] == "top"}
+        rows = dc.pick(self.closet, dc.plan(MON, WX), skip={1: tops})
+        self.assertEqual(len(rows), 5)
+        self.assertTrue(dc.pick.reused)
 
 
 class RobustTest(unittest.TestCase):

@@ -4,7 +4,8 @@ import unittest
 from closet import data, llm, weather
 from closet.recommend import (BULKY_MIDS, CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates,
                               layered_warmth, mood_relation, pick_varied, recommend, score_color,
-                              score_fabric, score_fit, score_formality, score_outfit, target_warmth, tuck_style)
+                              score_fabric, score_fit, score_formality, score_outfit, target_warmth, tuck_style,
+                              upper_units, warmth_gap, warmth_range)
 
 
 class RecommendTest(unittest.TestCase):
@@ -170,7 +171,25 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(layered_warmth(c, [4, 3]), 5)        # 도톰한 옷이 한 겹 더 있으면 한 단계 위
         self.assertEqual(layered_warmth(c, [3, 3, 3]), 5)
         self.assertEqual(layered_warmth(c, [2, 2]), 2)        # 얇은 옷끼리는 안 오름
-        self.assertEqual(layered_warmth(c, [5, 4, 3]), 5)     # 5가 끝
+        self.assertEqual(layered_warmth(c, [5, 4, 3]), 7)     # 5에서 자르지 않음: 코트+니트(6)보다 한 겹 더 두꺼움
+        self.assertEqual(layered_warmth(c, [4, 2, 3], mid=2), 5.5)   # 아우터 안 얇은 겉옷도 반 단계
+
+    def test_layered_outfits_are_not_warmer_than_plain_ones(self):
+        c = self.closet
+        self.assertEqual(warmth_range(c, 5), (4, 6))          # 초겨울: 코트+니트(6)까지
+        self.assertEqual(warmth_range(c, 5, layered=True), (4, 5))   # 받쳐 입은 코디는 목표까지만
+        self.assertEqual(warmth_range(c, 2, layered=True), (5, 5))
+        self.assertEqual(warmth_gap(c, 6, 5), 0)
+        self.assertEqual(warmth_gap(c, 6, 5, layered=True), 1)       # 5℃에 코트+블레이저+셔츠(6)는 더움
+        self.assertEqual(warmth_gap(c, 5.5, 2, layered=True), 1)
+        for temp in (8, 5, 2, -8):
+            plain, mids = [], []
+            for o, m, t, inner in upper_units(c, Context("commute", temp)).get(0, []):
+                layers = [x["warmth"] for x in (o, m) if x] + [min(5, t["warmth"] + inner)]
+                (mids if m else plain).append(layered_warmth(c, layers, m["warmth"] if m else None))
+            self.assertTrue(plain and mids, temp)
+            self.assertLessEqual(max(mids), max(plain), temp)
+            self.assertLessEqual(sum(mids) / len(mids), sum(plain) / len(plain) + 0.05, temp)
 
     def test_shirt_goes_under_knit_but_not_turtleneck(self):
         shirt, long_shirt = self.by_id["top-033"], dict(self.by_id["top-033"], tuck="never")
