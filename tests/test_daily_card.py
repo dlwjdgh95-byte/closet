@@ -144,6 +144,20 @@ class PickTest(unittest.TestCase):
         self.assertNotIn("안만 가능", html)
 
 
+    def test_notify_text_is_weather_only_and_page_shows_outfits(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX))
+        payload = dc.to_json(self.closet, MON, WX, rows)
+        wx = dict(WX, high=12.3, low=6.2)
+        self.assertEqual(dc.notify_text(payload, wx), "12/7 월요일 · 최고 12° 최저 6° 비 50% 우산 · 오늘 착장 확인")
+        self.assertIn("최고 11° 최저 4°", dc.notify_text(payload, WX))      # 최고·최저가 없으면 체감기온
+        page = dc.render_page(payload, wx)
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+        self.assertIn("<b>12°</b><span>최고</span>", page)
+        self.assertEqual(page.count("<section>"), 2)
+        self.assertIn("data:image/webp;base64,", page)
+        self.assertNotIn("file://", page)
+
+
 class RobustTest(unittest.TestCase):
     def test_broken_history_is_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:

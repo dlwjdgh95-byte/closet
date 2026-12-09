@@ -7,7 +7,7 @@ from itertools import combinations, product
 from .data import fabric, is_mid, is_sample, shape
 
 CORE_SLOTS = ("outer", "top", "bottom", "shoes")
-# 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·인너 다운·블레이저), inner는 니트 안 셔츠
+# 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·이너 다운·블레이저), inner는 니트 안 셔츠
 SCORED_SLOTS = ("outer", "mid", "top", "bottom", "shoes")
 SHOWN_SLOTS = ("outer", "mid", "top", "inner", "bottom", "shoes", "accessory")
 LENGTH_RANK = {"short": 0, "cropped": 0, "regular": 1, "long": 2}
@@ -176,11 +176,12 @@ def upper_units(closet, ctx):
 
     need_sleeves = target >= closet.scoring["outer"]["required_from"]   # 추운 날 베스트만 걸치는 조합은 뺌
     outers = [(o, None) for o in outer_options(closet, ctx, cands.get("outer", []))
-              if not (o and need_sleeves and o["category"] == "vest")]
+              if not (o and need_sleeves and o["category"] == "vest") and not (o and o.get("mid_only"))]
     if cfg.get("mid") and target >= cfg.get("mid_from", 4):
         for o in pool.get("outer", []):
             for m in pool.get("outer", []):
-                if can_go_under(closet, o, m) and not (need_sleeves and o["category"] == "vest") and \
+                if can_go_under(closet, o, m) and not o.get("mid_only") and \
+                        not (need_sleeves and o["category"] == "vest") and \
                         out_lo <= layered_warmth(closet, [o["warmth"], m["warmth"]]) <= out_hi:
                     outers.append((o, m))
 

@@ -61,7 +61,7 @@ def shape(item):
 
 
 def is_mid(item):
-    """다른 아우터 안에 받쳐 입을 수 있는 아우터인지(가디건·베스트·블레이저·인너 다운)."""
+    """다른 아우터 안에 받쳐 입을 수 있는 아우터인지(가디건·베스트·블레이저·이너 다운)."""
     return item.get("slot") == "outer" and item.get("mid", item.get("category") in _MID_OUTERS)
 
 
