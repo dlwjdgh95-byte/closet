@@ -176,11 +176,12 @@ def upper_units(closet, ctx):
 
     need_sleeves = target >= closet.scoring["outer"]["required_from"]   # 추운 날 베스트만 걸치는 조합은 뺌
     outers = [(o, None) for o in outer_options(closet, ctx, cands.get("outer", []))
-              if not (o and need_sleeves and o["category"] == "vest")]
+              if not (o and need_sleeves and o["category"] == "vest") and not (o and o.get("mid_only"))]
     if cfg.get("mid") and target >= cfg.get("mid_from", 4):
         for o in pool.get("outer", []):
             for m in pool.get("outer", []):
-                if can_go_under(closet, o, m) and not (need_sleeves and o["category"] == "vest") and \
+                if can_go_under(closet, o, m) and not o.get("mid_only") and \
+                        not (need_sleeves and o["category"] == "vest") and \
                         out_lo <= layered_warmth(closet, [o["warmth"], m["warmth"]]) <= out_hi:
                     outers.append((o, m))
 

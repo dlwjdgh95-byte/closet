@@ -144,6 +144,14 @@ class PickTest(unittest.TestCase):
         self.assertNotIn("안만 가능", html)
 
 
+    def test_notify_text_is_one_short_line(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX))
+        text = dc.notify_text(dc.to_json(self.closet, MON, WX, rows), WX)
+        self.assertTrue(text.startswith("낮 11° 밤 4° 비 50% 우산 | 출퇴근: "), text)
+        self.assertLessEqual(len(text), 190)
+        self.assertNotIn("\n", text)
+
+
 class RobustTest(unittest.TestCase):
     def test_broken_history_is_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:

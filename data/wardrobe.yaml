@@ -182,6 +182,7 @@ items:
     fit: relaxed
     shape: { length: regular }
     mid: true          # 다른 아우터 안에 받쳐 입는 옷
+    mid_only: true     # 겉옷으로 단독으로는 안 입음 (사용자 지시 12-09)
     warmth: 4
     pattern: solid
     material: nylon

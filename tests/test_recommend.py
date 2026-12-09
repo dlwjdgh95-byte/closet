@@ -174,6 +174,16 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(layered_warmth(c, [5, 4, 3]), 7)     # 5에서 자르지 않음: 코트+니트(6)보다 한 겹 더 두꺼움
         self.assertEqual(layered_warmth(c, [4, 2, 3], mid=2), 5.5)   # 아우터 안 얇은 겉옷도 반 단계
 
+    def test_inner_down_is_never_the_outermost_layer(self):
+        self.assertTrue(self.by_id["outer-013"]["mid_only"])
+        for tpo in self.closet.tpo:
+            for temp in (12, 8, 5, 2, -8):
+                for units in upper_units(self.closet, Context(tpo, temp)).values():
+                    self.assertFalse(any(o and o["id"] == "outer-013" for o, m, t, inner in units), (tpo, temp))
+        self.assertTrue(any(m and m["id"] == "outer-013"
+                            for units in upper_units(self.closet, Context("commute", 2)).values()
+                            for o, m, t, inner in units))
+
     def test_layered_outfits_are_not_warmer_than_plain_ones(self):
         c = self.closet
         self.assertEqual(warmth_range(c, 5), (4, 6))          # 초겨울: 코트+니트(6)까지

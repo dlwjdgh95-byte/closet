@@ -326,6 +326,19 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     }
 
 
+def notify_text(payload, weather, rain_probability=50, limit=190):
+    """휴대폰 알림 한 줄: 날씨 + 오늘의 아웃핏(상황별 아우터·상의·하의)."""
+    rain = max(weather["day_rain"], weather["night_rain"])
+    head = f"낮 {deg(weather['day_feel'])}° 밤 {deg(weather['night_feel'])}°" + (
+        f" 비 {rain:.0f}% 우산" if rain >= rain_probability else " 비 없음")
+    parts = []
+    for o in payload["outfits"]:
+        names = [o["items"][s]["name"] for s in ("outer", "top", "bottom") if s in o["items"]]
+        parts.append(f'{o["tpo_label"]}: ' + " + ".join(names))
+    text = head + " | " + " | ".join(parts)
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
 def render_html(payload, assets=ROOT / "web" / "assets"):
     e = html.escape
     rows_html = []
@@ -422,7 +435,8 @@ def main(argv=None):
     p.add_argument("--night-feel", type=float, required=True, help="밤 체감기온")
     p.add_argument("--day-rain", type=float, required=True, help="낮 강수확률(%%)")
     p.add_argument("--night-rain", type=float, required=True, help="밤 강수확률(%%)")
-    p.add_argument("--date", type=dt.date.fromisoformat, default=None, help="기본: 오늘(한국 시간)")
+    p.add_argument("--date", type=dt.date.fromisoformat, default=None,
+                   help="카드의 날짜. 기본: 오늘(한국 시간). 전날 밤에 만들 때는 내일 날짜를 넣습니다")
     p.add_argument("--split", type=parse_split, default=None, help="예: commute=3,social=1,date=1")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
@@ -451,6 +465,9 @@ def main(argv=None):
         to_png(render_html(payload), args.out / f"{stem}.png")
         print(args.out / f"{stem}.png")
     save_history(history_path, history, date, rows)
+    notice = notify_text(payload, weather, rain_p)
+    (args.out / f"{stem}_알림.txt").write_text(notice + "\n", encoding="utf-8")
+    print("알림:", notice)
     for i, o in enumerate(payload["outfits"], 1):
         names = " / ".join(f'{it["brand"]} {it["name"]}' for s, it in o["items"].items() if s not in o["loose"])
         print(f'{i}. [{o["tpo_label"]} {o["temp"]}°{" 비" if o["rain"] else ""}] {o["tuck_label"]} | {names}')
