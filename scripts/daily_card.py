@@ -326,17 +326,95 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     }
 
 
-def notify_text(payload, weather, rain_probability=50, limit=190):
-    """휴대폰 알림 한 줄: 날씨 + 오늘의 아웃핏(상황별 아우터·상의·하의)."""
+def headline(weather, rain_probability=50):
+    """최고·최저 기온과 비 확률 한 줄. 최고·최저가 없으면 체감기온으로 대신합니다."""
+    hi = weather.get("high", weather["day_feel"])
+    lo = weather.get("low", weather["night_feel"])
     rain = max(weather["day_rain"], weather["night_rain"])
-    head = f"낮 {deg(weather['day_feel'])}° 밤 {deg(weather['night_feel'])}°" + (
-        f" 비 {rain:.0f}% 우산" if rain >= rain_probability else " 비 없음")
-    parts = []
-    for o in payload["outfits"]:
-        names = [o["items"][s]["name"] for s in ("outer", "top", "bottom") if s in o["items"]]
-        parts.append(f'{o["tpo_label"]}: ' + " + ".join(names))
-    text = head + " | " + " | ".join(parts)
-    return text if len(text) <= limit else text[:limit - 1] + "…"
+    return f"최고 {deg(hi)}° 최저 {deg(lo)}° 비 {rain:.0f}%" + (" 우산" if rain >= rain_probability else "")
+
+
+def notify_text(payload, weather, rain_probability=50):
+    """휴대폰 알림 한 줄: 날씨만 짧게. 코디는 눌러서 '오늘의 착장' 페이지에서 봅니다."""
+    return f'{payload["title"]} · {headline(weather, rain_probability)} · 오늘 착장 확인'
+
+
+PAGE_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
+PAGE_SLOT_LABELS = {"outer": "아우터", "mid": "아우터 안에", "top": "상의", "inner": "니트 안에 · 넣어 입기",
+                    "bottom": "하의", "accessory": "액세서리"}
+
+
+def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "assets"):
+    """휴대폰에서 보는 '오늘의 착장' 페이지. 사진을 안에 담은 HTML 한 장이라 그대로 게시합니다."""
+    import base64
+    e = html.escape
+    rain = max(weather["day_rain"], weather["night_rain"])
+    sections = []
+    for i, o in enumerate(payload["outfits"], 1):
+        cells = []
+        for slot in PAGE_SLOTS:
+            it = o["items"].get(slot)
+            if not it or slot in o["loose"]:
+                continue
+            photo = assets / it["photo"] if it.get("photo") else None
+            if photo and photo.is_file():
+                kind = "webp" if photo.suffix == ".webp" else "jpeg" if photo.suffix in (".jpg", ".jpeg") else "png"
+                img = f'<img alt="" src="data:image/{kind};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
+            else:
+                img = '<div class="nophoto">사진 없음</div>'
+            cells.append(f'<figure><div class="ph">{img}</div><figcaption><span class="slot">{PAGE_SLOT_LABELS[slot]}</span>'
+                         f'<span class="brand">{e(it["brand"].upper())}</span><span class="name">{e(it["name"])}</span>'
+                         f'</figcaption></figure>')
+        sub = f'체감 {deg(o["temp"])}°' + (" · 비" if o["rain"] else "")
+        badge = f'<span class="badge">{TUCK_WORDS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
+        warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
+        sections.append(f'<section><header><span class="n">{i}</span><div><h2>{e(o["tpo_label"])}</h2>'
+                        f'<p class="sub">{e(sub)}</p></div>{badge}</header>{warn}<div class="grid">{"".join(cells)}</div></section>')
+    hi = weather.get("high", weather["day_feel"])
+    lo = weather.get("low", weather["night_feel"])
+    umbrella = '<p class="umbrella">우산 챙기세요</p>' if rain >= rain_probability else ""
+    title = f'오늘의 착장'
+    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="claude:search" content="오늘 날씨와 그 날씨에 맞춘 코디를 보여 주는 페이지. 최고·최저 기온과 비 확률, 상황별 옷 조합을 옷 사진과 함께 본다. 베이지 바탕의 세로 카드 모양. 오늘의 아웃핏, 데일리 룩.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#efe5d6;font-family:'Noto Sans KR',system-ui,sans-serif;color:#2b2420;-webkit-text-size-adjust:100%}}
+main{{max-width:720px;margin:0 auto;padding:28px 18px 40px}}
+.date{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:30px;margin:0 0 14px}}
+.wx{{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:2px solid #2b2420;border-bottom:1px solid #d8cbb8;padding:14px 0}}
+.wx div{{text-align:center}}
+.wx b{{display:block;font-family:'Noto Serif KR',serif;font-weight:500;font-size:34px;color:#8a4a22;line-height:1.1}}
+.wx span{{font-size:13px;color:#6b5d52}}
+.feel{{font-size:13px;color:#6b5d52;margin:10px 0 0;text-align:center}}
+.umbrella{{margin:12px 0 0;text-align:center;font-weight:700;color:#8a4a22}}
+section{{padding:22px 0 6px;border-bottom:1px solid #d8cbb8}}
+section header{{display:flex;align-items:center;gap:12px;margin-bottom:14px}}
+.n{{font-family:'Noto Serif KR',serif;font-size:40px;color:#8a4a22;line-height:1}}
+h2{{font-size:18px;margin:0;font-weight:700}}
+.sub{{margin:2px 0 0;font-size:13px;color:#6b5d52}}
+.badge{{margin-left:auto;border:1.5px solid #8a4a22;color:#8a4a22;border-radius:20px;padding:4px 12px;font-size:13px;white-space:nowrap}}
+.warn{{font-size:13px;color:#a0522d;margin:0 0 10px}}
+.grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}}
+@media(min-width:560px){{.grid{{grid-template-columns:repeat(3,1fr)}}}}
+figure{{margin:0 0 14px;min-width:0}}
+.ph{{aspect-ratio:1/1;background:#f7f1e8;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}}
+.ph img{{max-width:92%;max-height:92%;object-fit:contain}}
+.nophoto{{color:#a99;font-size:13px}}
+figcaption span{{display:block}}
+.slot{{font-size:12px;color:#8b7d70;margin-top:8px}}
+.brand{{font-size:12px;font-weight:700;color:#8a4a22;letter-spacing:.04em;margin-top:2px}}
+.name{{font-size:14px;margin-top:2px;line-height:1.35}}
+footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
+</style></head><body><main>
+<h1 class="date">{e(payload["title"])}</h1>
+<div class="wx"><div><b>{deg(hi)}°</b><span>최고</span></div><div><b>{deg(lo)}°</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
+<p class="feel">체감 낮 {deg(weather["day_feel"])}° · 밤 {deg(weather["night_feel"])}°</p>{umbrella}
+{"".join(sections)}
+<footer>전날 밤 10시 예보로 만든 추천입니다. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 골랐습니다. 신발은 아직 옷장에 없습니다.</footer>
+</main></body></html>"""
 
 
 def render_html(payload, assets=ROOT / "web" / "assets"):
@@ -435,6 +513,8 @@ def main(argv=None):
     p.add_argument("--night-feel", type=float, required=True, help="밤 체감기온")
     p.add_argument("--day-rain", type=float, required=True, help="낮 강수확률(%%)")
     p.add_argument("--night-rain", type=float, required=True, help="밤 강수확률(%%)")
+    p.add_argument("--high", type=float, default=None, help="최고 기온(알림·페이지 표시용)")
+    p.add_argument("--low", type=float, default=None, help="최저 기온(알림·페이지 표시용)")
     p.add_argument("--date", type=dt.date.fromisoformat, default=None,
                    help="카드의 날짜. 기본: 오늘(한국 시간). 전날 밤에 만들 때는 내일 날짜를 넣습니다")
     p.add_argument("--split", type=parse_split, default=None, help="예: commute=3,social=1,date=1")
@@ -446,6 +526,10 @@ def main(argv=None):
     date = args.date or dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     weather = {"day_feel": args.day_feel, "night_feel": args.night_feel,
                "day_rain": args.day_rain, "night_rain": args.night_rain}
+    if args.high is not None:
+        weather["high"] = args.high
+    if args.low is not None:
+        weather["low"] = args.low
     history_path = args.history or args.out / "history.json"
 
     closet = real_only(data.load())
@@ -465,6 +549,10 @@ def main(argv=None):
         to_png(render_html(payload), args.out / f"{stem}.png")
         print(args.out / f"{stem}.png")
     save_history(history_path, history, date, rows)
+    page = args.out / "page" / "index.html"          # 매일 같은 자리에 덮어씀: '오늘의 착장' 페이지로 게시
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(render_page(payload, weather, rain_p), encoding="utf-8")
+    print(page)
     notice = notify_text(payload, weather, rain_p)
     (args.out / f"{stem}_알림.txt").write_text(notice + "\n", encoding="utf-8")
     print("알림:", notice)
