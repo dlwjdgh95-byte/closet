@@ -79,10 +79,10 @@ layering:
   thin_mid: 0.5             # 아우터 안에 받쳐 입은 겉옷이 그보다 얇아도 반 단계 올림 (셔츠·티는 기본이라 안 셈)
   inner_shirt: true         # 니트·맨투맨 안에 셔츠 (니트 보온도 +1)
   inner_from: 3             # 목표 보온도가 이 값 이상일 때만
-  mid: true                 # 아우터 안에 가디건·베스트·인너 다운
+  mid: true                 # 아우터 안에 가디건·베스트·이너 다운
   mid_from: 4               # 목표 보온도가 이 값 이상일 때만
   blazer_under_coat: true   # 코트 안에 블레이저
-  four_layers: false        # 셔츠+니트+가디건(블레이저)+아우터처럼 소매가 네 겹이 되는 조합. 베스트·인너 다운은 해당 없음
+  four_layers: false        # 셔츠+니트+가디건(블레이저)+아우터처럼 소매가 네 겹이 되는 조합. 베스트·이너 다운은 해당 없음
 
 # 비 오는 날 피하는 소재
 rain_avoid_materials: [suede]

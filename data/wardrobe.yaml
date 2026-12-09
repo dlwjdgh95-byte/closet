@@ -173,7 +173,7 @@ items:
     notes: 숄칼라, 버튼 여밈
 
   - id: outer-013
-    name: 브라운 노칼라 인너 다운
+    name: 브라운 노칼라 이너 다운
     slot: outer
     category: down
     brand: nanga

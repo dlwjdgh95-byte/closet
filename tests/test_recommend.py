@@ -101,7 +101,7 @@ class RecommendTest(unittest.TestCase):
         self.assertTrue(data._check_shape({"id": "a", "slot": "outer", "setup_with": "b"}, {"b": {"id": "b"}}))
         self.assertEqual(data.shape(knit)["neck"], "crew")
         self.assertEqual(data.shape(self.by_id["top-055"])["neck"], "turtle")
-        self.assertTrue(data.is_mid(self.by_id["outer-013"]))                         # 인너 다운은 옷에 적어 둠
+        self.assertTrue(data.is_mid(self.by_id["outer-013"]))                         # 이너 다운은 옷에 적어 둠
         self.assertTrue(data.is_mid(self.by_id["outer-033"]))                         # 베스트는 카테고리 기본값
         self.assertFalse(data.is_mid(self.by_id["outer-021"]))
         self.assertTrue(data._check_shape({"slot": "top", "mid": True}, {}))
@@ -213,7 +213,7 @@ class RecommendTest(unittest.TestCase):
         c, by = self.closet, self.by_id
         coat, chore, bomber = by["outer-021"], by["outer-011"], by["outer-029"]
         down, vest, blazer = by["outer-013"], by["outer-033"], by["outer-041"]
-        self.assertTrue(can_go_under(c, chore, down))        # 자켓 안 인너 다운
+        self.assertTrue(can_go_under(c, chore, down))        # 자켓 안 이너 다운
         self.assertTrue(can_go_under(c, coat, vest))
         self.assertTrue(can_go_under(c, coat, blazer))       # 블레이저는 코트 안에만
         self.assertFalse(can_go_under(c, chore, blazer))

@@ -7,7 +7,7 @@ from itertools import combinations, product
 from .data import fabric, is_mid, is_sample, shape
 
 CORE_SLOTS = ("outer", "top", "bottom", "shoes")
-# 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·인너 다운·블레이저), inner는 니트 안 셔츠
+# 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·이너 다운·블레이저), inner는 니트 안 셔츠
 SCORED_SLOTS = ("outer", "mid", "top", "bottom", "shoes")
 SHOWN_SLOTS = ("outer", "mid", "top", "inner", "bottom", "shoes", "accessory")
 LENGTH_RANK = {"short": 0, "cropped": 0, "regular": 1, "long": 2}
