@@ -3,7 +3,7 @@ import unittest
 from dataclasses import replace
 
 from closet import data, llm, weather
-from closet.recommend import (BULKY_MIDS, CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates,
+from closet.recommend import (BULKY_MIDS, CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates, easy_ok,
                               layered_warmth, mood_relation, pick_varied, recommend, score_color,
                               score_fabric, score_fit, score_formality, score_outfit, target_warmth, tuck_style,
                               upper_units, warmth_gap, warmth_range)
@@ -182,6 +182,20 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(layered_warmth(c, [2, 2]), 2)        # 얇은 옷끼리는 안 오름
         self.assertEqual(layered_warmth(c, [5, 4, 3]), 7)     # 5에서 자르지 않음: 코트+니트(6)보다 한 겹 더 두꺼움
         self.assertEqual(layered_warmth(c, [4, 2, 3], mid=2), 5.5)   # 아우터 안 얇은 겉옷도 반 단계
+
+    def test_hard_jacket_only_with_plain_tops_and_roomy_bottoms(self):
+        boucle = self.by_id["outer-028"]
+        self.assertTrue(boucle["easy_only"])
+        half_zip, denim = self.by_id["top-037"], self.by_id["bottom-037"]   # 12-11 실착: 어색했던 조합
+        self.assertFalse(easy_ok(boucle, None, half_zip, denim))
+        self.assertTrue(easy_ok(None, None, half_zip, denim))              # 다른 아우터에는 제한 없음
+        for temp in (8, 5, 2, -1):
+            for o in recommend(data.real_only(self.closet), Context("social", temp), 20):
+                if any(it["id"] == "outer-028" for it in o.core):
+                    top, bottom = o.items["top"], o.items["bottom"]
+                    self.assertEqual(top["pattern"], "solid")
+                    self.assertNotEqual(data.shape(top)["neck"], "half_zip")
+                    self.assertIn(bottom["fit"], ("relaxed", "oversized"))
 
     def test_inner_down_is_never_the_outermost_layer(self):
         self.assertTrue(self.by_id["outer-013"]["mid_only"])

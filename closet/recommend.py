@@ -156,6 +156,18 @@ def can_go_under(closet, outer, mid):
     return True
 
 
+EASY_TOPS = ("shirt", "knit")
+EASY_BOTTOM_FITS = ("relaxed", "oversized")
+
+
+def easy_ok(outer, mid, top, bottom):
+    """입기 어려운 옷(easy_only, 예: 부클 자켓)은 무지 셔츠·니트(하프집 제외), 넉넉한 하의하고만 묶습니다."""
+    if not any(o and o.get("easy_only") for o in (outer, mid)):
+        return True
+    return (top["category"] in EASY_TOPS and top["pattern"] == "solid" and shape(top)["neck"] != "half_zip"
+            and bottom["fit"] in EASY_BOTTOM_FITS)
+
+
 def upper_units(closet, ctx):
     """윗몸 조합(아우터, 받쳐 입는 겉옷, 상의, 셔츠를 받칠지)을 날씨와의 차이별로 묶어 돌려줍니다.
 
@@ -610,6 +622,8 @@ def recommend(closet, ctx, n=3, avoid=()):
         scored = []
         for (outer, mid, top, inner), bottom, shoes in product(
                 groups[gap], cands.get("bottom", []), shoes_all or [None]):
+            if not easy_ok(outer, mid, top, bottom):
+                continue
             items = {"top": top, "bottom": bottom}
             if shoes:
                 items["shoes"] = shoes
