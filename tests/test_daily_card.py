@@ -22,7 +22,7 @@ WX = {"day_feel": 11, "night_feel": 4, "day_rain": 49, "night_rain": 50}
 class PlanTest(unittest.TestCase):
     def test_weekday_split_and_temps(self):
         rows = dc.plan(MON, WX, split=FIVE)
-        self.assertEqual(rows[0][2:], (7.5, False))      # 출퇴근: 낮·밤 평균, 낮 49%는 비 아님
+        self.assertEqual(rows[0][2:], (7.5, True))       # 출퇴근: 낮·밤 평균, 낮 49%·밤 50% → 하나라도 50%면 비
         self.assertEqual(rows[1][2:], (4, True))         # 평일 저녁 모임: 밤 체감, 밤 50%는 비
 
     def test_two_outfits_a_day(self):
@@ -34,6 +34,22 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([(t, n) for t, n, *_ in sat], [("social", 1), ("date", 1)])
         self.assertEqual(sat[0][2:], (7.5, True))
 
+    def test_weekday_commute_rains_when_only_the_night_does(self):
+        wx = {"day_feel": 11, "night_feel": 4, "day_rain": 30, "night_rain": 80}
+        self.assertEqual(dc.plan(MON, wx, split=FIVE)[0][2:], (7.5, True))
+        self.assertEqual(dc.plan(MON, dict(wx, night_rain=20), split=FIVE)[0][2:], (7.5, False))
+
+    def test_daily_constants_come_from_scoring_yaml(self):
+        daily = data.load().scoring["daily"]
+        self.assertEqual((dc.HISTORY_DAYS, dc.SKIP_DAYS, dc.LAYERED_SHARE, dc.ACC_MAX, dc.KEEP_DAYS),
+                         (daily["history_days"], daily["skip_days"], daily["layered_share"],
+                          daily["accessory_max"], daily["keep_days"]))
+        self.assertEqual(dc.TODAY_WEIGHT, dc.HISTORY_DAYS + 2)
+        closet = data.load()
+        closet.scoring["daily"]["layered_share"] = 0.2
+        self.assertEqual(dc.max_layered(closet, 5), 1)
+        self.assertEqual(dc.max_layered(closet, 10), 2)
+
     def test_split_override(self):
         self.assertEqual(dc.parse_split("commute=2,date=3"), (("commute", 2), ("date", 3)))
 
@@ -41,7 +57,7 @@ class PlanTest(unittest.TestCase):
 class PickTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.closet = dc.real_only(data.load())
+        cls.closet = data.real_only(data.load())
 
     def test_five_real_outfits_without_duplicates(self):
         rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
@@ -49,12 +65,10 @@ class PickTest(unittest.TestCase):
         self.assertEqual(len({dc._key(r["outfit"]) for r in rows}), 5)
         for r in rows:
             lo, hi = self.closet.tpo[r["tpo"]]["formality"]
+            self.assertNotIn("shoes", r["outfit"].items)         # 실제 신발이 없으면 신발 없는 코디
             for slot, it in r["outfit"].items.items():
-                if slot == "shoes":
-                    self.assertIn("shoes", r["outfit"].loose)   # 실제 신발이 없어 점수 밖
-                else:
-                    self.assertTrue(it.get("photo"), it["id"])
-                    self.assertTrue(lo <= it["formality"] <= hi)
+                self.assertTrue(it.get("photo"), it["id"])
+                self.assertTrue(lo <= it["formality"] <= hi)
 
     def test_history_pushes_back_recent_clothes(self):
         first = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
@@ -108,12 +122,12 @@ class PickTest(unittest.TestCase):
         again = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE), dc.recent_avoid(history, MON), dc.recent_keys(history, MON))
         self.assertFalse({dc._key(r["outfit"]) for r in again} & {dc._key(r["outfit"]) for r in first})
 
-    def test_at_most_two_layered_outfits(self):
+    def test_layered_outfits_are_capped_by_layered_share(self):
         for wx in (WX, {"day_feel": 8, "night_feel": 2.5, "day_rain": 0, "night_rain": 0},
                    {"day_feel": 1, "night_feel": -6, "day_rain": 0, "night_rain": 0}):
             rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
             self.assertEqual(len(rows), 5)
-            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), dc.MAX_LAYERED)
+            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), max(1, int(5 * dc.LAYERED_SHARE)))
 
     def test_yesterdays_clothes_are_skipped(self):
         history, wx = [], {"day_feel": 8, "night_feel": 3, "day_rain": 0, "night_rain": 0}

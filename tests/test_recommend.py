@@ -309,6 +309,18 @@ class RecommendTest(unittest.TestCase):
         finally:
             self.closet.scoring["score_sample_shoes"] = saved
 
+    def test_closet_without_any_shoes_still_gets_outfits(self):
+        real = data.real_only(self.closet)
+        self.assertFalse([it for it in real.items if it["slot"] == "shoes"])
+        for tpo in real.tpo:
+            for temp in (-5, 8, 14, 24):
+                outfits = recommend(real, Context(tpo, temp), n=5)
+                self.assertEqual(len(outfits), 5, (tpo, temp))
+                for o in outfits:
+                    self.assertNotIn("shoes", o.items)
+                    self.assertEqual(o.loose, ())
+                    self.assertTrue(all(it.get("photo") for it in o.items.values()))
+
     def test_pattern_clash_lowers_color(self):
         solid, _ = score_color(self.closet, self.core("top-016", "bottom-002", "shoes-002"))
         clash, _ = score_color(self.closet, self.core("top-003", "bottom-002", "shoes-002")
@@ -402,13 +414,6 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(mood_relation(c, ["workwear"], ["amekaji"]), 0.75)
         self.assertEqual(mood_relation(c, ["workwear"], ["minimal"]), 0.5)
         self.assertEqual(mood_relation(c, ["techwear"], ["classic"]), 0.0)
-
-    def test_weather_parse(self):
-        payload = {"daily": {"apparent_temperature_max": [12.0], "apparent_temperature_min": [4.0],
-                             "precipitation_probability_max": [70]}}
-        self.assertEqual(weather.parse(payload), (8.0, True))
-        payload["daily"]["precipitation_probability_max"] = [None]
-        self.assertEqual(weather.parse(payload), (8.0, False))
 
     def test_llm_prompt_lists_every_candidate(self):
         ctx = Context("date", 8)

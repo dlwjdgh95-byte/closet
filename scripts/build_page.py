@@ -10,12 +10,11 @@ import shutil
 import sys
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from closet import data  # noqa: E402
+from closet import weather as wx  # noqa: E402
 from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
 
 PER_SCENARIO = 10
@@ -31,24 +30,17 @@ def representative_temps(closet):
     return temps
 
 
-def weather(closet):
-    """AccuWeather 커넥터로 날씨를 불러올 곳과, 비 오는 날로 볼 강수확률."""
-    loc = yaml.safe_load((ROOT / "data" / "weather.yaml").read_text(encoding="utf-8"))["location"]
+def weather_payload(closet):
+    """AccuWeather 커넥터로 날씨를 불러올 곳, 비 오는 날로 볼 강수확률, 낮·밤 값에서 기온과 비를 고르는 규칙."""
+    loc = wx.load_location()
     return {"name": loc["name"], "key": str(loc["accuweather_key"]),
-            "rain_probability": closet.scoring["rain_probability"]}
-
-
-def real_only(closet):
-    """실제 옷(누끼 사진 있는 옷)이 있는 슬롯은 샘플 옷을 뺍니다. 신발처럼 아직 없는 슬롯만 샘플로 채웁니다."""
-    real_slots = {it["slot"] for it in closet.items if it.get("photo")}
-    closet.items = [it for it in closet.items if it.get("photo") or it["slot"] not in real_slots]
-    return closet
+            "rain_probability": closet.scoring["rain_probability"], "rules": wx.load_rules()}
 
 
 def build():
-    closet = real_only(data.load())
+    closet = data.real_only(data.load())
     scenarios, rotate, used = {}, {}, set()
-    margin = closet.scoring.get("variety_margin", 0)
+    margin = closet.scoring.get("variety_margin", 0.03)
     for tpo in closet.tpo:
         for warmth, temp in representative_temps(closet).items():
             for rain in (False, True):
@@ -73,7 +65,7 @@ def build():
                   for it in closet.items if it["id"] in used},
         "scenarios": scenarios,
         "rotate": rotate,
-        "weather": weather(closet),
+        "weather": weather_payload(closet),
     }
     template = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")

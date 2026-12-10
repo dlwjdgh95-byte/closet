@@ -26,6 +26,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="closet", description="오늘의 코디 추천")
     p.add_argument("--tpo", required=True, choices=list(closet.tpo),
                    help=", ".join(f"{k}={v['label']}" for k, v in closet.tpo.items()))
+    p.add_argument("--with-samples", action="store_true",
+                   help="사진 없는 샘플 옷도 함께 씁니다(기본은 실제 옷만)")
     p.add_argument("--temp", type=float, help="체감기온(℃). 생략하면 오늘 날씨를 가져옵니다")
     p.add_argument("--rain", action="store_true", help="비 오는 날")
     p.add_argument("--lat", type=float, default=weather.SEOUL[0])
@@ -35,10 +37,13 @@ def main(argv=None):
     p.add_argument("--prompt", action="store_true", help="LLM에 넘길 프롬프트 출력")
     args = p.parse_args(argv)
 
+    if not args.with_samples:
+        closet = data.real_only(closet)
     temp, rain = args.temp, args.rain
     if temp is None:
         try:
-            temp, auto_rain = weather.today(args.lat, args.lon, closet.scoring["rain_probability"])
+            temp, auto_rain = weather.today(args.tpo, weather.load_rules(), args.lat, args.lon,
+                                            closet.scoring["rain_probability"])
         except Exception as e:  # 네트워크 오류 등
             sys.exit(f"날씨를 가져오지 못했습니다({e}). --temp로 기온을 직접 넣어 주십시오.")
         rain = rain or auto_rain

@@ -602,7 +602,10 @@ function reset() {
 $("tpo-pills").outerHTML = Object.entries(DATA.tpo).map(([k, label], i) =>
   `<label class="pill"><input type="radio" name="tpo" id="tpo-${k}" value="${k}"${k === state.tpo ? " checked" : ""}><span>${label}</span></label>`).join("");
 $("controls").addEventListener("input", (e) => {
-  if (e.target.name === "tpo") state.tpo = e.target.value;
+  if (e.target.name === "tpo") {
+    state.tpo = e.target.value;
+    if (wx.value && !wx.manual) return wxApply();   // 날씨가 자동이면 고른 TPO에 맞게 기온과 비를 다시 정함
+  }
   if (e.target.id === "sound") return;
   if ((e.target.id === "temp" || e.target.id === "rain") && wx.value) { wx.manual = true; wxStatus(); }
   reset();
@@ -630,7 +633,7 @@ function wxShow(text, action) {
   if (action) { b.textContent = action.label; b.onclick = action.run; }
 }
 
-/* 일별 예보에서 오늘(저녁 7시가 지났으면 내일) 낮의 체감기온과 강수확률 */
+/* 일별 예보에서 오늘(저녁 7시가 지났으면 내일)의 낮·밤 체감기온과 강수확률. 밤 값이 없으면 낮 값으로 대신합니다 */
 function wxRead(payload) {
   const days = payload && payload.dailyForecast;
   if (!Array.isArray(days) || !days.length) return null;
@@ -638,25 +641,56 @@ function wxRead(payload) {
   let i = Math.max(0, days.findIndex((d) => String(d.date || "").slice(0, 10) === String(loc.localIsoDate || "").slice(0, 10)));
   const tomorrow = loc.isBefore7PM === false && !!days[i + 1];
   if (tomorrow) i += 1;
-  const day = days[i].day || {};
-  const feel = Number(day.realFeelValue ?? day.temperature);
-  if (!Number.isFinite(feel)) return null;
-  return { when: tomorrow ? "내일" : "오늘", feel: Math.round(feel), rain: Math.round(Number(day.rainProbabilityValue) || 0) };
+  const day = days[i].day || {}, night = days[i].night || {};
+  const dayFeel = Number(day.realFeelValue ?? day.temperature);
+  if (!Number.isFinite(dayFeel)) return null;
+  const nightFeel = Number(night.realFeelValue ?? night.temperature);
+  const dayRain = Number(day.rainProbabilityValue) || 0;
+  const nightRain = Number(night.rainProbabilityValue);
+  const hasNight = Number.isFinite(nightFeel);
+  return {
+    when: tomorrow ? "내일" : "오늘", date: String(days[i].date || "").slice(0, 10),
+    dayFeel, nightFeel: hasNight ? nightFeel : dayFeel, hasNight,
+    dayRain, nightRain: Number.isFinite(nightRain) ? nightRain : dayRain,
+  };
+}
+
+/* 예보 날짜의 요일(0=일). 날짜를 못 읽으면 오늘(내일이면 하루 뒤) */
+function wxWeekday(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.date || "");
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  const d = new Date();
+  if (v.when === "내일") d.setDate(d.getDate() + 1);
+  return d.getDay();
+}
+
+/* data/weather.yaml의 규칙(DATA.weather.rules)으로 고른 TPO와 요일에 맞는 체감기온·비. closet/weather.py의 conditions와 같은 규칙입니다 */
+function wxConditions(v, tpo) {
+  const rules = DATA.weather.rules || {};
+  const weekend = [0, 6].includes(wxWeekday(v));
+  const rule = (tpo === "commute" ? rules.commute : weekend ? rules.weekend : rules.evening) || { temp: "avg", rain: "any" };
+  const feel = rule.temp === "night" ? v.nightFeel : rule.temp === "day" ? v.dayFeel : (v.dayFeel + v.nightFeel) / 2;
+  const limit = DATA.weather.rain_probability;
+  const day = v.dayRain >= limit, night = v.nightRain >= limit;
+  const rain = rule.rain === "day" ? day : rule.rain === "night" ? night : day || night;
+  return { feel: Math.round(feel), rain };
 }
 
 function wxStatus() {
   const v = wx.value;
   if (!v) return;
   const at = new Date(v.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
-  const text = `AccuWeather · ${DATA.weather.name} ${v.when} 낮 체감 ${v.feel}℃ · 비 ${v.rain}% · ${at} 기준`;
+  const feel = v.hasNight ? `낮 체감 ${Math.round(v.dayFeel)}℃ · 밤 ${Math.round(v.nightFeel)}℃` : `낮 체감 ${Math.round(v.dayFeel)}℃`;
+  const text = `AccuWeather · ${DATA.weather.name} ${v.when} ${feel} · 비 ${Math.round(Math.max(v.dayRain, v.nightRain))}% · ${at} 기준`;
   wxShow(text, wx.manual ? { label: "날씨대로", run: wxApply } : null);
 }
 
 function wxApply() {
   const v = wx.value, t = $("temp");
   if (!v) return;
-  t.value = Math.min(+t.max, Math.max(+t.min, v.feel));
-  $("rain").checked = v.rain >= DATA.weather.rain_probability;
+  const c = wxConditions(v, state.tpo);
+  t.value = Math.min(+t.max, Math.max(+t.min, c.feel));
+  $("rain").checked = c.rain;
   wx.manual = false;
   reset();
   wxStatus();

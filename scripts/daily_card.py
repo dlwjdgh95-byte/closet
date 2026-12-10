@@ -7,8 +7,9 @@
         [--date 2026-12-07] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
 
 배분(하루 2안): 평일 출퇴근 1 + 저녁 약속 1(친목·데이트 번갈아), 주말 친목 1·데이트 1.
-기온: 출퇴근은 낮·밤 체감 평균(비는 낮 50%+). 평일 친목·데이트는 저녁이라 밤 체감(비는 밤 50%+).
-      주말 친목·데이트는 낮~저녁이라 낮·밤 평균(비는 낮이나 밤 50%+).
+기온과 비는 data/weather.yaml의 rules(closet.weather.conditions)로 정합니다.
+      출퇴근: 낮·밤 체감 평균, 비는 낮이나 밤 중 하나라도 50%+. 평일 친목·데이트는 퇴근 뒤 저녁이라 밤 체감, 비는 밤 50%+.
+      주말 친목·데이트는 낮~저녁이라 낮·밤 평균, 비는 낮이나 밤 50%+.
 """
 import argparse
 import copy
@@ -25,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from closet import data  # noqa: E402
+from closet import weather as wx  # noqa: E402
 from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
 
 DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
@@ -34,20 +36,27 @@ WEEKDAY_SPLIT = (("commute", 1), ("social", 1))
 WEEKDAY_SPLIT_ALT = (("commute", 1), ("date", 1))
 WEEKEND_SPLIT = (("social", 1), ("date", 1))
 FALLBACK = ("commute", "social", "date")     # 한 상황이 모자라면 이 순서로 남은 칸을 넘김
-HISTORY_DAYS = 7                             # 최근 며칠 추천한 옷을 미룰지 (가까운 날일수록 더 미룸)
-SKIP_DAYS = 1                                # 어제 카드에 나온 옷은 아예 빼고 고름 (옷이 모자랄 때만 풂)
-MAX_LAYERED = 2                              # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 하루 두 개까지, 그리고 절반까지
-KEEP_DAYS = 30
+
+
+def daily_settings(scoring):
+    """scoring.yaml의 daily 칸. 빠진 값은 예비 기본값(=scoring.yaml 값)으로 채웁니다."""
+    return {"history_days": 7, "skip_days": 1, "layered_share": 0.5, "accessory_max": 2, "keep_days": 30,
+            **((scoring or {}).get("daily") or {})}
+
+
+_DAILY = daily_settings(data._read(data.DATA_DIR, "scoring.yaml"))
+HISTORY_DAYS = _DAILY["history_days"]        # 최근 며칠 추천한 옷을 미룰지 (가까운 날일수록 더 미룸)
+SKIP_DAYS = _DAILY["skip_days"]              # 어제 카드에 나온 옷은 아예 빼고 고름 (옷이 모자랄 때만 풂)
+LAYERED_SHARE = _DAILY["layered_share"]      # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 카드의 이 비율까지(최소 1개)
+ACC_MAX = _DAILY["accessory_max"]            # 같은 머플러는 하루 카드에 이만큼까지
+KEEP_DAYS = _DAILY["keep_days"]
 VARIED_SLOTS = ("outer", "mid", "top", "inner", "bottom")
 TODAY_WEIGHT = HISTORY_DAYS + 2              # 오늘 이미 고른 옷은 어제 옷보다 더 미룸
-ACC_MAX = 2                                  # 같은 머플러는 하루 카드에 두 번까지
 
 
-def real_only(closet):
-    """실제 옷(누끼 사진 있는 옷)이 있는 슬롯은 샘플 옷을 뺍니다. 신발처럼 아직 없는 슬롯만 샘플로 채웁니다."""
-    real_slots = {it["slot"] for it in closet.items if it.get("photo")}
-    closet.items = [it for it in closet.items if it.get("photo") or it["slot"] not in real_slots]
-    return closet
+def max_layered(closet, n):
+    """n안 중 겹쳐 입는 코디 상한."""
+    return max(1, int(n * daily_settings(closet.scoring)["layered_share"]))
 
 
 # ---------- 1. 배분과 날씨 ----------
@@ -60,26 +69,16 @@ def parse_split(text):
     return tuple(out)
 
 
-def plan(date, weather, rain_probability=50, split=None):
-    """[(tpo, 개수, 체감기온, 비)]. weather: day_feel, night_feel, day_rain, night_rain."""
+def plan(date, weather, rain_probability=50, split=None, rules=None):
+    """[(tpo, 개수, 체감기온, 비)]. weather: day_feel, night_feel, day_rain, night_rain.
+
+    기온과 비는 data/weather.yaml의 규칙(wx.conditions)으로 정합니다."""
+    rules = rules or wx.load_rules()
     weekend = date.weekday() >= 5
     split = split or (WEEKEND_SPLIT if weekend else
                       WEEKDAY_SPLIT if date.toordinal() % 2 else WEEKDAY_SPLIT_ALT)
-    avg = round((weather["day_feel"] + weather["night_feel"]) / 2, 1)
-    day_rain = weather["day_rain"] >= rain_probability
-    night_rain = weather["night_rain"] >= rain_probability
-    rows = []
-    for tpo, n in split:
-        if n <= 0:
-            continue
-        if tpo == "commute":
-            temp, rain = avg, day_rain
-        elif weekend:
-            temp, rain = avg, day_rain or night_rain
-        else:                                    # 평일 모임·데이트는 퇴근 뒤 저녁
-            temp, rain = round(weather["night_feel"], 1), night_rain
-        rows.append((tpo, n, temp, rain))
-    return rows
+    return [(tpo, n, *wx.conditions(rules, tpo, date, weather, rain_probability))
+            for tpo, n in split if n > 0]
 
 
 # ---------- 2. 기록 ----------
@@ -161,11 +160,11 @@ def pick(closet, rows, avoid=(), recent=(), skip=None):
     """상황별로 차례대로 고르고, 앞에서 고른 옷은 다음 상황에서 뒤로 미룹니다.
 
     skip({며칠 전: 옷 id들})에 든 최근 카드의 옷은 빼고 고르고, 옷이 모자랄 때만 오래된 날부터 풉니다.
-    겹쳐 입는 코디는 하루 MAX_LAYERED개까지. 최근 카드와 같은 코디, 오늘 이미 고른 코디와 아우터·상의가
+    겹쳐 입는 코디는 카드의 layered_share(scoring.yaml)까지(최소 1개). 최근 카드와 같은 코디, 오늘 이미 고른 코디와 아우터·상의가
     둘 다 같은 코디는 다른 후보가 있는 한 빼고, 한 상황이 개수를 못 채우면 남은 칸을 다른 상황으로 넘깁니다."""
     state = {"used": Counter(avoid), "seen": set(), "pairs": set(), "recent": set(recent), "repeated": 0,
              "skip": dict(skip or {}), "layered": 0, "reused": set(),
-             "max_layered": min(MAX_LAYERED, max(1, sum(r[1] for r in rows) // 2))}
+             "max_layered": max_layered(closet, sum(r[1] for r in rows))}
     out, short = [], 0
     for tpo, n, temp, rain in rows:
         got = _pick_tpo(closet, Context(tpo, temp, rain), n, state)
@@ -267,14 +266,15 @@ def _next(closet, ctx, state, exclude, spare):
 
 
 def _trim_accessories(closet, rows):
-    """머플러는 쌀쌀한 날(목표 보온도 4 이상)에만, 같은 것은 하루에 두 번까지만 보여 줍니다."""
+    """머플러는 쌀쌀한 날(목표 보온도 4 이상)에만, 같은 것은 하루에 accessory_max번까지만 보여 줍니다."""
+    acc_max = daily_settings(closet.scoring)["accessory_max"]
     count = Counter()
     for r in rows:
         o = r["outfit"]
         acc = o.items.get("accessory")
         if not acc:
             continue
-        if target_warmth(closet, r["temp"]) < 4 or count[acc["id"]] >= ACC_MAX:
+        if target_warmth(closet, r["temp"]) < 4 or count[acc["id"]] >= acc_max:
             del o.items["accessory"]
         else:
             count[acc["id"]] += 1
@@ -532,7 +532,7 @@ def main(argv=None):
         weather["low"] = args.low
     history_path = args.history or args.out / "history.json"
 
-    closet = real_only(data.load())
+    closet = data.real_only(data.load())
     for tpo, _ in args.split or ():
         if tpo not in closet.tpo:
             p.error(f"--split: 모르는 상황 {tpo} (가능: {', '.join(closet.tpo)})")
