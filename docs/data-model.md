@@ -12,10 +12,19 @@
 | `data/colors.yaml` | 색 사전 (기본색 여부, 색 계열, 화면용 색상값) |
 | `data/fabrics.yaml` | 직조 사전 (표면 느낌, 조직감 크기) |
 | `data/tpo.yaml` | TPO별 허용 격식 범위와 목표 격식 |
-| `data/scoring.yaml` | 날씨 필터 규칙과 밸런스 점수 가중치 ([추천 로직](recommendation.md)) |
+| `data/scoring.yaml` | 날씨 필터 규칙, 밸런스 점수 가중치, 매일 카드(`daily`) 설정 ([추천 로직](recommendation.md)) |
+| `data/weather.yaml` | 날씨 조회 장소와, 낮·밤 예보에서 기온과 비를 고르는 규칙 ([전체 과정](process.md)의 날씨 규칙) |
+| `closet/data.py` | 파일 읽기, 형식 검증(`validate`), 실제 옷 거르기(`real_only`), 허용 값 상수 |
+| `closet/labels.py` | 화면·알림에 나가는 낱말(옷 종류 한글 이름, 슬롯 이름, 넣입/빼입, ℃)의 유일한 정의 |
 | `scripts/validate.py` | 위 파일들의 형식 검증 |
+| `scripts/sync.py` | 검증 → 착용 체크 페이지 → 옷장 페이지를 차례로 만듦 |
+| `scripts/build_page.py` | 옷장 페이지 만들기 |
+| `scripts/build_check.py` | 착용 체크 페이지 만들기 |
+| `scripts/apply_checks.py` | 착용 체크 결과를 `wardrobe.yaml`에 반영 |
+| `scripts/daily_card.py` | 매일 코디 카드·'오늘의 착장' 페이지·알림 만들기 |
+| `scripts/cutout.py` | 사진 배경을 지워 누끼 사진 만들기 |
 
-`wardrobe.yaml`의 "실제 옷" 구역은 사진으로 등록한 실제 옷이고, 나머지는 실제 브랜드를 바탕으로 만든 가상의 샘플입니다.
+사진(`photo`)이 있는 옷이 실제 옷이고, 사진이 없는 옷은 실제 옷을 등록하기 전에 넣어 둔 샘플입니다. 샘플은 테스트용으로 남아 있으며 추천·페이지·카드·CLI는 기본으로 거릅니다(`data.real_only`, CLI는 `--with-samples`로 포함). 실제 신발은 아직 없어 코디에 신발이 없습니다.
 
 ## 슬롯
 
@@ -29,13 +38,13 @@
 | `shoes` 신발 | 구두, 로퍼, 스니커즈, 부츠 | 필수 |
 | `accessory` 액세서리 | 가방, 머플러, 모자, 시계 | 선택 |
 
-상의 레이어링(이너·미들 분리)은 아직 다루지 않습니다. 필요해지면 `top`에 `layer` 필드를 추가하는 방식으로 확장합니다.
+겹쳐 입기는 슬롯을 늘리지 않고 코디 안의 역할로 다룹니다. 아우터 안에 받쳐 입는 가디건·베스트·블레이저·이너 다운은 `mid`(아우터 슬롯의 옷에 `mid` 칸), 니트·맨투맨 안의 셔츠는 `inner`(상의 슬롯의 셔츠)입니다. 규칙은 [추천 로직](recommendation.md)의 "겹쳐 입기"를 봅니다.
 
 ## 옷 속성 (`wardrobe.yaml`)
 
 | 필드 | 값 | 쓰임 |
 |---|---|---|
-| `id` | `top-001`처럼 고유 | 착용 기록·피드백 연결 |
+| `id` | `<접두어>-<세 자리 숫자>`, 고유. 접두어는 슬롯대로 `outer`·`top`·`bottom`·`shoes`, 액세서리는 `acc` (`acc-001`) | 옷을 가리키는 키: 셋업 짝(`setup_with`), 착용 체크 저장소(`checks/<옷 id>`), 사진 파일 이름(`clothes/<옷 id>.webp`), 코디 기록 |
 | `name` | 자유 | 표시 |
 | `slot` | 위 슬롯 중 하나 | 조합 뼈대 |
 | `category` | 자유 (`coat`, `shirt` 등) | 표시, 이후 세부 규칙 |
@@ -51,8 +60,8 @@
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |
 | `mood_override` | 선택, 무드 태그 1~3개 | 브랜드 전형과 다른 옷의 무드 |
-| `photo` | 선택, `web/assets` 기준 누끼 사진 경로 (`clothes/outer-011.webp`) | 옷장 페이지에 사진으로 표시 |
-| `fabric` | 선택, 소재 속성 (아래 "소재 속성") | 소재 조합 규칙의 재료 |
+| `photo` | 선택, `web/assets` 기준 누끼 사진 경로 (`clothes/outer-011.webp`). 있으면 실제 옷, 없으면 샘플 | 페이지에 사진으로 표시. 실제 옷 판별 기준 |
+| `fabric` | 실제 옷은 필수. 소재 속성 (아래 "소재 속성") | 소재 점수(가중치 0.20) |
 | `label` | 선택, 케어라벨 정보 (아래) | 세탁·보관, 이후 소재 기반 규칙 |
 | `source` | 실제 옷(`photo` 있는 옷)은 필수. 정보 출처 (아래) | 라벨 값을 얼마나 믿을 수 있는지 구분 |
 | `shape` | 선택, 모양 (아래 "넣입/빼입·겹쳐 입기용 모양") | 넣입/빼입, 겹쳐 입기 판단 |
@@ -62,9 +71,9 @@
 | `setup_with` | 선택, 셋업 짝의 `id` (서로 가리킴) | 셋업은 넣입 |
 | `notes` | 선택 | 메모 |
 
-`label` 칸: `size`, `model`(모델명), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). `material`은 옷의 성격을 정하는 겉감 섬유로 정합니다(울 혼방은 `wool`).
+`label` 칸: `size`, `model`(모델명), `fit_name`(핏 이름), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위마다 합 100), `made_in`(생산국, 한글), `fabric_from`(원단 생산국, 한글), `care`(세탁법 목록). `composition`의 부위는 `COMPOSITION_PARTS`의 13가지입니다: `shell` 겉감 / `lining` 안감 / `sleeve_lining` 소매 안감 / `pocket_lining` 주머니 안감 / `knee_lining` 무릎 안감 / `fill` 충전재 / `rib` 시보리 / `trim` 부속 / `cuffs` 커프스 / `patch` 패치 / `contrasting_detail` 배색 디테일 / `button` 단추 / `attached_fabric` 덧댄 원단. `material`은 옷의 성격을 정하는 겉감 섬유로 정합니다(울 혼방은 `wool`).
 
-`source` 칸: `photo`(`own` 본인이 찍은 사진 / `online` 온라인 상품 사진), `label`(라벨 값의 주된 출처: `label` 라벨 사진 / `online` 온라인 상품 정보 / `user` 사용자가 말로 알려 줌 / `sibling` 같은 모델 다른 옷의 라벨 / `none` 라벨 정보 없음), `unverified`(선택, 근거를 확인하지 못했거나 더 약한 근거로 채운 `label` 칸 이름 목록). 모르는 라벨 값은 추정해 채우지 않고 칸을 비운 채 `unverified`에 적습니다. 섬유명은 영어 소문자 표준명(`polyamide`→`nylon`, `elastane`·`spandex`→`polyurethane`, `viscose`→`rayon`), 안감 부위는 `lining`/`sleeve_lining`/`pocket_lining`/`knee_lining`, 생산국은 한글로 씁니다.
+`source` 칸: `photo`(`own` 본인이 찍은 사진 / `online` 온라인 상품 사진), `label`(라벨 값의 주된 출처: `label` 라벨 사진 / `online` 온라인 상품 정보 / `user` 사용자가 말로 알려 줌 / `sibling` 같은 모델 다른 옷의 라벨 / `none` 라벨 정보 없음), `unverified`(선택, 근거를 확인하지 못했거나 더 약한 근거로 채운 `label` 칸 이름 목록). 모르는 라벨 값은 추정해 채우지 않고 칸을 비운 채 `unverified`에 적습니다. 섬유명은 영어 소문자 표준명으로 쓰고 별칭은 검증 오류입니다(`FIBER_ALIASES`: `polyamide`→`nylon`, `elastane`·`spandex`→`polyurethane`, `viscose`→`rayon`). 생산국(`made_in`)은 영문이 섞이면 검증 오류입니다.
 
 ### 소재 속성 (`fabric`)
 
@@ -81,7 +90,7 @@
 
 예: `fabric: { weave: corduroy, weight: 3, scale: bold }`
 
-실제 옷의 값은 이름·라벨·사진으로 채운 초안입니다. `weight`는 모두 추정이고, `guess: [weave]`가 붙은 옷은 직조도 사진으로만 정했습니다. 아직 점수에는 쓰지 않습니다. 쓸 때의 원칙은 탈락이 아니라 가점 위주입니다: 무게감은 아래와 바깥이 더 묵직하게, 색이 비슷하면 표면은 다르게, 조직감 크기가 다르게 섞이면 가점, 같은 굵기가 반복되면 감점.
+실제 옷의 값은 이름·라벨·사진으로 채운 초안입니다. `weight`는 모두 추정이고, `guess: [weave]`가 붙은 옷은 직조도 사진으로만 정했습니다. `weave`·`scale`·`surface`는 소재 점수(가중치 0.20)에 쓰입니다([추천 로직](recommendation.md)의 점수 표). 탈락이 아니라 가점·감점으로만 반영합니다. `weight`는 아직 점수에 쓰지 않습니다.
 
 ### 넣입/빼입·겹쳐 입기용 모양 (`shape`)
 
@@ -159,11 +168,13 @@ TPO는 옷에 태그하지 않고 허용 격식 범위로 표현합니다. 코�
 
 ## 사진 입력 흐름
 
+전체 체크리스트(번호 규칙, 새 브랜드, 출처, 셋업 짝)는 [process.md](process.md)에 있습니다.
+
 1. 옷마다 **사진 3장**을 보냅니다: 전체 1장, 케어라벨(혼용률·세탁법) 1장, 브랜드·사이즈 택 1장. 라벨 내용은 `label`에 그대로 옮깁니다. 핏처럼 사진으로 알기 어려운 점은 한마디 덧붙이면 좋습니다.
 2. 여러 벌을 모아 한 번에 보내면 한 PR로 묶어 등록합니다.
 3. Claude가 슬롯, 색, 톤, 패턴, 핏, 격식, 보온도 초안을 채우고 `wardrobe.yaml`에 추가합니다. 사진만으로 정한 값은 추정값입니다.
-4. 누끼: `python3 scripts/cutout.py <사진> <옷 id> ...` 가 배경을 지운 `web/assets/clothes/<옷 id>.webp`를 만들고, 옷에 `photo: clothes/<옷 id>.webp`를 적으면 옷장 페이지가 그림 대신 사진을 겁니다.
-5. `python3 scripts/validate.py`로 확인합니다(사진 파일이 없으면 오류).
+4. 누끼: `python3 scripts/cutout.py <사진> <옷 id> ...` 가 배경을 지운 `web/assets/clothes/<옷 id>.webp`를 만들고, 옷에 `photo: clothes/<옷 id>.webp`를 적으면 옷이 실제 옷으로 취급되어 페이지에 사진으로 걸립니다.
+5. `python3 scripts/sync.py`가 검증(사진 파일이 없으면 오류)과 두 페이지 만들기를 한 번에 합니다.
 
 ## 착용 체크 페이지
 
