@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from itertools import combinations, product
 
 from .data import fabric, is_mid, is_sample, shape
+from .labels import TUCK_LABELS
 
 CORE_SLOTS = ("outer", "top", "bottom", "shoes")
 # 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·이너 다운·블레이저), inner는 니트 안 셔츠
@@ -14,7 +15,6 @@ LENGTH_RANK = {"short": 0, "cropped": 0, "regular": 1, "long": 2}
 FIT_WIDTH = {"slim": 0, "regular": 1, "relaxed": 2, "oversized": 3}
 AXIS_LABELS = {"color": "색", "formality": "격식", "fit": "핏", "fabric": "소재", "mood": "무드"}
 BULKY_MIDS = ("cardigan", "blazer")   # 소매가 있어 여러 겹 겹치면 어깨가 뭉치는 받쳐 입는 옷
-TUCK_LABELS = {"tucked": "넣입", "untucked": "빼입"}   # 반넣입은 쓰지 않음(사용자 지시)
 
 
 @dataclass
@@ -79,7 +79,8 @@ def wearable(closet, ctx):
     avoid = set(closet.scoring["rain_avoid_materials"]) if ctx.rain else set()
     out = {}
     for it in closet.items:
-        if it.get("fits_now") == "too_small":   # 지금 안 맞는 옷은 후보에서 뺌
+        # 지금 안 맞는 옷(too_small)은 후보에서 뺌. unchecked(아직 체크 안 한 새 옷)는 맞는 옷과 같게 다룸
+        if it.get("fits_now") == "too_small":
             continue
         if not lo <= it["formality"] <= hi:
             continue
