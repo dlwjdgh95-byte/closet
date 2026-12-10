@@ -46,7 +46,7 @@
 | `color.tone` | `light` / `medium` / `dark` | 명암 대비 |
 | `formality` | 1~5 (아래 척도) | TPO 필터, 격식 일관성 |
 | `fit` | `slim` / `regular` / `relaxed` / `oversized` (액세서리는 생략) | 실루엣 균형 |
-| `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외, `tight`는 점수 감점 |
+| `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음 / `unchecked` 아직 착용 체크를 안 한 새 옷. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외, `tight`는 점수 감점, `unchecked`는 추천에서 맞는 옷과 같게 다룸 |
 | `warmth` | 1~5 (아래 척도). 가방·모자처럼 계절을 타지 않는 액세서리는 생략 | 날씨·계절 |
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |
@@ -54,6 +54,7 @@
 | `photo` | 선택, `web/assets` 기준 누끼 사진 경로 (`clothes/outer-011.webp`) | 옷장 페이지에 사진으로 표시 |
 | `fabric` | 선택, 소재 속성 (아래 "소재 속성") | 소재 조합 규칙의 재료 |
 | `label` | 선택, 케어라벨 정보 (아래) | 세탁·보관, 이후 소재 기반 규칙 |
+| `source` | 실제 옷(`photo` 있는 옷)은 필수. 정보 출처 (아래) | 라벨 값을 얼마나 믿을 수 있는지 구분 |
 | `shape` | 선택, 모양 (아래 "넣입/빼입·겹쳐 입기용 모양") | 넣입/빼입, 겹쳐 입기 판단 |
 | `tuck` | 선택, 상의만 `never` / `prefer` | 넣입/빼입 강제 (하프집 오버셔츠 등) |
 | `mid` | 선택, 아우터만 `true` / `false` | 다른 아우터 안에 받쳐 입을 수 있는 옷인지. 기본값은 가디건·베스트·블레이저만 `true` (이너 다운은 옷에 적음) |
@@ -61,7 +62,9 @@
 | `setup_with` | 선택, 셋업 짝의 `id` (서로 가리킴) | 셋업은 넣입 |
 | `notes` | 선택 | 메모 |
 
-`label` 칸: `size`, `model`(모델명), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). 대표 소재 `material`은 겉감의 주 섬유로 정합니다.
+`label` 칸: `size`, `model`(모델명), `code`(품번), `season`(시즌), `composition`(부위별 섬유와 %, 부위는 `shell` 겉감 / `lining` 안감 / `fill` 충전재 / `trim` 부속, 합 100), `made_in`, `fabric_from`(원단 생산국), `care`(세탁법 목록). `material`은 옷의 성격을 정하는 겉감 섬유로 정합니다(울 혼방은 `wool`).
+
+`source` 칸: `photo`(`own` 본인이 찍은 사진 / `online` 온라인 상품 사진), `label`(라벨 값의 주된 출처: `label` 라벨 사진 / `online` 온라인 상품 정보 / `user` 사용자가 말로 알려 줌 / `sibling` 같은 모델 다른 옷의 라벨 / `none` 라벨 정보 없음), `unverified`(선택, 근거를 확인하지 못했거나 더 약한 근거로 채운 `label` 칸 이름 목록). 모르는 라벨 값은 추정해 채우지 않고 칸을 비운 채 `unverified`에 적습니다. 섬유명은 영어 소문자 표준명(`polyamide`→`nylon`, `elastane`·`spandex`→`polyurethane`, `viscose`→`rayon`), 안감 부위는 `lining`/`sleeve_lining`/`pocket_lining`/`knee_lining`, 생산국은 한글로 씁니다.
 
 ### 소재 속성 (`fabric`)
 
