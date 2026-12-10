@@ -1,0 +1,160 @@
+# 처음부터 아침 알림까지
+
+옷 사진을 받아 등록하고, 몸에 맞는지 체크하고, 매일 밤 내일 코디를 만들어 아침에 알리는 전체 과정입니다. 이 repo를 처음 보는 Claude는 여기부터 읽습니다. 데이터 칸의 뜻은 [data-model.md](data-model.md), 추천 규칙은 [recommendation.md](recommendation.md)에 있습니다.
+
+모든 명령은 repo 루트에서 실행합니다. 스크립트가 만드는 파일을 시험할 때는 출력 경로를 `/tmp` 아래로 줍니다.
+
+## 상태도
+
+```
+[1 사진 받음]  사용자: 전체 사진 + 라벨 사진
+     |
+[2 등록]  Claude: data/wardrobe.yaml에 항목 추가, 필요하면 data/brands.yaml에 브랜드 추가
+     |         누끼: scripts/cutout.py -> web/assets/clothes/<옷 id>.webp
+     |         넘기는 것: wardrobe.yaml (fits_now: unchecked)
+[3 검증·빌드]  Claude: python3 scripts/sync.py
+     |         넘기는 것: web/dist/closet.html, web/dist/check.html
+[4 게시]  Claude: 두 페이지를 아티팩트로 다시 게시
+     |
+[5 착용 체크]  사용자: 체크 페이지에서 맞음/끼임/안 맞음, 셔츠는 넣입 전용 표시
+     |         넘기는 것: 페이지 저장소의 checks 컬렉션 (옷마다 문서 하나)
+[6 반영]  Claude: checks를 옷마다 JSON으로 내려받아 폴더에 모음
+     |         python3 scripts/apply_checks.py <폴더>          (미리보기)
+     |         python3 scripts/apply_checks.py <폴더> --write  (반영)
+     |         넘기는 것: wardrobe.yaml의 fits_now, tuck  -> 3으로 돌아가 sync, 게시
+[7 추천]  CLI·옷장 페이지·오늘의 착장이 같은 wardrobe.yaml과 weather.yaml을 읽음
+     |
+[8 매일 밤 21:48 KST]  예약 작업: 내일 날씨로 daily_card.py --date 내일
+     |         넘기는 것: page/index.html, MMDD_요일_코디_알림.txt, .json, .png, history.json
+[9 게시]  예약 작업: page/index.html을 '오늘의 착장' 아티팩트로 다시 게시
+     |
+[10 아침 05:52 KST]  예약 작업: 알림 txt의 한 줄과 페이지 링크를 휴대폰으로 보냄
+```
+
+## 1. 사진 받음 (사용자)
+
+옷마다 사진을 보냅니다.
+
+- 전체 사진 1장: 옷 전체가 보이게.
+- 라벨 사진: 케어라벨(혼용률·세탁법)과 브랜드·사이즈 택.
+- 사진으로 알 수 없는 것(핏, 넣입 전용인지)은 한마디 덧붙입니다.
+
+안 지키면: 라벨 값을 채울 근거가 없어 `source.unverified`가 늘고 소재 정보가 비게 됩니다.
+
+## 2. 새 옷 등록 (Claude)
+
+체크리스트입니다. 하나라도 빠지면 `scripts/validate.py`가 오류로 잡습니다.
+
+- [ ] **id**: 슬롯마다 다음 번호를 씁니다. 형식은 `<접두어>-<세 자리 숫자>`이고 접두어는 `outer`, `top`, `bottom`, `shoes`, 액세서리는 `acc`입니다(`acc-009`처럼. `accessory-`가 아닙니다). 샘플 옷도 번호를 차지하므로 전체에서 마지막 번호를 찾습니다.
+  ```
+  grep -o "id: top-[0-9]*" data/wardrobe.yaml | sort | tail -1
+  ```
+- [ ] **브랜드**: `data/brands.yaml`에 키가 먼저 있어야 합니다. 없으면 먼저 추가합니다. 브랜드 한 칸에 필요한 것은 `name`(표시 이름), `moods`(무드 1~3개, `data/moods.yaml`의 키), `formality`(기본 격식 범위 `[최소, 최대]`), `silhouette`(`slim`/`regular`/`relaxed`), `note`(관점 한 줄)입니다. 브랜드가 없는 옷은 대신 `mood_override`가 필요합니다.
+- [ ] **필수 칸**: `id`, `name`, `slot`, `category`(`closet/labels.py`의 `KIND`에 있는 값), `color`, `formality`, `pattern`, `material`. 액세서리가 아니면 `fit`, `warmth`도. 사진이 있는 실제 옷은 `source`와 `fabric`도 필수입니다.
+- [ ] **`photo`**: 누끼를 만든 뒤 `photo: clothes/<옷 id>.webp`를 적습니다(아래 누끼 단계).
+- [ ] **`source`**: 사진과 라벨 값의 출처입니다.
+  - `photo`: `own`(본인이 찍음) / `online`(온라인 상품 사진).
+  - `label`: `label`(라벨 사진을 보고 옮김) / `online`(온라인 상품 정보) / `user`(사용자가 말로 알려 줌) / `sibling`(같은 모델 다른 옷의 라벨) / `none`(라벨 정보 없음).
+  - `unverified`: 근거를 확인하지 못했거나 더 약한 근거로 채운 `label` 칸 이름 목록(`size`, `model`, `fit_name`, `code`, `season`, `composition`, `made_in`, `fabric_from`, `care` 중).
+- [ ] **모르는 라벨 값은 비워 둡니다.** 추정해서 채우지 않고, 칸을 비운 채 `source.unverified`에 칸 이름을 적습니다.
+- [ ] **섬유·생산국 표기**: 섬유명은 영어 소문자 표준명(`polyamide`→`nylon`, `elastane`·`spandex`→`polyurethane`, `viscose`→`rayon`), `made_in`과 `fabric_from`은 한글, 혼용 부위는 `shell`, `lining`, `sleeve_lining`, `pocket_lining`, `knee_lining`, `fill`, `rib`, `trim`, `cuffs`, `patch`, `contrasting_detail`, `button`, `attached_fabric` 중에서. 부위별 합은 100.
+- [ ] **`fits_now: unchecked`**: 새 옷은 아직 착용 체크를 안 했으니 이 값을 넣습니다. 추천에서는 맞는 옷과 똑같이 다룹니다.
+- [ ] **`setup_with`**: 셋업(위아래 한 벌)이면 두 옷 **양쪽에** 서로의 id를 적습니다. 한쪽만 적으면 검증 오류입니다.
+- [ ] **추정한 값은 표시**: 사진만 보고 정한 `shape`·`fabric` 칸은 `guess`에 적습니다. 판단이 애매한 값은 notes에 이유를 남깁니다.
+- [ ] **누끼**: `python3 scripts/cutout.py <사진> <옷 id> [<사진> <옷 id> ...]` 가 배경을 지운 `web/assets/clothes/<옷 id>.webp`를 만듭니다. `rembg`가 필요합니다(`requirements.txt`, 처음 한 번 모델 약 180MB를 내려받음).
+- [ ] **반영**: `python3 scripts/sync.py` 를 돌리고 두 페이지를 다시 게시합니다(3·4단계).
+
+안 지키면: 검증에 걸리거나, 걸리지 않더라도 페이지에 사진이 없고 옷이 샘플로 취급되어 추천에서 빠집니다(`photo`가 없는 옷은 샘플).
+
+## 3. 검증과 빌드 (Claude)
+
+```
+python3 scripts/sync.py
+```
+
+`validate.py` → `build_check.py` → `build_page.py --standalone` 을 차례로 돌리고, 하나라도 실패하면 거기서 멈춥니다. 끝에 다시 게시할 페이지를 알려 줍니다. 넘기는 것: `web/dist/closet.html`(옷장·추천 페이지)과 `web/dist/check.html`(착용 체크 페이지), 그리고 그 옆 `assets/`·`clothes/` 사진 폴더.
+
+개별로 돌릴 수도 있습니다: `python3 scripts/validate.py`, `python3 scripts/build_check.py [출력 경로]`, `python3 scripts/build_page.py --standalone [출력 경로]`.
+
+안 지키면: 페이지가 옛 옷장을 보여 줍니다. 옷장을 바꾸고 페이지를 안 만들면 화면과 데이터가 어긋납니다.
+
+## 4. 게시 (Claude)
+
+`web/dist/closet.html`과 `web/dist/check.html`을 각 아티팩트에 새 파일로 다시 올립니다(사진 폴더 포함). 아티팩트를 다시 올려도 체크 페이지의 저장소(`checks`)는 남습니다.
+
+안 지키면: 사용자가 보는 페이지에 새 옷이 없습니다.
+
+## 5. 착용 체크 (사용자)
+
+체크 페이지에서 옷마다 `맞음 / 끼임 / 안 맞음`을 고르고, 빼입으면 어색한 셔츠는 `넣입 전용`를 켭니다. 누르는 즉시 페이지 저장소의 `checks/<옷 id>` 문서에 저장됩니다: `{ fit: ok | tight | no, tuck: true | false }`.
+
+참고: 이 변경 전에 체크 페이지가 저장한 문서 중 `fit` 칸이 없는 것은 "맞음"이라는 뜻이었습니다(옛 페이지는 옷을 맞음으로 되돌리면 문서를 지웠습니다). 그래서 이 변경 뒤 처음 체크를 반영할 때는, wardrobe.yaml에서 tight/too_small로 표시된 옷 중 문서가 없는 옷이 있는지 저장된 문서와 직접 견줘 보세요.
+
+참고: CLI의 Open-Meteo 대체 경로는 하루 중 가장 높은/낮은 체감기온을 각각 낮/밤 체감으로 쓰므로, 저녁 기온이 매일 밤 카드(AccuWeather)보다 춥게 나옵니다.
+
+안 지키면: `fits_now: unchecked`인 옷이 계속 맞는 옷으로 추천됩니다. 안 맞는 옷이 코디에 나옵니다.
+
+## 6. 체크 결과 반영 (Claude)
+
+사용자가 "착용 체크 반영해줘"라고 하면 합니다.
+
+1. 체크 페이지의 저장소 `checks` 컬렉션을 **옷마다 JSON 파일 하나**(`<옷 id>.json`)로 내려받아 빈 폴더에 모읍니다. 문서가 없는 옷은 파일도 없습니다.
+2. 미리보기: `python3 scripts/apply_checks.py <폴더>` — 바뀔 내용만 출력하고 파일은 건드리지 않습니다.
+3. 반영: `python3 scripts/apply_checks.py <폴더> --write` — `data/wardrobe.yaml.bak`을 남기고 씁니다(`.bak`은 git이 무시).
+4. 3단계로 돌아가 `sync.py`를 돌리고 게시합니다.
+
+값의 옮겨짐: `fit: ok` → `fits_now` 칸 삭제(`unchecked` 포함), `tight` → `fits_now: tight`, `no` → `fits_now: too_small`, `tuck: true` → `tuck: prefer`, `tuck: false` → `tuck: prefer` 삭제. 폴더에 파일이 있는 옷만 바뀌고, 나머지는 한 글자도 안 바뀝니다. 폴더에 JSON이 하나도 없으면 종료 코드 1로 멈춥니다. 옷장에 없는 id와 체크 대상이 아닌 옷(신발·액세서리)은 경고만 내고 건너뜁니다. 넣입/빼입을 고를 수 있는 셔츠가 아닌 옷의 `tuck`은 무시합니다.
+
+몸이 바뀌면 다시 체크해 같은 순서로 돌리면 됩니다.
+
+안 지키면: 체크 결과가 옷장에 안 들어가 추천이 몸에 안 맞습니다. `--write` 없이 끝내면 아무것도 안 바뀝니다.
+
+## 7. 추천 (CLI·옷장 페이지·오늘의 착장)
+
+세 곳이 같은 데이터를 읽고 같은 규칙으로 고릅니다. 사진이 있는 실제 옷만 쓰고, 샘플 옷은 기본으로 걸러집니다(CLI는 `--with-samples`로 포함).
+
+### 날씨 규칙
+
+낮·밤 체감기온과 낮·밤 강수확률에서 그날의 기온과 비 여부를 고르는 규칙은 `data/weather.yaml`의 `rules`에 한 번만 있습니다. 옷장 페이지(빌드 때 페이지에 실림), 매일 밤 카드(`daily_card.py`), CLI의 Open-Meteo 경로(`closet/weather.py`)가 모두 이 표를 씁니다. 비는 낮 또는 밤 강수확률이 `data/scoring.yaml`의 `rain_probability`(50%) 이상이면 비입니다.
+
+| 규칙 | 쓰는 때 | 기온 | 비 |
+|---|---|---|---|
+| `commute` | 출퇴근(요일 무관) | 낮·밤 체감 평균 | 낮이나 밤 중 하나라도 기준 이상 |
+| `evening` | 평일 친목모임·데이트(퇴근 뒤) | 밤 체감 | 밤 강수확률만 |
+| `weekend` | 주말 친목모임·데이트 | 낮·밤 체감 평균 | 낮이나 밤 중 하나라도 기준 이상 |
+
+알림과 화면에 보이는 비 확률은 어느 규칙이든 낮·밤 중 큰 값입니다. 규칙을 바꾸려면 `weather.yaml`만 고치고 `sync.py`로 페이지를 다시 만듭니다.
+
+## 8. 매일 밤: 내일 코디 만들기 (예약 작업, 21:48 KST)
+
+내일 예보(AccuWeather 명동 3430003)의 낮·밤 체감기온과 강수확률을 받아 실행합니다. 날짜는 **내일 날짜**를 `--date`로 줍니다(필수).
+
+```
+python3 scripts/daily_card.py --date 2026-12-11 --day-feel 7 --night-feel 3 \
+    --day-rain 20 --night-rain 80 --high 9 --low 2
+```
+
+하루 2안입니다. 평일은 출퇴근 1 + 저녁 약속 1(친목모임·데이트를 하루씩 번갈아), 주말은 친목모임 1 + 데이트 1입니다. `--split commute=1,social=1`처럼 배분을 바꿀 수 있고, `--out DIR`로 출력 폴더를, `--no-png`로 PNG를 건너뜁니다(기본 출력은 `/mnt/project-files/daily-outfits`).
+
+쓰는 순서는 JSON → `history.json` → `page/index.html` → 알림 txt → PNG이고, 같은 폴더에 `MMDD_요일_코디.json`, `MMDD_요일_코디_알림.txt`, `MMDD_요일_코디.png`가 생깁니다. 넘기는 것: `page/index.html`(게시용)과 알림 txt.
+
+- **날씨를 못 받았을 때**: `python3 scripts/daily_card.py --date 2026-12-11 --failed "날씨를 받지 못했습니다"`. 날씨 인자 없이 "코디를 만들지 못했습니다"와 사유를 담은 페이지와 알림만 쓰고, `history.json`과 JSON은 건드리지 않습니다. 어제 코디가 오늘 것처럼 남지 않습니다.
+- **PNG만 실패했을 때**(브라우저 없음 등): 경고를 내고 종료 코드 3으로 끝납니다. JSON·기록·페이지·알림은 이미 저장돼 있으니 페이지 게시와 알림은 그대로 진행합니다. 종료 코드: 0 정상, 2 인자 오류, 3 PNG만 실패.
+- 어제 카드에 나온 옷은 빼고 고르고, 최근 7일 옷은 뒤로 미룹니다. 이 값들은 `data/scoring.yaml`의 `daily`에 있습니다.
+
+안 지키면: `--date`를 빼면 실행되지 않습니다. 날씨를 못 받은 날 `--failed` 없이 넘어가면 어제 페이지가 그대로 게시되어 오늘 코디처럼 보입니다.
+
+## 9. 게시 (예약 작업)
+
+`page/index.html`을 '오늘의 착장' 아티팩트에 같은 주소로 다시 게시합니다. 페이지 `<title>`과 최상위 요소의 `data-date`에 날짜가 들어 있어, 어느 날 것인지 확인할 수 있습니다.
+
+## 10. 아침 알림 (예약 작업, 05:52 KST)
+
+알림 txt의 한 줄(예: `12/11 금요일 · 최고 9℃ 최저 2℃ 비 80% 우산 · 오늘 착장 확인`)과 페이지 링크를 휴대폰으로 보냅니다. 실패한 날은 `12/11 금요일 · 코디를 만들지 못했습니다 · 사유`가 갑니다.
+
+## 아직 없는 것
+
+- **착용 기록**: 실제로 입은 날을 적는 곳이 없습니다. 지금은 "어제 추천한 옷"(`history.json`)이 "어제 입은 옷"을 대신합니다. 추천받고 안 입은 날도 입은 것으로 셉니다.
+- **옷 한 벌 고정**: "오늘은 이 옷을 입겠다"고 정해 놓고 나머지를 맞추는 기능이 없습니다.
+- **추천 거절**: 마음에 안 드는 코디를 거절하고 다른 안을 받는 기능이 없습니다(옷장 페이지의 "다음 코디"로 넘겨 볼 수만 있습니다).
+- **신발**: 실제 신발이 아직 등록되지 않아 코디에 신발이 없습니다. 신발을 등록하면(`shoes-` 접두어, 사진 포함) 자동으로 추천에 들어갑니다.

@@ -142,7 +142,7 @@ body {
 .piece figcaption {
   max-width: 100%;
   font-family: var(--display); font-weight: 700;
-  font-size: clamp(11px, 1.1cqw + 6px, 16px); line-height: 1.3; text-align: center; text-wrap: balance; word-break: keep-all;
+  font-size: clamp(12px, 1.1cqw + 6px, 16px); line-height: 1.3; text-align: center; text-wrap: balance; word-break: keep-all;
   color: var(--ink); background: linear-gradient(var(--tag), var(--tag-lo));
   padding: 2px 10px 2px 16px; border-radius: 2px; position: relative;
   box-shadow: 0 2px 5px rgba(0,0,0,.6);
@@ -155,7 +155,7 @@ body {
 }
 .piece figcaption b { font-weight: 400; }
 .stage.open .piece { animation: pop .6s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: calc(.03s + var(--i) * .06s); }
-.stage.open .piece.hung { animation-name: hang; animation-timing-function: ease-out; animation-duration: .8s; }
+.stage.open .piece.hung { animation-name: hang; animation-timing-function: ease-out; animation-duration: .6s; }
 .stage.open .outfit.leaving .piece { animation: leave .25s ease-in forwards; }
 @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.86); } to { opacity: 1; transform: none; } }
 @keyframes hang {
@@ -171,20 +171,37 @@ body {
   .floor .piece figcaption { max-width: calc(var(--g) * .95); }
 }
 
+/* ---------- 안내와 다음 코디 ---------- */
+.stagewrap { position: relative; }
+.hint, .next { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; bottom: 6%; }
+.hint {
+  pointer-events: none; margin: 0; padding: 8px 18px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--display); font-size: 15px; color: var(--paper); background: rgba(11,7,5,.62);
+  border: 1px solid var(--brass-dim); transition: opacity .3s;
+}
+.next {
+  min-height: 44px; padding: 0 22px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: 700 15px/1 var(--display); color: var(--ink); background: linear-gradient(var(--brass-hi), var(--brass));
+  border: 1px solid var(--brass); box-shadow: 0 2px 8px rgba(0,0,0,.55);
+}
+.next:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.next:disabled { opacity: .6; cursor: default; }
+
 /* ---------- 조건 ---------- */
 .controls {
-  display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: center;
-  padding-block: 18px 36px;
+  display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: center;
+  padding-block: 14px 30px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.controls fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; min-width: 0; }
-.controls legend, .label { font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
-.controls legend { float: left; margin-right: 10px; padding: 0; line-height: 34px; }
+.controls fieldset { border: 0; padding: 0; margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.controls legend, .label { font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
+.controls legend { float: left; margin-right: 10px; padding: 0; line-height: 44px; }
+.tpo { display: flex; gap: 6px; }
 .pill input, .check input { position: absolute; opacity: 0; pointer-events: none; }
 .pill span {
-  display: block; padding: 5px 13px; border: 1px solid var(--brass-dim); border-radius: 999px;
-  cursor: pointer; color: var(--paper); white-space: nowrap; font-family: var(--display);
+  display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--brass-dim); border-radius: 999px;
+  cursor: pointer; color: var(--paper); white-space: nowrap; font-family: var(--display); font-size: 15px;
 }
 .pill input:checked + span {
   background: linear-gradient(var(--brass-hi), var(--brass)); color: var(--ink); border-color: var(--brass); font-weight: 700;
@@ -192,20 +209,24 @@ body {
 .pill input:focus-visible + span, .check input:focus-visible + span, input[type=range]:focus-visible {
   outline: 2px solid var(--paper); outline-offset: 2px;
 }
-.temp { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.temp input { width: 150px; max-width: 40vw; accent-color: var(--brass); }
-.temp output { font-variant-numeric: tabular-nums; min-width: 3.4em; font-weight: 600; }
-.check span { padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; color: var(--muted); }
+.temp { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; }
+.temp input { width: 160px; max-width: 40vw; height: 44px; margin: 0; accent-color: var(--brass); touch-action: pan-y; }
+.temp output { font-variant-numeric: tabular-nums; min-width: 3.4em; font-weight: 600; font-size: 15px; }
+.toggles { display: flex; gap: 8px; }
+.check span {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 64px; padding: 0 18px;
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; color: var(--muted); font-size: 15px;
+}
 .check input:checked + span { border-color: var(--brass); color: var(--brass); }
 .wx {
   display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center;
-  color: var(--muted); font-size: 13px; text-align: center; margin: -22px 0 0; padding-block: 0 26px;
+  color: var(--muted); font-size: 13px; text-align: center; margin: -14px 0 0; padding-block: 0 26px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 .wx button {
-  font: inherit; color: var(--brass); background: none; cursor: pointer;
-  border: 1px solid var(--brass-dim); border-radius: 999px; padding: 3px 11px;
+  font: inherit; color: var(--brass); background: none; cursor: pointer; min-height: 44px;
+  border: 1px solid var(--brass-dim); border-radius: 999px; padding: 0 16px;
 }
 .wx button:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .empty {
@@ -217,14 +238,20 @@ body {
 @media (max-width: 860px) { .stage { aspect-ratio: 4 / 3; } }
 @media (max-width: 520px) {
   .stage { aspect-ratio: 4 / 5; }
-  .controls { justify-content: flex-start; }
-  .controls legend { float: none; display: block; line-height: 1.6; margin-bottom: 4px; }
-  .controls fieldset { flex-wrap: wrap; }
+  .controls { flex-direction: column; align-items: stretch; gap: 4px; }
+  .controls fieldset { flex-wrap: nowrap; }
+  .tpo { flex: 1; justify-content: space-between; gap: 6px; }
+  .tpo .pill { flex: 1; }
+  .pill span { justify-content: center; padding: 0 8px; }
+  .temp input { flex: 1; width: auto; max-width: none; }
+  .toggles { justify-content: stretch; }
+  .toggles .check { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage.flash .burst, .stage.rolling .burst, .stage.rolling .closed { animation: none !important; }
   .shot, .veil { transition-duration: .01s !important; }
   .stage.open .piece { animation-duration: .01s; animation-delay: 0s; }
+  .hint, .next { transition: none; }
 }
 </style>
 
@@ -251,6 +278,7 @@ body {
 </svg>
 
 <!-- 닫힌 사진(영상 첫 장면) 위로 여는 영상이 지나가고, 영상 마지막 장면(inside)에서 멈춘 채 옷이 걸립니다. -->
+<div class="stagewrap">
 <div class="stage" id="stage" role="button" tabindex="0" aria-label="옷장 열기">
   <div class="scene">
     <img class="shot closed" src="assets/closed.jpg" alt="" draggable="false">
@@ -261,19 +289,24 @@ body {
   <div class="veil"></div>
   <div class="burst"></div>
 </div>
+<p class="hint" id="hint">옷장을 눌러 여세요</p>
+<button type="button" class="next" id="next" hidden>다음 코디</button>
+</div>
 
 <form class="controls" id="controls">
   <fieldset>
     <legend>어디로</legend>
-    <span id="tpo-pills"></span>
+    <span class="tpo" id="tpo-pills"></span>
   </fieldset>
   <div class="temp">
     <label class="label" for="temp">체감기온</label>
     <input type="range" id="temp" min="-10" max="35" step="1" value="8">
     <output id="temp-out" for="temp">8℃</output>
   </div>
-  <label class="check"><input type="checkbox" id="rain"><span>비</span></label>
-  <label class="check"><input type="checkbox" id="sound" checked><span>소리</span></label>
+  <div class="toggles">
+    <label class="check"><input type="checkbox" id="rain"><span>비</span></label>
+    <label class="check"><input type="checkbox" id="sound" checked><span>소리</span></label>
+  </div>
 </form>
 <p class="wx" id="wx" aria-live="polite" hidden><span class="wx-text"></span><button type="button" hidden></button></p>
 <p class="empty" id="empty" hidden>이 조건에 맞는 옷이 없습니다.</p>
@@ -281,13 +314,7 @@ body {
 <script>
 const DATA = /*__DATA__*/null;
 
-const KIND = {
-  coat: "코트", peacoat: "피코트", padding: "패딩", down: "다운", jacket: "자켓", bomber: "봄버", blouson: "블루종", blazer: "블레이저", shell: "바람막이", cardigan: "가디건", vest: "베스트",
-  shirt: "셔츠", knit: "니트", sweatshirt: "맨투맨", tshirt: "티셔츠", hoodie: "후디", polo: "피케 셔츠",
-  slacks: "슬랙스", denim: "데님", chino: "치노", sweatpants: "스웨트팬츠", workpants: "워크팬츠",
-  shorts: "쇼츠", corduroy: "코듀로이", trousers: "트라우저", bedford: "베드포드 자켓", loiter: "로이터 자켓", fatigue: "퍼티그 팬츠", carlyle: "칼라일 팬츠", easypants: "이지팬츠", alva: "알바 팬츠", sylvian: "실비안 팬츠", painter: "페인터 팬츠", cargo: "카고", derby: "더비", sneakers: "스니커즈", boots: "부츠",
-  loafer: "로퍼", sandals: "샌들", muffler: "머플러", bag: "가방", cap: "모자",
-};
+const KIND = DATA.labels.kind;   // 종류 낱말은 closet/labels.py에서 빌드할 때 넣습니다
 const FIT_W = { slim: 0.9, regular: 1, relaxed: 1.09, oversized: 1.18 };
 const $ = (id) => document.getElementById(id);
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -464,7 +491,7 @@ function hit() {                    // 빵
 const stage = $("stage"), film = $("film");
 const WEEKEND = [0, 6].includes(new Date().getDay());   // 주말엔 데이트부터
 const state = { tpo: WEEKEND && DATA.tpo.date ? "date" : Object.keys(DATA.tpo)[0], index: 0, busy: false, open: false, opened: 0 };
-const FIRST_RATE = 1, AGAIN_RATE = 1.3;   // 2.6초짜리 영상을 그대로, 다시 열 땐 조금 더 빠르게
+const FIRST_RATE = 1.5, AGAIN_RATE = 2;   // 2.6초짜리 영상을 약 1.7초에, 다시 열 땐 더 빠르게 (게시본 값)
 
 function warmthFor(temp) {
   for (const row of DATA.warmth_by_temp) if (temp >= row.min_temp) return row.warmth;
@@ -490,11 +517,10 @@ function renderOutfit(o) {
   const caption = (item) => `<b>${KIND[item.category] || item.category}${item.brand ? ":" : ""}</b>` + (item.brand ? " " + DATA.brands[item.brand] : "");
   const look = (item) => item.photo   // 누끼 사진이 있으면 사진, 없으면 그림
     ? `<img class="photo" src="assets/${item.photo}" alt="${item.name}" draggable="false">` : garment(item);
-  const tuck = (item) => item === it("top") && o.tuck ? ` · ${o.tuck}` : "";   // 상의 꼬리표에 넣입/빼입
   const behind = (back) => back && back.photo ? `<img class="photo under" src="assets/${back.photo}" alt="${back.name}" draggable="false">` : "";
   const piece = (item, cls = "", back) => `<figure class="piece ${cls}${item.photo ? " has-photo" : ""}" style="--i:${i++}">` +
     (back ? `<div class="stack">${behind(back)}${look(item)}</div>` : look(item)) +
-    `<figcaption>${caption(item)}${tuck(item)}${back ? `<br>+ ${caption(back)}` : ""}</figcaption></figure>`;
+    `<figcaption>${caption(item)}${back ? `<br>${caption(back)}` : ""}</figcaption></figure>`;
   const put = (slot, cls, back) => it(slot) ? piece(it(slot), cls, back) : "";   // back: 그 옷 안에 겹쳐 입는 옷
   const drape = it("accessory") && it("accessory").category === "muffler";   // 머플러는 걸고, 가방·모자는 바닥에
   const html = `<div class="set${it("outer") ? "" : " no-outer"}">` +
@@ -507,6 +533,7 @@ function renderOutfit(o) {
 function sync() {
   $("temp-out").textContent = $("temp").value + "℃";
   $("empty").hidden = outfits().length > 0;
+  $("next").hidden = !state.open || !outfits().length;   // 코디가 없으면 넘길 것도 없음
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -553,11 +580,20 @@ function close() {
   $("interior").innerHTML = "";
   film.pause();
   state.open = false;
+  shell();
+}
+
+/* 닫혀 있으면 안내 문구, 열려 있으면 다음 코디 버튼 */
+function shell() {
+  const closed = !state.open && !state.busy;
+  $("hint").style.opacity = closed ? 1 : 0;
+  $("next").hidden = !state.open || !outfits().length;
 }
 
 async function pull() {
   if (state.busy || !outfits().length) return;
   state.busy = true;
+  shell();
   sound();
   if (state.open) {                                   // 열려 있으면 다음 순위 코디로
     state.index += 1;
@@ -568,7 +604,7 @@ async function pull() {
     if (!played) await rollFor(reduced ? 0 : 900);
   }
   const list = outfits();                             // 여는 사이 조건이 바뀌었을 수 있음
-  if (!list.length) { close(); state.busy = false; return; }
+  if (!list.length) { close(); state.busy = false; shell(); return; }
   state.index %= list.length;
   renderOutfit(list[state.index]);
   stage.classList.add("open");
@@ -578,8 +614,10 @@ async function pull() {
   stage.setAttribute("aria-label", "다음 코디 보기");
   hit();
   state.open = true;
+  shell();
   await wait(reduced ? 0 : 500);
   state.busy = false;
+  shell();
 }
 
 /* 지금 조건의 앞쪽 코디 사진을 미리 받아 두어, 열자마자 옷이 보이게 */
@@ -592,27 +630,41 @@ function warm() {
     }
 }
 
+/* 조건이 바뀌면 열린 채로 코디만 바꿉니다(영상은 다시 틀지 않음). 같은 조건이면 그대로 둡니다 */
 function reset() {
+  sync();
+  const key = scenario();
+  if (key === state.key) return;
+  state.key = key;
   warm();
   state.index = startIndex();
-  sync();
-  if (!state.busy) close();
+  if (state.open && !state.busy) {
+    const list = outfits();
+    if (list.length) renderOutfit(list[state.index % list.length]);
+    else $("interior").innerHTML = "";
+  }
 }
 
-$("tpo-pills").outerHTML = Object.entries(DATA.tpo).map(([k, label], i) =>
+$("tpo-pills").innerHTML = Object.entries(DATA.tpo).map(([k, label], i) =>
   `<label class="pill"><input type="radio" name="tpo" id="tpo-${k}" value="${k}"${k === state.tpo ? " checked" : ""}><span>${label}</span></label>`).join("");
 $("controls").addEventListener("input", (e) => {
-  if (e.target.name === "tpo") state.tpo = e.target.value;
+  if (e.target.name === "tpo") {
+    state.tpo = e.target.value;
+    if (wx.value && !wx.manual) return wxApply();   // 날씨가 자동이면 고른 TPO에 맞게 기온과 비를 다시 정함
+  }
   if (e.target.id === "sound") return;
   if ((e.target.id === "temp" || e.target.id === "rain") && wx.value) { wx.manual = true; wxStatus(); }
   reset();
 });
 $("controls").addEventListener("submit", (e) => e.preventDefault());
+$("next").addEventListener("click", pull);
 stage.addEventListener("click", pull);              // 닫혀 있으면 열고, 열려 있으면 다음 코디
 stage.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pull(); }
 });
 state.index = startIndex();
+state.key = scenario();
+shell();
 sync();
 warm();
 
@@ -630,7 +682,7 @@ function wxShow(text, action) {
   if (action) { b.textContent = action.label; b.onclick = action.run; }
 }
 
-/* 일별 예보에서 오늘(저녁 7시가 지났으면 내일) 낮의 체감기온과 강수확률 */
+/* 일별 예보에서 오늘(저녁 7시가 지났으면 내일)의 낮·밤 체감기온과 강수확률. 밤 값이 없으면 낮 값으로 대신합니다 */
 function wxRead(payload) {
   const days = payload && payload.dailyForecast;
   if (!Array.isArray(days) || !days.length) return null;
@@ -638,25 +690,57 @@ function wxRead(payload) {
   let i = Math.max(0, days.findIndex((d) => String(d.date || "").slice(0, 10) === String(loc.localIsoDate || "").slice(0, 10)));
   const tomorrow = loc.isBefore7PM === false && !!days[i + 1];
   if (tomorrow) i += 1;
-  const day = days[i].day || {};
-  const feel = Number(day.realFeelValue ?? day.temperature);
-  if (!Number.isFinite(feel)) return null;
-  return { when: tomorrow ? "내일" : "오늘", feel: Math.round(feel), rain: Math.round(Number(day.rainProbabilityValue) || 0) };
+  const day = days[i].day || {}, night = days[i].night || {};
+  const dayFeel = Number(day.realFeelValue ?? day.temperature);
+  if (!Number.isFinite(dayFeel)) return null;
+  const nightFeel = Number(night.realFeelValue ?? night.temperature);
+  const dayRain = Number(day.rainProbabilityValue) || 0;
+  const nightRain = Number(night.rainProbabilityValue);
+  const hasNight = Number.isFinite(nightFeel);
+  return {
+    when: tomorrow ? "내일" : "오늘", date: String(days[i].date || "").slice(0, 10),
+    dayFeel, nightFeel: hasNight ? nightFeel : dayFeel, hasNight,
+    dayRain, nightRain: Number.isFinite(nightRain) ? nightRain : dayRain,
+  };
+}
+
+/* 예보 날짜의 요일(0=일). 날짜를 못 읽으면 오늘(내일이면 하루 뒤) */
+function wxWeekday(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.date || "");
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  const d = new Date();
+  if (v.when === "내일") d.setDate(d.getDate() + 1);
+  return d.getDay();
+}
+
+/* data/weather.yaml의 규칙(DATA.weather.rules)으로 고른 TPO와 요일에 맞는 체감기온·비. closet/weather.py의 conditions와 같은 규칙입니다 */
+function wxConditions(v, tpo) {
+  const rules = DATA.weather.rules || {};
+  const weekend = [0, 6].includes(wxWeekday(v));
+  const rule = (tpo === "commute" ? rules.commute : weekend ? rules.weekend : rules.evening) || { temp: "avg", rain: "any" };
+  const feel = rule.temp === "night" ? v.nightFeel : rule.temp === "day" ? v.dayFeel : (v.dayFeel + v.nightFeel) / 2;
+  const limit = DATA.weather.rain_probability;
+  const day = v.dayRain >= limit, night = v.nightRain >= limit;
+  const rain = rule.rain === "day" ? day : rule.rain === "night" ? night : day || night;
+  // 파이썬(closet.recommend)은 반올림하지 않은 평균을 경계(정수)와 견줍니다. 슬라이더는 정수 단계이므로 내림해야 같은 행이 골라집니다 (6.5 -> 6, -0.5 -> -1)
+  return { feel: Math.floor(feel), rain };
 }
 
 function wxStatus() {
   const v = wx.value;
   if (!v) return;
   const at = new Date(v.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
-  const text = `AccuWeather · ${DATA.weather.name} ${v.when} 낮 체감 ${v.feel}℃ · 비 ${v.rain}% · ${at} 기준`;
+  const feel = v.hasNight ? `낮 체감 ${Math.round(v.dayFeel)}℃ · 밤 ${Math.round(v.nightFeel)}℃` : `낮 체감 ${Math.round(v.dayFeel)}℃`;
+  const text = `AccuWeather · ${DATA.weather.name} ${v.when} ${feel} · 비 ${Math.round(Math.max(v.dayRain, v.nightRain))}% · ${at} 기준`;
   wxShow(text, wx.manual ? { label: "날씨대로", run: wxApply } : null);
 }
 
 function wxApply() {
   const v = wx.value, t = $("temp");
   if (!v) return;
-  t.value = Math.min(+t.max, Math.max(+t.min, v.feel));
-  $("rain").checked = v.rain >= DATA.weather.rain_probability;
+  const c = wxConditions(v, state.tpo);
+  t.value = Math.min(+t.max, Math.max(+t.min, c.feel));
+  $("rain").checked = c.rain;
   wx.manual = false;
   reset();
   wxStatus();

@@ -89,3 +89,11 @@ rain_avoid_materials: [suede]
 
 # 강수확률이 이 값(%) 이상이면 비 오는 날로 봄
 rain_probability: 50
+
+# 매일 코디 카드(scripts/daily_card.py)
+daily:
+  history_days: 7      # 최근 며칠 추천한 옷을 미룸
+  skip_days: 1         # 어제 카드 옷은 아예 뺌
+  layered_share: 0.5   # 겹쳐 입는 코디는 카드의 절반까지(최소 1개)
+  accessory_max: 2     # 같은 머플러는 하루 카드에 이만큼까지
+  keep_days: 30        # 기록 보관 일수

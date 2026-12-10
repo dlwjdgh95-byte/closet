@@ -1,8 +1,11 @@
 """데이터 파일 읽기와 형식 검증."""
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
+
+from .labels import KIND
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 ASSETS_DIR = DATA_DIR.parent / "web" / "assets"   # 옷의 photo는 이 폴더 기준 경로
@@ -27,7 +30,20 @@ SHAPE_FIELDS = {
 }
 TUCK_OVERRIDES = ("never", "prefer")
 # 지금 몸에 맞는지(착용 체크 결과). 칸이 없으면 맞는 옷. too_small은 추천에서 뺍니다.
-FITS_NOW = ("tight", "too_small")
+# unchecked는 아직 착용 체크를 안 한 새 옷으로, 추천에서는 맞는 옷과 똑같이 다룹니다.
+FITS_NOW = ("tight", "too_small", "unchecked")
+# 출처: 실제 옷(photo가 있는 옷)은 사진과 라벨 값이 어디서 왔는지 적습니다.
+SOURCE_PHOTO = ("own", "online")
+SOURCE_LABEL = ("label", "online", "user", "sibling", "none")
+SOURCE_KEYS = ("photo", "label", "unverified")
+# 혼용률 섬유 표기는 한 가지로: 왼쪽 별칭 대신 오른쪽을 씁니다.
+FIBER_ALIASES = {"polyamide": "nylon", "spandex": "polyurethane", "elastane": "polyurethane", "viscose": "rayon"}
+COMPOSITION_PARTS = ("shell", "lining", "sleeve_lining", "pocket_lining", "knee_lining", "fill", "rib",
+                     "trim", "cuffs", "patch", "contrasting_detail", "button", "attached_fabric")
+ITEM_KEYS = ("id", "name", "slot", "category", "brand", "color", "formality", "warmth", "fit", "fits_now",
+             "pattern", "material", "fabric", "shape", "tuck", "mid", "mid_only", "setup_with",
+             "mood_override", "photo", "label", "source", "notes")
+ID_PREFIX = {"outer": "outer", "top": "top", "bottom": "bottom", "shoes": "shoes", "accessory": "acc"}
 # 소재 조합용 속성. 직조 사전은 data/fabrics.yaml.
 SURFACES = ("smooth", "textured", "napped", "sheen")
 SCALES = ("fine", "medium", "bold")
@@ -116,6 +132,11 @@ def load(data_dir=DATA_DIR):
     )
 
 
+def real_only(closet):
+    """사진이 없는 샘플 옷을 전부 뺀 새 Closet. 원본은 그대로입니다."""
+    return replace(closet, items=[it for it in closet.items if not is_sample(it)])
+
+
 LABEL_KEYS = ("size", "model", "fit_name", "code", "season", "composition", "made_in", "fabric_from", "care")
 
 
@@ -126,35 +147,74 @@ def _check_label(label):
     if not isinstance(label, dict):
         return ["label은 사전 형식"]
     errors = [f"label에 알 수 없는 칸 {k}" for k in label if k not in LABEL_KEYS]
-    for part, fibers in (label.get("composition") or {}).items():
-        if not isinstance(fibers, dict) or sum(fibers.values()) != 100:
-            errors.append(f"label.composition.{part} 혼용률 합이 100이 아님")
+    made_in = label.get("made_in")
+    if made_in is not None and (not isinstance(made_in, str) or re.search(r"[A-Za-z]", made_in)):
+        errors.append(f"label.made_in은 한글 국가명 (현재 {made_in!r})")
+    comp = label.get("composition")
+    if comp is not None and not isinstance(comp, dict):
+        errors.append("label.composition은 부위별 사전")
+        comp = {}
+    for part, fibers in (comp or {}).items():
+        where = f"label.composition.{part}"
+        if part not in COMPOSITION_PARTS:
+            errors.append(f"{where}: 알 수 없는 부위 {part} (쓸 수 있는 부위: {list(COMPOSITION_PARTS)})")
+        if not isinstance(fibers, dict) or not fibers:
+            errors.append(f"{where}: 섬유별 비율 사전이어야 함")
+            continue
+        for fiber, pct in fibers.items():
+            if fiber in FIBER_ALIASES:
+                errors.append(f"{where}: {fiber}는 {FIBER_ALIASES[fiber]}로 적음")
+            if isinstance(pct, bool) or not isinstance(pct, (int, float)) or pct <= 0:
+                errors.append(f"{where}.{fiber}: 혼용률은 0보다 큰 숫자 (현재 {pct!r})")
+        if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in fibers.values()) \
+                and abs(sum(fibers.values()) - 100) > 1e-6:
+            errors.append(f"{where} 혼용률 합이 100이 아님")
     if "care" in label and not isinstance(label["care"], list):
         errors.append("label.care는 목록")
+    return errors
+
+
+def _check_source(src):
+    """source: 사진과 라벨 값의 출처, 확인하지 못한 label 칸."""
+    if not isinstance(src, dict):
+        return ["source는 사전 형식"]
+    errors = [f"source에 알 수 없는 칸 {k}" for k in src if k not in SOURCE_KEYS]
+    if src.get("photo") not in SOURCE_PHOTO:
+        errors.append(f"source.photo는 {list(SOURCE_PHOTO)} 중 하나")
+    if src.get("label") not in SOURCE_LABEL:
+        errors.append(f"source.label은 {list(SOURCE_LABEL)} 중 하나")
+    unverified = src.get("unverified", [])
+    if not isinstance(unverified, list) or any(u not in LABEL_KEYS for u in unverified):
+        errors.append(f"source.unverified는 {list(LABEL_KEYS)} 중에서 고른 목록")
     return errors
 
 
 def _check_shape(it, ids):
     """shape(모양), tuck(넣입 오버라이드), mid(받쳐 입는 아우터), setup_with(셋업 짝)."""
     errors = []
-    fields = SHAPE_FIELDS.get(it.get("slot"), {})
+    fields = SHAPE_FIELDS.get(it["slot"], {}) if _in(it.get("slot"), SHAPE_FIELDS) else {}
     sh = it.get("shape")
     if sh is not None:
         if not fields or not isinstance(sh, dict):
             return ["shape는 상의·하의·아우터의 사전"]
         for k, v in sh.items():
             if k == "guess":
-                errors += [f"shape.guess에 알 수 없는 칸 {g}" for g in v if g not in fields]
+                if not isinstance(v, list):
+                    errors.append("shape.guess는 목록")
+                else:
+                    errors += [f"shape.guess에 알 수 없는 칸 {g}" for g in v if not _in(g, fields)]
             elif k not in fields:
                 errors.append(f"shape에 알 수 없는 칸 {k}")
-            elif v not in fields[k]:
+            elif not _in(v, fields[k]):
                 errors.append(f"shape.{k}는 {list(fields[k])} 중 하나")
-    if "tuck" in it and (it.get("slot") != "top" or it["tuck"] not in TUCK_OVERRIDES):
+    if "tuck" in it and (it.get("slot") != "top" or not _in(it["tuck"], TUCK_OVERRIDES)):
         errors.append(f"tuck은 상의에만, {list(TUCK_OVERRIDES)} 중 하나")
     if "mid" in it and (it.get("slot") != "outer" or not isinstance(it["mid"], bool)):
         errors.append("mid는 아우터에만, true 또는 false")
+    if "mid_only" in it and not isinstance(it["mid_only"], bool):
+        errors.append("mid_only는 true 또는 false")
     if "setup_with" in it:
-        mate = ids.get(it["setup_with"])
+        mate = ids.get(it["setup_with"]) if isinstance(it["setup_with"], str) else None
         if not mate or mate.get("setup_with") != it.get("id"):
             errors.append("setup_with는 서로를 가리키는 짝이어야 함")
     return errors
@@ -167,16 +227,27 @@ def _check_fabric(fb, weaves):
     if not isinstance(fb, dict):
         return ["fabric은 사전 형식"]
     errors = [f"fabric에 알 수 없는 칸 {k}" for k in fb if k not in FABRIC_KEYS]
-    if fb.get("weave") not in weaves:
+    if not _in(fb.get("weave"), weaves):
         errors.append(f"fabric.weave {fb.get('weave')}는 fabrics.yaml에 없음")
     w = fb.get("weight")
     if not (isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= 3):
         errors.append("fabric.weight는 1~3 정수")
-    if "scale" in fb and fb["scale"] not in SCALES:
+    if "scale" in fb and not _in(fb["scale"], SCALES):
         errors.append(f"fabric.scale은 {list(SCALES)} 중 하나")
-    errors += [f"fabric.guess에 알 수 없는 칸 {g}" for g in fb.get("guess") or []
-               if g not in ("weave", "weight", "scale")]
+    guess = fb.get("guess") or []
+    if not isinstance(guess, list):
+        errors.append("fabric.guess는 목록")
+    else:
+        errors += [f"fabric.guess에 알 수 없는 칸 {g}" for g in guess if g not in ("weave", "weight", "scale")]
     return errors
+
+
+def _in(v, options):
+    """v in options. 목록·사전 같은 안 해시되는 값이 와도 예외 대신 False."""
+    try:
+        return v in options
+    except TypeError:
+        return False
 
 
 def _is_range(v):
@@ -188,8 +259,8 @@ def _is_level(v):
     return isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 5
 
 
-def validate(data_dir=DATA_DIR):
-    """문제 목록을 돌려줍니다. 빈 목록이면 정상입니다."""
+def validate(data_dir=DATA_DIR, assets_dir=ASSETS_DIR):
+    """문제 목록을 돌려줍니다. 빈 목록이면 정상입니다. assets_dir은 사진 폴더(web/assets)."""
     errors = []
     moods_file = _read(data_dir, "moods.yaml")
     moods = set(moods_file["moods"])
@@ -224,15 +295,39 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: silhouette는 {list(SILHOUETTES)} 중 하나")
 
     seen = set()
-    ids = {it.get("id"): it for it in items}
+    items = items if isinstance(items, list) else []
+    ids = {it["id"]: it for it in items if isinstance(it, dict) and isinstance(it.get("id"), str)}
     for i, it in enumerate(items):
+        if not isinstance(it, dict):
+            errors.append(f"items[{i}]: 옷은 사전 형식")
+            continue
         where = f"items[{i}] {it.get('id', '?')}"
         wearable = it.get("slot") != "accessory"
         required = REQUIRED + (REQUIRED_WEARABLE if wearable else ())
         errors += [f"{where}: {f} 누락" for f in required if f not in it]
-        if it.get("id") in seen:
-            errors.append(f"{where}: id 중복")
-        seen.add(it.get("id"))
+        errors += [f"{where}: 알 수 없는 칸 {k}" for k in it if k not in ITEM_KEYS]
+        iid = str(it.get("id", ""))
+        if not re.fullmatch(r"[a-z]+-\d{3}", iid):
+            errors.append(f"{where}: id 형식은 <접두어>-<세 자리 숫자>")
+        elif _in(it.get("slot"), ID_PREFIX) and iid.split("-")[0] != ID_PREFIX[it["slot"]]:
+            errors.append(f"{where}: id 접두어는 {ID_PREFIX[it['slot']]} (slot {it['slot']})")
+        if "category" in it and not _in(it["category"], KIND):
+            errors.append(f"{where}: 알 수 없는 category {it['category']} (labels.KIND에 없음)")
+        if not is_sample(it):   # 실제 옷은 출처와 소재 속성이 필수
+            errors += [f"{where}: {f} 누락" for f in ("source", "fabric") if f not in it]
+        if "source" in it:
+            errors += [f"{where}: {e}" for e in _check_source(it["source"])]
+        src = it.get("source")
+        if not is_sample(it) and isinstance(src, dict) and _in(src.get("label"), SOURCE_LABEL):
+            has_label = bool(it.get("label"))
+            if src["label"] == "none" and "label" in it:
+                errors.append(f"{where}: source.label이 none이면 label 칸이 없어야 함")
+            elif src["label"] != "none" and not has_label:
+                errors.append(f"{where}: label 칸이 비어 있음 (source.label이 none이 아니면 라벨 내용 필요)")
+        if isinstance(it.get("id"), str):
+            if it["id"] in seen:
+                errors.append(f"{where}: id 중복")
+            seen.add(it["id"])
         if it.get("slot") not in SLOTS:
             errors.append(f"{where}: slot은 {list(SLOTS)} 중 하나")
         if "fit" in it and it["fit"] not in FITS:
@@ -243,7 +338,7 @@ def validate(data_dir=DATA_DIR):
             errors.append(f"{where}: pattern은 {list(PATTERNS)} 중 하나")
         if "material" in it and it["material"] not in MATERIALS:
             errors.append(f"{where}: material은 {list(MATERIALS)} 중 하나")
-        if "photo" in it and not (ASSETS_DIR / str(it["photo"])).is_file():
+        if "photo" in it and not (Path(assets_dir) / str(it["photo"])).is_file():
             errors.append(f"{where}: web/assets/{it['photo']} 사진이 없음")
         errors += [f"{where}: {e}" for e in _check_label(it.get("label"))]
         errors += [f"{where}: {e}" for e in _check_shape(it, ids)]
@@ -252,21 +347,37 @@ def validate(data_dir=DATA_DIR):
             if f in it and not _is_level(it[f]):
                 errors.append(f"{where}: {f}는 1~5 정수")
         c = it.get("color") or {}
-        if "color" in it:
+        if "color" in it and not isinstance(c, dict):
+            errors.append(f"{where}: color는 사전 형식 (primary, tone)")
+        elif "color" in it:
             if "primary" not in c:
                 errors.append(f"{where}: color.primary 누락")
             errors += [f"{where}: 알 수 없는 색 {c[f]}"
-                       for f in ("primary", "secondary") if f in c and c[f] not in colors]
+                       for f in ("primary", "secondary") if f in c and not _in(c[f], colors)]
             if c.get("tone") not in TONES:
                 errors.append(f"{where}: color.tone은 {list(TONES)} 중 하나")
             if "secondary_hidden" in c and (c["secondary_hidden"] is not True or "secondary" not in c):
                 errors.append(f"{where}: color.secondary_hidden은 secondary가 있을 때 true만")
         brand = it.get("brand")
-        if brand is not None and brand not in brands:
+        if brand is not None and not _in(brand, brands):
             errors.append(f"{where}: brands.yaml에 없는 브랜드 {brand}")
         override = it.get("mood_override")
-        if override is not None:
-            errors += [f"{where}: 알 수 없는 무드 {m}" for m in override if m not in moods]
+        if override is not None and not isinstance(override, list):
+            errors.append(f"{where}: mood_override는 목록")
+        elif override is not None:
+            errors += [f"{where}: 알 수 없는 무드 {m}" for m in override if not _in(m, moods)]
         if brand is None and not override:
             errors.append(f"{where}: 브랜드가 없으면 mood_override 필요")
+
+    items = [it for it in items if isinstance(it, dict)]
+    used = {str(it["photo"]) for it in items if it.get("photo")}
+    no_photo = {str(it["id"]): it for it in items if not it.get("photo") and it.get("id") is not None}
+    clothes = Path(assets_dir) / "clothes"
+    if clothes.is_dir():
+        for f in sorted(clothes.iterdir()):
+            if f.is_file() and f"clothes/{f.name}" not in used:
+                if f.stem in no_photo:
+                    errors.append(f"{f.stem}: photo 칸이 빠져 샘플로 취급됩니다 (web/assets/clothes/{f.name} 있음)")
+                else:
+                    errors.append(f"web/assets/clothes/{f.name}: 어느 옷의 photo도 아닌 사진")
     return errors

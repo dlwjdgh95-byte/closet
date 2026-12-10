@@ -4,3 +4,12 @@
 location:
   name: 서울
   accuweather_key: "3430003"   # 명동, 서울시
+
+# 오늘 추천에 쓸 체감기온(temp)과 비(rain)를 낮·밤 예보에서 고르는 규칙. 빌드·매일 카드·CLI·페이지가 모두 이 표를 씁니다.
+#   temp: avg(낮·밤 체감 평균) | night(밤 체감) | day(낮 체감)
+#   rain: any(낮이나 밤 하나라도 기준 이상) | day | night   (기준은 scoring.yaml의 rain_probability)
+# 상황별로 어느 규칙을 쓰는지: 출퇴근 = commute, 그 밖의 약속 = 주말이면 weekend, 평일이면 evening.
+rules:
+  commute: {temp: avg, rain: any}      # 출근은 낮, 퇴근은 밤
+  evening: {temp: night, rain: night}  # 평일 친목·데이트(퇴근 뒤)
+  weekend: {temp: avg, rain: any}      # 주말 친목·데이트

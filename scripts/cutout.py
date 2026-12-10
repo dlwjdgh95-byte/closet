@@ -7,9 +7,12 @@ wardrobe.yaml에는 photo: clothes/<옷 id>.webp 로 연결합니다.
 import sys
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageOps
-from rembg import new_session, remove
+try:
+    import numpy as np
+    from PIL import Image, ImageOps
+    from rembg import new_session, remove
+except ImportError:
+    sys.exit('rembg가 없습니다. 먼저 pip install "rembg[cpu]" 를 실행해 주세요.')
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "assets" / "clothes"
 

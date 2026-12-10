@@ -1,5 +1,7 @@
 """매일 아침 코디 카드(scripts/daily_card.py)."""
+import contextlib
 import datetime as dt
+import io
 import importlib.util
 import json
 import tempfile
@@ -22,7 +24,7 @@ WX = {"day_feel": 11, "night_feel": 4, "day_rain": 49, "night_rain": 50}
 class PlanTest(unittest.TestCase):
     def test_weekday_split_and_temps(self):
         rows = dc.plan(MON, WX, split=FIVE)
-        self.assertEqual(rows[0][2:], (7.5, False))      # 출퇴근: 낮·밤 평균, 낮 49%는 비 아님
+        self.assertEqual(rows[0][2:], (7.5, True))       # 출퇴근: 낮·밤 평균, 낮 49%·밤 50% → 하나라도 50%면 비
         self.assertEqual(rows[1][2:], (4, True))         # 평일 저녁 모임: 밤 체감, 밤 50%는 비
 
     def test_two_outfits_a_day(self):
@@ -34,6 +36,22 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([(t, n) for t, n, *_ in sat], [("social", 1), ("date", 1)])
         self.assertEqual(sat[0][2:], (7.5, True))
 
+    def test_weekday_commute_rains_when_only_the_night_does(self):
+        wx = {"day_feel": 11, "night_feel": 4, "day_rain": 30, "night_rain": 80}
+        self.assertEqual(dc.plan(MON, wx, split=FIVE)[0][2:], (7.5, True))
+        self.assertEqual(dc.plan(MON, dict(wx, night_rain=20), split=FIVE)[0][2:], (7.5, False))
+
+    def test_daily_constants_come_from_scoring_yaml(self):
+        daily = data.load().scoring["daily"]
+        self.assertEqual((dc.HISTORY_DAYS, dc.SKIP_DAYS, dc.LAYERED_SHARE, dc.ACC_MAX, dc.KEEP_DAYS),
+                         (daily["history_days"], daily["skip_days"], daily["layered_share"],
+                          daily["accessory_max"], daily["keep_days"]))
+        self.assertEqual(dc.TODAY_WEIGHT, dc.HISTORY_DAYS + 2)
+        closet = data.load()
+        closet.scoring["daily"]["layered_share"] = 0.2
+        self.assertEqual(dc.max_layered(closet, 5), 1)
+        self.assertEqual(dc.max_layered(closet, 10), 2)
+
     def test_split_override(self):
         self.assertEqual(dc.parse_split("commute=2,date=3"), (("commute", 2), ("date", 3)))
 
@@ -41,7 +59,7 @@ class PlanTest(unittest.TestCase):
 class PickTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.closet = dc.real_only(data.load())
+        cls.closet = data.real_only(data.load())
 
     def test_five_real_outfits_without_duplicates(self):
         rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
@@ -49,12 +67,10 @@ class PickTest(unittest.TestCase):
         self.assertEqual(len({dc._key(r["outfit"]) for r in rows}), 5)
         for r in rows:
             lo, hi = self.closet.tpo[r["tpo"]]["formality"]
+            self.assertNotIn("shoes", r["outfit"].items)         # 실제 신발이 없으면 신발 없는 코디
             for slot, it in r["outfit"].items.items():
-                if slot == "shoes":
-                    self.assertIn("shoes", r["outfit"].loose)   # 실제 신발이 없어 점수 밖
-                else:
-                    self.assertTrue(it.get("photo"), it["id"])
-                    self.assertTrue(lo <= it["formality"] <= hi)
+                self.assertTrue(it.get("photo"), it["id"])
+                self.assertTrue(lo <= it["formality"] <= hi)
 
     def test_history_pushes_back_recent_clothes(self):
         first = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
@@ -95,6 +111,21 @@ class PickTest(unittest.TestCase):
         self.assertNotIn("사진 없음", html)
         self.assertEqual(html.count('class="n"'), 5)
 
+    def test_card_and_page_use_shared_words(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+        payload = dc.to_json(self.closet, MON, WX, rows)
+        brands = {it["brand"] for o in payload["outfits"] for it in o["items"].values()}
+        for html in (dc.render_html(payload), dc.render_page(payload, WX)):
+            for old in ("넣어 입기", "빼서 입기"):
+                self.assertNotIn(old, html)
+            self.assertNotIn("text-transform", html)
+            self.assertNotIn("액세서리</", html)                 # 액세서리 칸은 옷 종류(머플러 등)
+            for brand in brands:
+                self.assertIn(f">{brand.replace(chr(39), '&#x27;')}<", html)   # brands.yaml name 그대로(대문자 변환 없음)
+            self.assertIn("℃", html)
+        self.assertEqual(payload["outfits"][0]["tpo_label"], self.closet.tpo[rows[0]["tpo"]]["label"])
+        self.assertTrue(all(it["kind"] for o in payload["outfits"] for it in o["items"].values()))
+
     def test_same_day_outfits_do_not_share_outer_and_top(self):
         for wx in (WX, {"day_feel": 5, "night_feel": -1, "day_rain": 0, "night_rain": 0}):
             rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
@@ -108,12 +139,12 @@ class PickTest(unittest.TestCase):
         again = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE), dc.recent_avoid(history, MON), dc.recent_keys(history, MON))
         self.assertFalse({dc._key(r["outfit"]) for r in again} & {dc._key(r["outfit"]) for r in first})
 
-    def test_at_most_two_layered_outfits(self):
+    def test_layered_outfits_are_capped_by_layered_share(self):
         for wx in (WX, {"day_feel": 8, "night_feel": 2.5, "day_rain": 0, "night_rain": 0},
                    {"day_feel": 1, "night_feel": -6, "day_rain": 0, "night_rain": 0}):
             rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
             self.assertEqual(len(rows), 5)
-            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), dc.MAX_LAYERED)
+            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), max(1, int(5 * dc.LAYERED_SHARE)))
 
     def test_yesterdays_clothes_are_skipped(self):
         history, wx = [], {"day_feel": 8, "night_feel": 3, "day_rain": 0, "night_rain": 0}
@@ -148,14 +179,124 @@ class PickTest(unittest.TestCase):
         rows = dc.pick(self.closet, dc.plan(MON, WX))
         payload = dc.to_json(self.closet, MON, WX, rows)
         wx = dict(WX, high=12.3, low=6.2)
-        self.assertEqual(dc.notify_text(payload, wx), "12/7 월요일 · 최고 12° 최저 6° 비 50% 우산 · 오늘 착장 확인")
-        self.assertIn("최고 11° 최저 4°", dc.notify_text(payload, WX))      # 최고·최저가 없으면 체감기온
+        self.assertEqual(dc.notify_text(payload, wx), "12/7 월요일 · 최고 12℃ 최저 6℃ 비 50% 우산 · 오늘 착장 확인")
+        self.assertIn("최고 11℃ 최저 4℃", dc.notify_text(payload, WX))      # 최고·최저가 없으면 체감기온
         page = dc.render_page(payload, wx)
         self.assertTrue(page.startswith("<!DOCTYPE html>"))
-        self.assertIn("<b>12°</b><span>최고</span>", page)
+        self.assertIn("<b>12℃</b><span>최고</span>", page)
         self.assertEqual(page.count("<section>"), 2)
         self.assertIn("data:image/webp;base64,", page)
         self.assertNotIn("file://", page)
+
+
+class PageTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.rows = dc.pick(cls.closet, dc.plan(MON, WX))
+        cls.payload = dc.to_json(cls.closet, MON, WX, cls.rows)
+
+    def test_headline_then_feel_with_degree_sign(self):
+        wx = dict(WX, high=7, low=3, day_rain=91)
+        line = dc.to_json(self.closet, MON, wx, self.rows)["weather"]
+        self.assertTrue(line.startswith("최고 7℃ 최저 3℃ 비 91% 우산 · "), line)
+        self.assertIn("체감 낮 11℃ · 밤 4℃", line)
+        self.assertNotIn("°C", line)
+        card = dc.render_html(self.payload)
+        self.assertNotIn("°", card.replace("℃", ""))
+        page = dc.render_page(self.payload, wx)
+        self.assertNotIn("°", page.replace("℃", ""))
+
+    def test_page_title_date_attribute_footer_and_keep_all(self):
+        page = dc.render_page(self.payload, WX)
+        self.assertIn("<title>오늘의 착장 · 12/7 월요일</title>", page)
+        self.assertIn('<main data-date="2026-12-07">', page)
+        self.assertNotIn("data-failed", page)
+        self.assertIn("전날 밤 예보 기준", page)
+        self.assertIn("word-break:keep-all", page)
+        self.assertIn("word-break:keep-all", dc.render_html(self.payload))
+
+    def test_failure_page_and_notice(self):
+        page = dc.render_failure_page(dt.date(2026, 12, 10), "날씨를 받지 못했습니다 <b>")
+        self.assertIn("오늘 코디를 만들지 못했습니다", page)
+        self.assertIn("날씨를 받지 못했습니다 &lt;b&gt;", page)
+        self.assertIn('data-date="2026-12-10"', page)
+        self.assertIn('data-failed="1"', page)
+        self.assertIn("<title>오늘의 착장 · 12/10 목요일</title>", page)
+        self.assertEqual(dc.failure_notice(dt.date(2026, 12, 10), "날씨를 받지 못했습니다"),
+                         "12/10 목요일 · 코디를 만들지 못했습니다 · 날씨를 받지 못했습니다")
+
+
+ARGS = ["--date", "2026-12-07", "--day-feel", "11", "--night-feel", "4", "--day-rain", "30", "--night-rain", "80"]
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, argv, to_png=None):
+        real = dc.to_png
+        if to_png is not None:
+            dc.to_png = to_png
+        try:
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                code = dc.main(argv + ["--out", tmp])
+                files = {str(p.relative_to(tmp)): p.read_text(encoding="utf-8")
+                         for p in Path(tmp).rglob("*") if p.is_file() and p.suffix != ".png"}
+                return code, files, err.getvalue()
+        finally:
+            dc.to_png = real
+
+    def test_date_is_always_required(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
+            dc.main(ARGS[2:] + ["--out", "/tmp/never-written"])
+        self.assertEqual(cm.exception.code, 2)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
+            dc.main(["--failed", "사유", "--out", "/tmp/never-written"])
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_weather_arguments_are_required_unless_failed(self):
+        for argv in (["--date", "2026-12-07"], ARGS[:-2]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
+                dc.main(argv + ["--out", "/tmp/never-written"])
+            self.assertEqual(cm.exception.code, 2)
+
+    def test_png_failure_keeps_the_other_four_and_exits_3(self):
+        def boom(html_text, path):
+            raise RuntimeError("no chromium")
+        code, files, err = self.run_main(ARGS, to_png=boom)
+        self.assertEqual(code, 3)
+        self.assertIn("PNG", err)
+        self.assertEqual(sorted(files), ["1207_월_코디.json", "1207_월_코디_알림.txt",
+                                         "history.json", "page/index.html"])
+        self.assertIn('data-date="2026-12-07"', files["page/index.html"])
+        self.assertEqual(json.loads(files["1207_월_코디.json"])["date"], "2026-12-07")
+        self.assertEqual(json.loads(files["history.json"])[0]["date"], "2026-12-07")
+
+    def test_normal_run_exits_0(self):
+        calls = []
+        code, files, _ = self.run_main(ARGS, to_png=lambda h, p: calls.append(p))
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(files), 4)
+
+    def test_failed_writes_only_page_and_notice_and_leaves_history_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hist = Path(tmp) / "history.json"
+            hist.write_text('[{"date": "2026-12-06", "outfits": []}]', encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = dc.main(["--date", "2026-12-10", "--failed", "날씨를 받지 못했습니다", "--out", tmp])
+            self.assertEqual(code, 0)
+            names = sorted(str(p.relative_to(tmp)) for p in Path(tmp).rglob("*") if p.is_file())
+            self.assertEqual(names, ["1210_목_코디_알림.txt", "history.json", "page/index.html"])
+            self.assertEqual(hist.read_text(encoding="utf-8"), '[{"date": "2026-12-06", "outfits": []}]')
+            page = (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-failed="1"', page)
+            self.assertEqual((Path(tmp) / "1210_목_코디_알림.txt").read_text(encoding="utf-8").strip(),
+                             "12/10 목요일 · 코디를 만들지 못했습니다 · 날씨를 받지 못했습니다")
+
+    def test_failed_does_not_create_history_when_absent(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            dc.main(["--date", "2026-12-10", "--failed", "사유", "--out", tmp])
+            self.assertFalse((Path(tmp) / "history.json").exists())
 
 
 class RobustTest(unittest.TestCase):

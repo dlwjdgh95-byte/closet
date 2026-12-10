@@ -35,15 +35,21 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .tabs { display: flex; gap: 6px; }
 .tabs a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface);
-  padding: 5px 12px; border-radius: 999px; font-weight: 500; font-size: 0.9rem; }
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; font-weight: 500; font-size: 0.95rem; }
 .tabs a span { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 4px; }
 .tally { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.86rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tally b { color: var(--ink); font-weight: 600; }
 .tally .t-no b { color: var(--no); } .tally .t-tight b { color: var(--tight); }
-.status { font-size: 0.86rem; color: var(--muted); min-height: 1.4em; margin: 10px 0 0; }
-.status.warn { color: var(--no); }
+.guide { margin: 14px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-size: 0.92rem; }
+.guide b { font-weight: 600; }
+.toast { position: fixed; z-index: 20; left: 50%; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); font-size: 0.95rem; font-weight: 500; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.28);
+  transition: opacity .18s, transform .18s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.warn { background: var(--no); color: #fff; }
 
-section { margin-top: 30px; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 70px); }
+section { margin-top: 30px; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 140px); }
 h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 12px; display: flex; align-items: baseline; gap: 8px; }
 h2 small { font-weight: 400; color: var(--muted); font-size: 0.86rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px 12px; }
@@ -51,7 +57,8 @@ h2 small { font-weight: 400; color: var(--muted); font-size: 0.86rem; }
 .card { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .photo { position: relative; aspect-ratio: 3 / 4; max-width: 100%; background: var(--tile); border-radius: 4px; overflow: hidden; }
 .photo img { width: 100%; height: 100%; object-fit: contain; padding: 8px; box-sizing: border-box; display: block; transition: opacity .15s; }
-.badge { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 3px; font-size: 0.78rem; font-weight: 600; }
+.badge { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 3px; font-size: 0.8rem; font-weight: 600; }
+.card[data-new="1"] .badge { background: var(--accent); color: var(--on-accent); }
 .card[data-fit="tight"] .badge { background: var(--tight-bg); color: var(--tight); }
 .card[data-fit="no"] .badge { background: var(--no-bg); color: var(--no); }
 .card[data-fit="no"] .photo img { opacity: 0.38; }
@@ -59,12 +66,12 @@ h2 small { font-weight: 400; color: var(--muted); font-size: 0.86rem; }
 .name { flex: 1; margin: 0; color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
 
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
-.seg button, .tuck { font: inherit; font-size: 0.8rem; color: var(--muted); background: none; border: 0; padding: 7px 2px; cursor: pointer; }
+.seg button, .tuck { font: inherit; font-size: 0.85rem; color: var(--muted); background: none; border: 0; padding: 0 2px; min-height: 44px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { font-weight: 600; color: var(--ink); background: var(--bg); }
 .seg button[data-v="tight"][aria-pressed="true"] { background: var(--tight-bg); color: var(--tight); }
 .seg button[data-v="no"][aria-pressed="true"] { background: var(--no-bg); color: var(--no); }
-.tuck { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 7px 8px; text-align: left; display: flex; gap: 6px; align-items: center; }
+.tuck { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 0 8px; text-align: left; display: flex; gap: 6px; align-items: center; }
 .tuck::before { content: ""; flex: none; width: 12px; height: 12px; border: 1.5px solid var(--muted); border-radius: 3px; box-sizing: border-box; }
 .tuck[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .tuck[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
@@ -72,24 +79,25 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 button:disabled { cursor: default; opacity: 0.55; }
 
 .finish { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
-.finish button { font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: 6px; padding: 11px 20px; cursor: pointer; }
+.finish button { font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: 6px; min-height: 48px; padding: 0 20px; cursor: pointer; }
 .finish p { margin: 0; color: var(--muted); max-width: 30em; }
-@media (prefers-reduced-motion: reduce) { .photo img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .photo img, .toast { transition: none; } }
 </style>
 
 <div class="wrap">
   <h1>지금 입을 수 있는 옷</h1>
-  <p class="lead">전부 <b>맞음</b>으로 시작해요. 끼거나 안 맞는 옷만 눌러 주세요. 셔츠는 빼입으면 어색한 옷에 <b>넣어서만 입어요</b>를 켜 주세요. 누르는 즉시 저장돼요.</p>
+  <p class="lead">옷장에 적힌 상태에서 시작해요. 달라진 옷만 눌러 주세요. <b>새 옷</b> 배지가 붙은 옷은 아직 입어 본 적이 없는 옷이라, 맞으면 <b>맞음</b>을 눌러 확인해 주세요. 셔츠는 빼입으면 어색한 옷에 <b id="tuck-name">넣입 전용</b>을 켜 주세요. 누르는 즉시 저장돼요.</p>
+  <p class="guide">다 고르면 Claude에게 <b>'착용 체크 반영해줘'</b>라고 말하면 옷장에 반영됩니다.</p>
 
   <div class="bar">
     <nav class="tabs" id="tabs" aria-label="구역"></nav>
     <div class="tally" aria-live="polite">
       <span class="t-no">안 맞음 <b id="n-no">0</b></span>
       <span class="t-tight">끼임 <b id="n-tight">0</b></span>
-      <span>넣입 전용 <b id="n-tuck">0</b></span>
+      <span id="t-tuck">넣입 전용 <b id="n-tuck">0</b></span>
+      <span>아직 안 본 새 옷 <b id="n-new">0</b></span>
     </div>
   </div>
-  <p class="status" id="status" role="status">저장된 체크를 불러오는 중이에요.</p>
 
   <div id="sections"></div>
 
@@ -98,17 +106,28 @@ button:disabled { cursor: default; opacity: 0.55; }
     <p id="done-note">끝까지 보셨으면 눌러 주세요. 표시한 내용으로 추천에서 안 맞는 옷을 빼요.</p>
   </div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const DATA = /*__DATA__*/null;
-const SLOTS = [["bottom", "하의"], ["top", "상의"], ["outer", "아우터"]];
+const SLOTS = ["bottom", "top", "outer"].map((k) => [k, DATA.labels.slots[k]]);
+const TUCK_ONLY = DATA.labels.tuck_only;
 const FIT = [["ok", "맞음"], ["tight", "끼임"], ["no", "안 맞음"]];
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+$("tuck-name").textContent = TUCK_ONLY;
 
+const byId = {};       // id -> 옷장에서 온 항목
 const state = {};      // id -> { fit: "ok"|"tight"|"no", tuck: bool }
-const cards = {};      // id -> { card, badge, seg: {v: button}, tuck: button|null }
+const hasDoc = {};     // id -> 저장소 문서에 fit(맞음/끼임/안 맞음)이 적혀 있는지(있으면 옷장 상태보다 앞섭니다)
+const cards = {};      // id -> { card, badge, segs: {v: button}, tuck: button|null }
 let db = null, ready = false;
+
+/* 저장소에 문서가 없는 옷의 시작 상태: 옷장(wardrobe.yaml)에 적힌 그대로 */
+function fromCloset(it) {
+  return { fit: it.fits_now === "tight" ? "tight" : it.fits_now === "too_small" ? "no" : "ok", tuck: it.tuck === "prefer" };
+}
+const isNew = (id) => byId[id].fits_now === "unchecked" && !hasDoc[id];
 
 function render() {
   for (const [slot, label] of SLOTS) {
@@ -117,15 +136,15 @@ function render() {
     $("tabs").append(tab);
     const sec = el("section"); sec.id = slot;
     const h2 = el("h2", "", label); h2.append(el("small", "", items.length + "벌"));
-    const grid = el("div", "grid");
+    const grid = el("div", "grid"); grid.id = "grid-" + slot;
     for (const it of items) grid.append(card(it));
     sec.append(h2, grid); $("sections").append(sec);
   }
 }
 
 function card(it) {
-  state[it.id] = { fit: "ok", tuck: false };
-  const c = el("article", "card"); c.dataset.fit = "ok";
+  byId[it.id] = it; state[it.id] = fromCloset(it); hasDoc[it.id] = false;
+  const c = el("article", "card"); c.dataset.fit = "ok"; c.dataset.id = it.id;
   const photo = el("div", "photo");
   const img = el("img"); img.src = it.photo; img.alt = it.name; img.loading = "lazy"; img.decoding = "async";
   const badge = el("span", "badge"); badge.hidden = true;
@@ -136,14 +155,14 @@ function card(it) {
   const segs = {};
   for (const [v, label] of FIT) {
     const b = el("button", "", label); b.type = "button"; b.id = "fit-" + it.id + "-" + v; b.dataset.v = v; b.disabled = true;
-    b.setAttribute("aria-pressed", String(v === "ok"));
+    b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", () => change(it.id, { fit: v }));
     segs[v] = b; seg.append(b);
   }
   c.append(photo, tag, name, seg);
   let tuck = null;
   if (it.tuckable) {
-    tuck = el("button", "tuck", "넣어서만 입어요"); tuck.type = "button"; tuck.id = "tuck-" + it.id; tuck.disabled = true;
+    tuck = el("button", "tuck", TUCK_ONLY); tuck.type = "button"; tuck.id = "tuck-" + it.id; tuck.disabled = true;
     tuck.setAttribute("aria-pressed", "false");
     tuck.addEventListener("click", () => change(it.id, { tuck: !state[it.id].tuck }));
     c.append(tuck);
@@ -153,11 +172,12 @@ function card(it) {
 }
 
 function paint(id) {
-  const s = state[id], k = cards[id];
+  const s = state[id], k = cards[id], fresh = isNew(id);
   k.card.dataset.fit = s.fit;
-  for (const [v] of FIT) k.segs[v].setAttribute("aria-pressed", String(v === s.fit));
-  k.badge.hidden = s.fit === "ok";
-  k.badge.textContent = s.fit === "no" ? "안 맞음" : s.fit === "tight" ? "끼임" : "";
+  k.card.dataset.new = fresh ? "1" : "0";
+  for (const [v] of FIT) k.segs[v].setAttribute("aria-pressed", String(v === s.fit && !fresh));
+  k.badge.hidden = s.fit === "ok" && !fresh;
+  k.badge.textContent = s.fit === "no" ? "안 맞음" : s.fit === "tight" ? "끼임" : fresh ? "새 옷" : "";
   if (k.tuck) k.tuck.setAttribute("aria-pressed", String(s.tuck));
 }
 
@@ -166,26 +186,45 @@ function tally() {
   $("n-no").textContent = all.filter((s) => s.fit === "no").length;
   $("n-tight").textContent = all.filter((s) => s.fit === "tight").length;
   $("n-tuck").textContent = all.filter((s) => s.tuck).length;
+  $("n-new").textContent = Object.keys(state).filter(isNew).length;
 }
 
-function say(text, warn) { $("status").textContent = text; $("status").classList.toggle("warn", !!warn); }
+/* 새 옷(아직 체크 안 한 옷)을 구역 맨 위로. 저장된 문서를 다 읽은 뒤 한 번만 하고, 누르는 동안엔 카드가 움직이지 않게 합니다 */
+function sortNewFirst() {
+  for (const [slot] of SLOTS) {
+    const grid = $("grid-" + slot);
+    const first = [...grid.children].filter((c) => isNew(c.dataset.id));
+    for (const c of first.reverse()) grid.prepend(c);
+  }
+}
 
-/* 저장: 옷 하나에 문서 하나(checks/<옷 id>). 기본값(맞음, 넣입 전용 아님)이면 문서를 지웁니다. 같은 문서는 한 번에 하나씩 씁니다. */
+/* 화면 아래 고정 알림. 오류나 안내(warn/keep)는 다음 알림이 올 때까지 남깁니다 */
+let toastTimer = 0;
+function say(text, warn, keep) {
+  const t = $("toast");
+  clearTimeout(toastTimer);
+  t.textContent = text; t.classList.toggle("warn", !!warn); t.classList.add("show");
+  if (!keep) toastTimer = setTimeout(() => t.classList.remove("show"), warn ? 6000 : 2200);
+}
+
+/* 저장: 옷 하나에 문서 하나(checks/<옷 id>). "맞음"도 {fit: "ok"}로 남깁니다(문서를 지우면 반영 때 '손대지 않음'이 되기 때문).
+   새 옷은 사용자가 맞음/끼임/안 맞음을 직접 고르기 전에는 fit을 쓰지 않습니다(넣입 전용만 켜도 '확인함'이 되면 안 되므로).
+   같은 문서는 한 번에 하나씩 씁니다. */
 const queue = {};
 function change(id, patch) {
   if (!ready) return;
   Object.assign(state[id], patch);
+  if (patch.fit) hasDoc[id] = true;
   paint(id); tally();
   const s = { ...state[id] };
+  const it = byId[id];
+  const body = {};
+  if (hasDoc[id] || it.fits_now !== "unchecked") body.fit = s.fit;   // 새 옷은 직접 고른 뒤에만 fit을 씁니다
+  if (it.tuckable && (s.tuck || it.tuck === "prefer")) body.tuck = s.tuck;   // 옷장에 prefer가 있으면 끄는 것도 남겨야 반영됨
   const ref = db.collection("checks").doc(id);
-  say("저장하는 중이에요.");
-  queue[id] = (queue[id] || Promise.resolve()).then(() => {
-    if (s.fit === "ok" && !s.tuck) return ref.delete();
-    const body = {};
-    if (s.fit !== "ok") body.fit = s.fit;
-    if (s.tuck) body.tuck = true;
-    return ref.set(body);
-  }).then(() => say("저장했어요."), () => say("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", true));
+  say("저장하는 중이에요.", false, true);
+  queue[id] = (queue[id] || Promise.resolve()).then(() => ref.set(body))
+    .then(() => say("저장했어요."), () => say("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", true));
 }
 
 function apply(snap) {
@@ -193,11 +232,16 @@ function apply(snap) {
   for (const d of snap.docs) {
     if (!state[d.id]) continue;
     const body = d.data() || {};
-    seen[d.id] = true;
-    state[d.id] = { fit: body.fit === "tight" || body.fit === "no" ? body.fit : "ok", tuck: body.tuck === true };
+    const base = fromCloset(byId[d.id]);
+    const hasFit = body.fit === "ok" || body.fit === "tight" || body.fit === "no";
+    seen[d.id] = true; hasDoc[d.id] = hasFit;
+    state[d.id] = {
+      fit: hasFit ? body.fit : base.fit,
+      tuck: typeof body.tuck === "boolean" ? body.tuck : base.tuck,
+    };
   }
   for (const id in state) {
-    if (!seen[id] && !snap.metadata.hasPendingWrites) state[id] = { fit: "ok", tuck: false };
+    if (!seen[id] && !snap.metadata.hasPendingWrites) { state[id] = fromCloset(byId[id]); hasDoc[id] = false; }
     paint(id);
   }
   tally();
@@ -213,18 +257,21 @@ function enable() {
 }
 
 async function start() {
-  render(); tally();
+  render();
+  for (const id in state) paint(id);
+  tally();
+  say("저장된 체크를 불러오는 중이에요.", false, true);
   db = window.claude && window.claude.use ? await window.claude.use("db") : null;
-  if (!db) { say("지금은 저장할 수 없어요. 로그인한 상태로 Claude에서 열어 주세요.", true); return; }
+  if (!db) { say("지금은 저장할 수 없어요. 로그인한 상태로 Claude에서 열어 주세요.", true, true); return; }
   let first = true;
-  const slow = setTimeout(() => { if (first) say("저장된 체크를 아직 불러오지 못했어요. 잠시 기다려 주세요.", true); }, 10000);
+  const slow = setTimeout(() => { if (first) say("저장된 체크를 아직 불러오지 못했어요. 잠시 기다려 주세요.", true, true); }, 10000);
   db.collection("checks").onSnapshot((snap) => {
     apply(snap);
     if (first && !snap.metadata.fromCache) {
-      first = false; clearTimeout(slow); enable();
-      say("눌러서 표시해 주세요. 누르는 즉시 저장돼요.");
+      first = false; clearTimeout(slow); sortNewFirst(); enable();
+      $("toast").classList.remove("show");   // 안내는 위의 설명에 있습니다. 토스트는 저장 결과에만 씁니다
     }
-  }, () => { clearTimeout(slow); say("저장소에 연결하지 못했어요. 페이지를 다시 열어 주세요.", true); });
+  }, () => { clearTimeout(slow); say("저장소에 연결하지 못했어요. 페이지를 다시 열어 주세요.", true, true); });
 
   db.doc("meta/done").onSnapshot((snap) => {
     const at = snap.exists && snap.data() && snap.data().at;

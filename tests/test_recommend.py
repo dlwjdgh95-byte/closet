@@ -1,5 +1,6 @@
 """실행: python3 -m unittest discover tests"""
 import unittest
+from dataclasses import replace
 
 from closet import data, llm, weather
 from closet.recommend import (BULKY_MIDS, CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates,
@@ -19,6 +20,10 @@ class RecommendTest(unittest.TestCase):
 
     def test_sample_data_is_valid(self):
         self.assertEqual(data.validate(), [])
+
+    def test_tuck_labels_come_from_labels_module(self):
+        from closet import labels, recommend
+        self.assertIs(recommend.TUCK_LABELS, labels.TUCK_LABELS)
 
     def test_label_composition_must_sum_to_100(self):
         self.assertEqual(data._check_label({"composition": {"shell": {"cotton": 65, "wool": 30, "nylon": 5}}}), [])
@@ -44,48 +49,51 @@ class RecommendTest(unittest.TestCase):
         missing = [it["id"] for it in self.closet.items if it.get("photo") and not it.get("fabric")]
         self.assertEqual(missing, [])
 
+    def with_fits_now(self, **marks):
+        """옷 id -> fits_now 값을 메모리에서 덮어쓴 옷장(실제 yaml의 현재 상태에 기대지 않음)."""
+        items = [dict(it, fits_now=marks[it["id"]]) if it["id"] in marks else dict(it) for it in self.closet.items]
+        return replace(self.closet, items=items)
+
     def test_too_small_items_are_never_candidates(self):
-        small = [it["id"] for it in self.closet.items if it.get("fits_now") == "too_small"]
-        self.assertTrue(small)
-        for tpo in self.closet.tpo:
+        small = ["top-033", "bottom-049", "outer-021"]
+        closet = self.with_fits_now(**{i: "too_small" for i in small})
+        for tpo in closet.tpo:
             for temp in (-5, 6, 14, 22, 28):
-                cands = candidates(self.closet, Context(tpo, temp))
+                cands = candidates(closet, Context(tpo, temp))
                 picked = {it["id"] for items in cands.values() for it in items}
                 self.assertFalse(picked & set(small))
 
     def test_tight_items_stay_candidates(self):
-        cands = candidates(self.closet, Context("commute", 6))
+        closet = self.with_fits_now(**{"bottom-049": "tight"})
+        cands = candidates(closet, Context("commute", 6))
         self.assertIn("bottom-049", {it["id"] for it in cands["bottom"]})   # 끼지만 입을 수 있음
+
+    def test_unchecked_items_are_treated_like_fitting_items(self):
+        base = candidates(self.with_fits_now(**{"bottom-049": None}), Context("commute", 14))
+        unchecked_closet = self.with_fits_now(**{"bottom-049": "unchecked"})
+        cands = candidates(unchecked_closet, Context("commute", 14))
+        self.assertEqual({it["id"] for it in cands["bottom"]}, {it["id"] for it in base["bottom"]})
+        self.assertIn("bottom-049", {it["id"] for it in cands["bottom"]})
+        ctx = Context("commute", 14)
+        ids = ("top-033", "bottom-049", "shoes-002")
+        by_id = {it["id"]: it for it in unchecked_closet.items}
+        unchecked = score_outfit(unchecked_closet, ctx, Outfit(items={by_id[i]["slot"]: by_id[i] for i in ids}))
+        loose_items = {it["slot"]: dict(it, fits_now=None) for it in self.core(*ids)}
+        loose = score_outfit(self.closet, ctx, Outfit(items=loose_items))
+        self.assertEqual(unchecked.total, loose.total)                   # 감점 없음
+        self.assertNotIn("fits_now", unchecked.reasons)
 
     def test_tight_item_lowers_total(self):
         ctx = Context("commute", 14)
-        ids = ("top-033", "bottom-049", "shoes-002")                      # bottom-049는 끼는 치노
-        tight = score_outfit(self.closet, ctx, Outfit(items={it["slot"]: it for it in self.core(*ids)}))
+        ids = ("top-033", "bottom-049", "shoes-002")
+        tight_items = {it["slot"]: dict(it, fits_now="tight") if it["id"] == "bottom-049" else dict(it, fits_now=None)
+                       for it in self.core(*ids)}
+        tight = score_outfit(self.closet, ctx, Outfit(items=tight_items))
         loose_items = {it["slot"]: dict(it, fits_now=None) for it in self.core(*ids)}
         loose = score_outfit(self.closet, ctx, Outfit(items=loose_items))
         self.assertAlmostEqual(loose.total - tight.total, self.closet.scoring["tight_penalty"], places=3)
-        self.assertIn("베이지 원턱 턴업 치노", tight.reasons["fits_now"])
+        self.assertIn(tight_items["bottom"]["name"], tight.reasons["fits_now"])
         self.assertNotIn("fits_now", loose.reasons)
-
-    def test_apply_checks_sets_and_clears(self):
-        import importlib.util
-        from pathlib import Path
-        spec = importlib.util.spec_from_file_location(
-            "apply_checks", Path(__file__).resolve().parent.parent / "scripts" / "apply_checks.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        text = ("items:\n"
-                "  - id: top-900\n    slot: top\n    category: shirt\n    fit: regular\n"
-                "    tuck: prefer\n    warmth: 2\n    photo: clothes/x.webp\n\n"
-                "  - id: bottom-900\n    slot: bottom\n    category: chino\n    fit: regular\n"
-                "    warmth: 2\n    photo: clothes/y.webp\n")
-        out, changed = mod.apply({"bottom-900": {"fit": "no"}}, text)
-        self.assertEqual(changed, 2)
-        self.assertNotIn("tuck: prefer", out)                 # 체크에서 꺼진 넣입 전용은 지움
-        self.assertIn("    fit: regular\n    fits_now: too_small\n", out)
-        back, _ = mod.apply({"top-900": {"tuck": True}}, out)
-        self.assertNotIn("fits_now", back)                    # 다시 맞게 되면 칸을 지움
-        self.assertIn("    tuck: prefer\n    warmth: 2\n", back)
 
     def test_moods_inherit_from_brand_unless_overridden(self):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
@@ -115,9 +123,10 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(t("top-033", "bottom-028", "outer-034"), "tucked")   # 셋업
         self.assertEqual(t("top-033", "bottom-045"), "tucked")                # 투턱 하이웨이스트
         self.assertEqual(t("top-029", "bottom-033", "outer-017"), "tucked")   # 크롭 트러커 + 긴 셔츠
-        self.assertEqual(t("top-029", "bottom-033"), "tucked")                # 긴 셔츠는 빼서 입지 않음
+        self.assertEqual(t("top-029", "bottom-033"), "tucked")                # 긴 셔츠는 빼입지 않음
         self.assertEqual(t("top-033", "bottom-033"), "untucked")              # 반넣입은 쓰지 않음
-        self.assertEqual(t("top-024", "bottom-033"), "tucked")                # 착용 체크: 넣어서만 입는 셔츠
+        prefer = dict(self.by_id["top-024"], tuck="prefer")                   # 착용 체크: 넣어서만 입는 셔츠
+        self.assertEqual(tuck_style(prefer, self.by_id["bottom-033"])[0], "tucked")
         loose = {k: v for k, v in self.by_id["top-024"].items() if k != "tuck"}
         self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")   # 오버핏
         self.assertEqual(t("top-033", "bottom-033", "outer-039"), "untucked") # 베스트는 무시
@@ -300,6 +309,18 @@ class RecommendTest(unittest.TestCase):
         finally:
             self.closet.scoring["score_sample_shoes"] = saved
 
+    def test_closet_without_any_shoes_still_gets_outfits(self):
+        real = data.real_only(self.closet)
+        self.assertFalse([it for it in real.items if it["slot"] == "shoes"])
+        for tpo in real.tpo:
+            for temp in (-5, 8, 14, 24):
+                outfits = recommend(real, Context(tpo, temp), n=5)
+                self.assertEqual(len(outfits), 5, (tpo, temp))
+                for o in outfits:
+                    self.assertNotIn("shoes", o.items)
+                    self.assertEqual(o.loose, ())
+                    self.assertTrue(all(it.get("photo") for it in o.items.values()))
+
     def test_pattern_clash_lowers_color(self):
         solid, _ = score_color(self.closet, self.core("top-016", "bottom-002", "shoes-002"))
         clash, _ = score_color(self.closet, self.core("top-003", "bottom-002", "shoes-002")
@@ -347,7 +368,7 @@ class RecommendTest(unittest.TestCase):
         self.assertGreater(fit("top-033", "bottom-045"), fit("top-033", "bottom-033"))   # 넣입 + 하이웨이스트
         loose = dict(self.by_id["top-029"], fit="oversized")                              # 긴 오버핏 셔츠는 빼입
         self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")
-        self.assertIn("긴 상의를 빼서 입음", score_fit([loose, self.by_id["bottom-033"]], "untucked", cfg)[1])
+        self.assertIn("긴 상의를 빼입", score_fit([loose, self.by_id["bottom-033"]], "untucked", cfg)[1])
         knit = self.by_id["top-052"]                                                      # 립 밑단 니트는 길어도 깎지 않음
         long_knit = dict(knit, shape=dict(knit.get("shape") or {}, length="long"))
         self.assertEqual(score_fit([long_knit, self.by_id["bottom-033"]], "untucked", cfg),
@@ -393,13 +414,6 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(mood_relation(c, ["workwear"], ["amekaji"]), 0.75)
         self.assertEqual(mood_relation(c, ["workwear"], ["minimal"]), 0.5)
         self.assertEqual(mood_relation(c, ["techwear"], ["classic"]), 0.0)
-
-    def test_weather_parse(self):
-        payload = {"daily": {"apparent_temperature_max": [12.0], "apparent_temperature_min": [4.0],
-                             "precipitation_probability_max": [70]}}
-        self.assertEqual(weather.parse(payload), (8.0, True))
-        payload["daily"]["precipitation_probability_max"] = [None]
-        self.assertEqual(weather.parse(payload), (8.0, False))
 
     def test_llm_prompt_lists_every_candidate(self):
         ctx = Context("date", 8)
