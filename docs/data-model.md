@@ -181,6 +181,6 @@ TPO는 옷에 태그하지 않고 허용 격식 범위로 표현합니다. 코�
 지금 몸에 맞는지, 빼입으면 어색한 셔츠인지는 입는 사람만 아는 정보라서 누르는 페이지로 받습니다.
 
 - `python3 scripts/build_check.py`가 실제 옷을 `web/check.html`에 넣어 `web/dist/check.html`과 그 옆 `clothes/` 사진 폴더를 만듭니다.
-- 페이지는 옷마다 `맞음 / 끼임 / 안 맞음`을 고르고, 셔츠는 `넣어서만 입어요`를 켤 수 있습니다. 항상 빼입는 옷(`tuck: never`)은 묻지 않습니다.
+- 페이지는 옷마다 `맞음 / 끼임 / 안 맞음`을 고르고, 셔츠는 `넣입 전용`를 켤 수 있습니다. 항상 빼입는 옷(`tuck: never`)은 묻지 않습니다.
 - 누른 값은 페이지 저장소의 `checks/<옷 id>` 문서에 쌓입니다: `{ fit: tight | no, tuck: true }`. 기본값(맞음, 넣입 전용 아님)인 옷은 문서가 없습니다.
 - 저장소를 옷마다 JSON 파일로 내려받아 `python3 scripts/apply_checks.py <checks 폴더>`를 돌리면 `wardrobe.yaml`에 옮겨집니다: `fit: tight` → `fits_now: tight`, `fit: no` → `fits_now: too_small`, `tuck: true` → `tuck: prefer`. 체크에서 풀린 값은 지워지므로, 몸이 바뀌면 다시 체크하고 다시 돌리면 됩니다.
