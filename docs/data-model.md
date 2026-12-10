@@ -47,7 +47,7 @@
 | `id` | `<접두어>-<세 자리 숫자>`, 고유. 접두어는 슬롯대로 `outer`·`top`·`bottom`·`shoes`, 액세서리는 `acc` (`acc-001`) | 옷을 가리키는 키: 셋업 짝(`setup_with`), 착용 체크 저장소(`checks/<옷 id>`), 사진 파일 이름(`clothes/<옷 id>.webp`), 코디 기록 |
 | `name` | 자유 | 표시 |
 | `slot` | 위 슬롯 중 하나 | 조합 뼈대 |
-| `category` | 자유 (`coat`, `shirt` 등) | 표시, 이후 세부 규칙 |
+| `category` | `closet/labels.py` `KIND`의 키 중 하나 (새 category는 먼저 거기에 추가) | 표시, 이후 세부 규칙 |
 | `brand` | `brands.yaml`의 키, 없으면 생략 | 무드·관점 상속 |
 | `color.primary` | `colors.yaml`의 키 | 색 조합 |
 | `color.secondary` | 선택, 패턴의 두 번째 색 | 색 조합 |

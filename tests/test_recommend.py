@@ -123,7 +123,7 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(t("top-033", "bottom-028", "outer-034"), "tucked")   # 셋업
         self.assertEqual(t("top-033", "bottom-045"), "tucked")                # 투턱 하이웨이스트
         self.assertEqual(t("top-029", "bottom-033", "outer-017"), "tucked")   # 크롭 트러커 + 긴 셔츠
-        self.assertEqual(t("top-029", "bottom-033"), "tucked")                # 긴 셔츠는 빼서 입지 않음
+        self.assertEqual(t("top-029", "bottom-033"), "tucked")                # 긴 셔츠는 빼입지 않음
         self.assertEqual(t("top-033", "bottom-033"), "untucked")              # 반넣입은 쓰지 않음
         prefer = dict(self.by_id["top-024"], tuck="prefer")                   # 착용 체크: 넣어서만 입는 셔츠
         self.assertEqual(tuck_style(prefer, self.by_id["bottom-033"])[0], "tucked")
@@ -368,7 +368,7 @@ class RecommendTest(unittest.TestCase):
         self.assertGreater(fit("top-033", "bottom-045"), fit("top-033", "bottom-033"))   # 넣입 + 하이웨이스트
         loose = dict(self.by_id["top-029"], fit="oversized")                              # 긴 오버핏 셔츠는 빼입
         self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")
-        self.assertIn("긴 상의를 빼서 입음", score_fit([loose, self.by_id["bottom-033"]], "untucked", cfg)[1])
+        self.assertIn("긴 상의를 빼입", score_fit([loose, self.by_id["bottom-033"]], "untucked", cfg)[1])
         knit = self.by_id["top-052"]                                                      # 립 밑단 니트는 길어도 깎지 않음
         long_knit = dict(knit, shape=dict(knit.get("shape") or {}, length="long"))
         self.assertEqual(score_fit([long_knit, self.by_id["bottom-033"]], "untucked", cfg),

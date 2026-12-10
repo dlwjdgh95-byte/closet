@@ -80,7 +80,7 @@ class ValidateTest(unittest.TestCase):
                          "source.unverified")
         self.assertError(self.check(self.top(source={"photo": "own", "label": "label", "extra": 1})), "source에 알 수 없는 칸")
         self.assertError(self.check(self.top(source="own")), "source")
-        ok = self.top(source={"photo": "online", "label": "none", "unverified": ["made_in", "composition"]})
+        ok = self.top(label=None, source={"photo": "online", "label": "none", "unverified": ["made_in", "composition"]})
         self.assertEqual(self.check(ok), [])
 
     def test_id_format_and_prefix(self):
@@ -93,6 +93,46 @@ class ValidateTest(unittest.TestCase):
 
     def test_unknown_top_level_key(self):
         self.assertError(self.check(self.top(colour="red")), "알 수 없는 칸 colour")
+
+    def test_unknown_top_level_key_on_real_item(self):
+        # 사진이 있는 실제 옷에 모르는 칸을 붙여도 잡혀야 합니다
+        errors = self.check(dict(REAL_TOP, extra=1))
+        self.assertError(errors, "알 수 없는 칸 extra")
+
+    def test_wrong_types_give_error_lines_not_tracebacks(self):
+        bad_values = ["black", ["a"], {"x": 1}, 5, True, [[1]], {"primary": ["black"]}]
+        fields = list(data.ITEM_KEYS) + ["source", "label", "fabric", "shape"]
+        for field in fields:
+            for v in bad_values:
+                with self.subTest(field=field, value=v):
+                    errors = self.check(dict(REAL_TOP, **{field: v}) if field != "photo"
+                                        else dict(REAL_TOP, photo=v), photos=[])
+                    self.assertIsInstance(errors, list)
+        nested = {"color": {"primary": ["x"], "secondary": {"a": 1}, "tone": [1], "secondary_hidden": []},
+                  "source": {"photo": [1], "label": {}, "unverified": [[1]]},
+                  "fabric": {"weave": [1], "weight": [1], "scale": {}, "guess": 5},
+                  "shape": {"length": [1], "guess": 5}, "label": {"composition": {"shell": {"cotton": [1]}},
+                                                                    "care": 1, "made_in": [1]},
+                  "mood_override": [["a"], {"b": 1}], "brand": ["uniqlo"], "setup_with": ["top-001"]}
+        for field, v in nested.items():
+            with self.subTest(field=field):
+                self.assertIsInstance(self.check(dict(REAL_TOP, **{field: v}), photos=[]), list)
+
+    def test_color_given_as_string_is_an_error(self):
+        self.assertError(self.check(self.top(color="black")), "color")
+
+    def test_real_item_label_block_must_match_source_label(self):
+        no_label = self.top(label=None, source={"photo": "own", "label": "label"})
+        self.assertError(self.check(no_label), "label 칸이 비어")
+        self.assertError(self.check(self.top(label={}, source={"photo": "own", "label": "online"})), "label 칸이 비어")
+        none_with_block = self.top(source={"photo": "own", "label": "none"})
+        self.assertError(self.check(none_with_block), "source.label이 none이면 label 칸이 없어야")
+        self.assertEqual(self.check(self.top(label=None, source={"photo": "own", "label": "none"})), [])
+
+    def test_orphan_photo_names_the_item_missing_photo(self):
+        top50 = self.top(id="top-050", photo=None, source=None, fabric=None)
+        errors = self.check(top50, photos=["clothes/top-050.webp"])
+        self.assertError(errors, "top-050: photo 칸이 빠져 샘플로 취급됩니다 (web/assets/clothes/top-050.webp 있음)")
 
     def test_unknown_category(self):
         self.assertError(self.check(self.top(category="spaceship")), "category")

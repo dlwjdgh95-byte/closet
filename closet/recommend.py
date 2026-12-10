@@ -135,7 +135,7 @@ def layered_warmth(closet, layers, mid=None):
 
 
 def can_take_inner(top, shirt):
-    """니트·맨투맨(top) 안에 이 셔츠를 받쳐 입을 수 있는지. 깃이 나오는 목선이고, 셔츠가 얇고 넣어 입을 수 있어야 합니다."""
+    """니트·맨투맨(top) 안에 이 셔츠를 받쳐 입을 수 있는지. 깃이 나오는 목선이고, 셔츠가 얇고 넣입이 가능해야 합니다."""
     return (top["category"] in ("knit", "sweatshirt") and shape(top)["neck"] in ("crew", "v", "half_zip")
             and shirt["category"] == "shirt" and shirt["warmth"] <= 2 and shirt.get("tuck") != "never"
             and FIT_WIDTH[shirt["fit"]] <= FIT_WIDTH[top["fit"]] + 1)
@@ -315,10 +315,10 @@ def proportion(by_slot, tuck, cfg):
         outer = None
     t, b = shape(top), shape(bottom)
     if tuck == "tucked" and b["waist"] != "belted":
-        return cfg.get("tucked_elastic", 0.4), "밴딩 허리에 넣어 입음"
+        return cfg.get("tucked_elastic", 0.4), "밴딩 허리에 넣입"
     if tuck == "untucked" and t["length"] == "long" and t["hem"] != "rib" \
-            and not (outer and shape(outer)["length"] == "long"):   # 립 밑단 니트·맨투맨은 길어도 빼서 입는 옷
-        return cfg.get("long_untucked", 0.4), "긴 상의를 빼서 입음"
+            and not (outer and shape(outer)["length"] == "long"):   # 립 밑단 니트·맨투맨은 길어도 빼입는 옷
+        return cfg.get("long_untucked", 0.4), "긴 상의를 빼입"
     waist_shown = tuck == "tucked" or t["length"] == "short" or (outer and shape(outer)["length"] == "cropped")
     if b["rise"] == "high" and waist_shown:
         return cfg.get("high_waist", 1.0), "허리선이 높아 비율이 좋음"
@@ -480,7 +480,7 @@ def score_outfit(closet, ctx, outfit, cache=None):
 # ---------- 3. 넣입/빼입 ----------
 
 def tuck_style(top, bottom, outer=None):
-    """상의를 넣어 입을지 정합니다. (tucked | untucked, 이유). 위 규칙부터 먼저 적용합니다.
+    """상의를 넣입으로 할지 빼입으로 할지 정합니다. (tucked | untucked, 이유). 위 규칙부터 먼저 적용합니다.
 
     표시만 하고 점수에는 넣지 않습니다. 모양 속성 대부분이 사진 추정값이라 순위를 흔들지 않게 합니다.
     """
@@ -494,7 +494,7 @@ def tuck_style(top, bottom, outer=None):
     if top.get("tuck") == "prefer":
         return "tucked", "넣입는 옷"
     if top["category"] == "shirt" and t["length"] == "long" and top["fit"] != "oversized":
-        return "tucked", "긴 셔츠"                  # 사용자 기준: 긴 셔츠는 빼서 입으면 어색함
+        return "tucked", "긴 셔츠"                  # 사용자 기준: 긴 셔츠는 빼입으면 어색함
     if t["hem"] == "rib":
         return "untucked", "밑단이 립(시보리)"
     if top.get("warmth", 0) >= 4:

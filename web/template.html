@@ -533,6 +533,7 @@ function renderOutfit(o) {
 function sync() {
   $("temp-out").textContent = $("temp").value + "℃";
   $("empty").hidden = outfits().length > 0;
+  $("next").hidden = !state.open || !outfits().length;   // 코디가 없으면 넘길 것도 없음
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -586,7 +587,7 @@ function close() {
 function shell() {
   const closed = !state.open && !state.busy;
   $("hint").style.opacity = closed ? 1 : 0;
-  $("next").hidden = !state.open;
+  $("next").hidden = !state.open || !outfits().length;
 }
 
 async function pull() {
@@ -721,7 +722,8 @@ function wxConditions(v, tpo) {
   const limit = DATA.weather.rain_probability;
   const day = v.dayRain >= limit, night = v.nightRain >= limit;
   const rain = rule.rain === "day" ? day : rule.rain === "night" ? night : day || night;
-  return { feel: Math.round(feel), rain };
+  // 파이썬(closet.recommend)은 반올림하지 않은 평균을 경계(정수)와 견줍니다. 슬라이더는 정수 단계이므로 내림해야 같은 행이 골라집니다 (6.5 -> 6, -0.5 -> -1)
+  return { feel: Math.floor(feel), rain };
 }
 
 function wxStatus() {

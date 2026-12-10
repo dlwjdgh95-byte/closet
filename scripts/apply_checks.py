@@ -105,6 +105,11 @@ def main(argv=None):
             checks[f.stem] = json.loads(f.read_text(encoding="utf-8"))
         except ValueError as e:
             warnings.append(f"{f.stem}: JSON을 읽지 못해 건너뜁니다({e})")
+    if not checks:
+        for w in warnings:
+            print(f"경고: {w}")
+        print("읽을 수 있는 체크 파일이 하나도 없습니다. 아무것도 바꾸지 않았습니다.", file=sys.stderr)
+        return 1
     text, changes, more = apply(checks, WARDROBE.read_text(encoding="utf-8"))
     for w in warnings + more:
         print(f"경고: {w}")

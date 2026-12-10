@@ -108,6 +108,14 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.wardrobe.read_text(encoding="utf-8"), WARDROBE)
         self.assertFalse(self.wardrobe.with_name("wardrobe.yaml.bak").exists())
 
+    def test_only_unreadable_json_exits_1_and_touches_nothing(self):
+        (self.folder / "top-900.json").write_text("{nope", encoding="utf-8")
+        code, out = self.run_main(self.folder, "--write")
+        self.assertEqual(code, 1)
+        self.assertIn("top-900", out)
+        self.assertEqual(self.wardrobe.read_text(encoding="utf-8"), WARDROBE)
+        self.assertFalse(self.wardrobe.with_name("wardrobe.yaml.bak").exists())
+
     def test_preview_does_not_write(self):
         (self.folder / "bottom-900.json").write_text(json.dumps({"fit": "ok"}), encoding="utf-8")
         code, out = self.run_main(self.folder)

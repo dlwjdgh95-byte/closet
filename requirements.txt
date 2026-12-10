@@ -1,4 +1,5 @@
 pyyaml
 pillow
 # 누끼 사진 만들기(scripts/cutout.py)에만 필요합니다. 추천·검증·페이지 만들기에는 없어도 됩니다.
-rembg
+rembg[cpu]
+# 카드 PNG(scripts/daily_card.py)는 Node.js와 Playwright가 필요합니다(선택). `--no-png`를 주면 필요 없습니다.

@@ -119,7 +119,7 @@ $("tuck-name").textContent = TUCK_ONLY;
 
 const byId = {};       // id -> 옷장에서 온 항목
 const state = {};      // id -> { fit: "ok"|"tight"|"no", tuck: bool }
-const hasDoc = {};     // id -> 저장소에 문서가 있는지(있으면 옷장 상태보다 앞섭니다)
+const hasDoc = {};     // id -> 저장소 문서에 fit(맞음/끼임/안 맞음)이 적혀 있는지(있으면 옷장 상태보다 앞섭니다)
 const cards = {};      // id -> { card, badge, segs: {v: button}, tuck: button|null }
 let db = null, ready = false;
 
@@ -208,16 +208,18 @@ function say(text, warn, keep) {
 }
 
 /* 저장: 옷 하나에 문서 하나(checks/<옷 id>). "맞음"도 {fit: "ok"}로 남깁니다(문서를 지우면 반영 때 '손대지 않음'이 되기 때문).
+   새 옷은 사용자가 맞음/끼임/안 맞음을 직접 고르기 전에는 fit을 쓰지 않습니다(넣입 전용만 켜도 '확인함'이 되면 안 되므로).
    같은 문서는 한 번에 하나씩 씁니다. */
 const queue = {};
 function change(id, patch) {
   if (!ready) return;
   Object.assign(state[id], patch);
-  hasDoc[id] = true;
+  if (patch.fit) hasDoc[id] = true;
   paint(id); tally();
   const s = { ...state[id] };
   const it = byId[id];
-  const body = { fit: s.fit };
+  const body = {};
+  if (hasDoc[id] || it.fits_now !== "unchecked") body.fit = s.fit;   // 새 옷은 직접 고른 뒤에만 fit을 씁니다
   if (it.tuckable && (s.tuck || it.tuck === "prefer")) body.tuck = s.tuck;   // 옷장에 prefer가 있으면 끄는 것도 남겨야 반영됨
   const ref = db.collection("checks").doc(id);
   say("저장하는 중이에요.", false, true);
@@ -231,9 +233,10 @@ function apply(snap) {
     if (!state[d.id]) continue;
     const body = d.data() || {};
     const base = fromCloset(byId[d.id]);
-    seen[d.id] = true; hasDoc[d.id] = true;
+    const hasFit = body.fit === "ok" || body.fit === "tight" || body.fit === "no";
+    seen[d.id] = true; hasDoc[d.id] = hasFit;
     state[d.id] = {
-      fit: body.fit === "ok" || body.fit === "tight" || body.fit === "no" ? body.fit : base.fit,
+      fit: hasFit ? body.fit : base.fit,
       tuck: typeof body.tuck === "boolean" ? body.tuck : base.tuck,
     };
   }
@@ -266,7 +269,7 @@ async function start() {
     apply(snap);
     if (first && !snap.metadata.fromCache) {
       first = false; clearTimeout(slow); sortNewFirst(); enable();
-      say("눌러서 표시해 주세요. 누르는 즉시 저장돼요.");
+      $("toast").classList.remove("show");   // 안내는 위의 설명에 있습니다. 토스트는 저장 결과에만 씁니다
     }
   }, () => { clearTimeout(slow); say("저장소에 연결하지 못했어요. 페이지를 다시 열어 주세요.", true, true); });
 
