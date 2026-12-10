@@ -6,6 +6,17 @@ import sys
 from . import data, llm, weather
 from .recommend import AXIS_LABELS, SHOWN_SLOTS, TUCK_LABELS, Context, recommend, target_warmth
 
+
+def _count(text):
+    try:
+        n = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r}는 정수가 아닙니다")
+    if not 1 <= n <= 50:
+        raise argparse.ArgumentTypeError("1~50 사이여야 합니다")
+    return n
+
+
 SLOT_LABELS = {"outer": "아우터", "mid": "안에", "top": "상의", "inner": "안 셔츠", "bottom": "하의",
                "shoes": "신발", "accessory": "액세서리"}
 
@@ -19,7 +30,7 @@ def main(argv=None):
     p.add_argument("--rain", action="store_true", help="비 오는 날")
     p.add_argument("--lat", type=float, default=weather.SEOUL[0])
     p.add_argument("--lon", type=float, default=weather.SEOUL[1])
-    p.add_argument("-n", type=int, default=3, help="추천 개수")
+    p.add_argument("-n", type=_count, default=3, help="추천 개수(1~50)")
     p.add_argument("--json", action="store_true", help="JSON으로 출력")
     p.add_argument("--prompt", action="store_true", help="LLM에 넘길 프롬프트 출력")
     args = p.parse_args(argv)
