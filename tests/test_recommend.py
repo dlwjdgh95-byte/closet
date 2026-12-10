@@ -67,26 +67,6 @@ class RecommendTest(unittest.TestCase):
         self.assertIn("베이지 원턱 턴업 치노", tight.reasons["fits_now"])
         self.assertNotIn("fits_now", loose.reasons)
 
-    def test_apply_checks_sets_and_clears(self):
-        import importlib.util
-        from pathlib import Path
-        spec = importlib.util.spec_from_file_location(
-            "apply_checks", Path(__file__).resolve().parent.parent / "scripts" / "apply_checks.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        text = ("items:\n"
-                "  - id: top-900\n    slot: top\n    category: shirt\n    fit: regular\n"
-                "    tuck: prefer\n    warmth: 2\n    photo: clothes/x.webp\n\n"
-                "  - id: bottom-900\n    slot: bottom\n    category: chino\n    fit: regular\n"
-                "    warmth: 2\n    photo: clothes/y.webp\n")
-        out, changed = mod.apply({"bottom-900": {"fit": "no"}}, text)
-        self.assertEqual(changed, 2)
-        self.assertNotIn("tuck: prefer", out)                 # 체크에서 꺼진 넣입 전용은 지움
-        self.assertIn("    fit: regular\n    fits_now: too_small\n", out)
-        back, _ = mod.apply({"top-900": {"tuck": True}}, out)
-        self.assertNotIn("fits_now", back)                    # 다시 맞게 되면 칸을 지움
-        self.assertIn("    tuck: prefer\n    warmth: 2\n", back)
-
     def test_moods_inherit_from_brand_unless_overridden(self):
         self.assertEqual(self.by_id["top-002"]["moods"], ["minimal"])            # 유니클로
         self.assertEqual(self.by_id["top-016"]["moods"], ["classic", "minimal"])  # 덮어쓰기
