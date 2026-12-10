@@ -1,10 +1,16 @@
 """매일 아침 '오늘의 코디' 카드.
 
-오늘 날씨(AccuWeather 낮·밤 체감기온과 강수확률)를 받아 상황(TPO)별로 실제 옷만 써서
-코디 5개를 고르고, 카드 PNG와 JSON을 만듭니다. 최근 며칠 추천한 옷은 뒤로 미룹니다.
+전날 밤 예보(AccuWeather 낮·밤 체감기온과 강수확률)를 받아 상황(TPO)별로 실제 옷만 써서
+하루 2안을 고르고, 카드 PNG와 JSON, '오늘의 착장' 페이지, 휴대폰 알림 문구를 만듭니다. 최근 며칠 추천한 옷은 뒤로 미룹니다.
 
-    python3 scripts/daily_card.py --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
-        [--date 2026-12-07] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
+    python3 scripts/daily_card.py --date 2026-12-07 --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
+        [--high 14 --low 5] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
+    python3 scripts/daily_card.py --date 2026-12-07 --failed "날씨를 받지 못했습니다"
+
+--date는 늘 필수입니다(전날 밤에 만들 때는 내일 날짜). --failed를 주면 날씨 인자 없이 '코디를 만들지 못했습니다' 페이지와
+알림만 쓰고, 기록(history)과 JSON은 건드리지 않습니다(어제 코디가 오늘 것처럼 남지 않게).
+쓰는 순서: JSON → 기록 → 페이지 → 알림 → PNG. PNG만 실패하면 경고를 내고 종료 코드 3으로 끝나며 앞의 넷은 남습니다.
+종료 코드: 0 정상, 2 인자 오류, 3 PNG만 실패.
 
 배분(하루 2안): 평일 출퇴근 1 + 저녁 약속 1(친목·데이트 번갈아), 주말 친목 1·데이트 1.
 기온과 비는 data/weather.yaml의 rules(closet.weather.conditions)로 정합니다.
@@ -27,6 +33,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from closet import data  # noqa: E402
 from closet import weather as wx  # noqa: E402
+from closet.labels import DEGREE  # noqa: E402
 from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
 
 DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
@@ -295,9 +302,13 @@ def deg(x):
 
 
 def weather_line(weather, rain_probability=50):
-    rain = max(weather["day_rain"], weather["night_rain"])
-    rain_text = f"비 {rain:.0f}% (우산)" if rain >= rain_probability else "비 없음"
-    return f"낮 체감 {deg(weather['day_feel'])}°C · 밤 체감 {deg(weather['night_feel'])}°C · {rain_text}"
+    """카드 머리줄: 알림·페이지와 같은 최고·최저·비 다음에 낮·밤 체감."""
+    return (f"{headline(weather, rain_probability)} · "
+            f"체감 낮 {deg(weather['day_feel'])}{DEGREE} · 밤 {deg(weather['night_feel'])}{DEGREE}")
+
+
+def date_title(date):
+    return f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일"
 
 
 def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0):
@@ -308,7 +319,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
 
     return {
         "date": date.isoformat(),
-        "title": f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일",
+        "title": date_title(date),
         "weather": weather_line(weather, rain_probability),
         "planned": planned,
         "repeated": repeated,
@@ -330,8 +341,8 @@ def headline(weather, rain_probability=50):
     """최고·최저 기온과 비 확률 한 줄. 최고·최저가 없으면 체감기온으로 대신합니다."""
     hi = weather.get("high", weather["day_feel"])
     lo = weather.get("low", weather["night_feel"])
-    rain = max(weather["day_rain"], weather["night_rain"])
-    return f"최고 {deg(hi)}° 최저 {deg(lo)}° 비 {rain:.0f}%" + (" 우산" if rain >= rain_probability else "")
+    rain = wx.rain_chance(weather)
+    return f"최고 {deg(hi)}{DEGREE} 최저 {deg(lo)}{DEGREE} 비 {rain:.0f}%" + (" 우산" if rain >= rain_probability else "")
 
 
 def notify_text(payload, weather, rain_probability=50):
@@ -348,7 +359,7 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
     """휴대폰에서 보는 '오늘의 착장' 페이지. 사진을 안에 담은 HTML 한 장이라 그대로 게시합니다."""
     import base64
     e = html.escape
-    rain = max(weather["day_rain"], weather["night_rain"])
+    rain = wx.rain_chance(weather)
     sections = []
     for i, o in enumerate(payload["outfits"], 1):
         cells = []
@@ -365,7 +376,7 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
             cells.append(f'<figure><div class="ph">{img}</div><figcaption><span class="slot">{PAGE_SLOT_LABELS[slot]}</span>'
                          f'<span class="brand">{e(it["brand"].upper())}</span><span class="name">{e(it["name"])}</span>'
                          f'</figcaption></figure>')
-        sub = f'체감 {deg(o["temp"])}°' + (" · 비" if o["rain"] else "")
+        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "")
         badge = f'<span class="badge">{TUCK_WORDS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
         warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
         sections.append(f'<section><header><span class="n">{i}</span><div><h2>{e(o["tpo_label"])}</h2>'
@@ -373,10 +384,10 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
     hi = weather.get("high", weather["day_feel"])
     lo = weather.get("low", weather["night_feel"])
     umbrella = '<p class="umbrella">우산 챙기세요</p>' if rain >= rain_probability else ""
-    title = f'오늘의 착장'
+    title = f'오늘의 착장 · {payload["title"]}'
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
+<title>{e(title)}</title>
 <meta name="claude:search" content="오늘 날씨와 그 날씨에 맞춘 코디를 보여 주는 페이지. 최고·최저 기온과 비 확률, 상황별 옷 조합을 옷 사진과 함께 본다. 베이지 바탕의 세로 카드 모양. 오늘의 아웃핏, 데일리 룩.">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -406,15 +417,42 @@ figure{{margin:0 0 14px;min-width:0}}
 figcaption span{{display:block}}
 .slot{{font-size:12px;color:#8b7d70;margin-top:8px}}
 .brand{{font-size:12px;font-weight:700;color:#8a4a22;letter-spacing:.04em;margin-top:2px}}
-.name{{font-size:14px;margin-top:2px;line-height:1.35}}
+.name{{font-size:14px;margin-top:2px;line-height:1.35;word-break:keep-all}}
 footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
-</style></head><body><main>
+</style></head><body><main data-date="{payload["date"]}">
 <h1 class="date">{e(payload["title"])}</h1>
-<div class="wx"><div><b>{deg(hi)}°</b><span>최고</span></div><div><b>{deg(lo)}°</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
-<p class="feel">체감 낮 {deg(weather["day_feel"])}° · 밤 {deg(weather["night_feel"])}°</p>{umbrella}
+<div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
+<p class="feel">체감 낮 {deg(weather["day_feel"])}{DEGREE} · 밤 {deg(weather["night_feel"])}{DEGREE}</p>{umbrella}
 {"".join(sections)}
-<footer>전날 밤 10시 예보로 만든 추천입니다. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 골랐습니다. 신발은 아직 옷장에 없습니다.</footer>
+<footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 골랐습니다. 신발은 아직 옷장에 없습니다.</footer>
 </main></body></html>"""
+
+
+def render_failure_page(date, reason):
+    """코디를 못 만든 날의 '오늘의 착장' 페이지. 어제 코디가 오늘 것처럼 남지 않게 같은 자리에 덮어씁니다."""
+    e = html.escape
+    title = date_title(date)
+    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e("오늘의 착장 · " + title)}</title>
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#efe5d6;font-family:'Noto Sans KR',system-ui,sans-serif;color:#2b2420;-webkit-text-size-adjust:100%}}
+main{{max-width:720px;margin:0 auto;padding:28px 18px 40px;word-break:keep-all}}
+.date{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:30px;margin:0 0 14px;border-bottom:2px solid #2b2420;padding-bottom:14px}}
+.failed{{font-size:20px;font-weight:700;color:#a0522d;margin:22px 0 8px}}
+.reason{{font-size:15px;color:#4a3f38;margin:0;line-height:1.6}}
+footer{{font-size:12px;color:#6b5d52;padding-top:24px;line-height:1.6}}
+</style></head><body><main data-date="{date.isoformat()}" data-failed="1">
+<h1 class="date">{e(title)}</h1>
+<p class="failed">오늘 코디를 만들지 못했습니다</p>
+<p class="reason">{e(reason)}</p>
+<footer>어제 추천은 오늘 것이 아니라서 보이지 않게 했습니다.</footer>
+</main></body></html>"""
+
+
+def failure_notice(date, reason):
+    return f"{date_title(date)} · 코디를 만들지 못했습니다 · {reason}"
 
 
 def render_html(payload, assets=ROOT / "web" / "assets"):
@@ -437,7 +475,7 @@ def render_html(payload, assets=ROOT / "web" / "assets"):
                          f'<div class="brand">{e(it["brand"].upper())}</div><div class="name">{e(it["name"])}</div></div>')
         if "shoes" in o["loose"] or "shoes" not in o["items"]:
             no_shoes = True
-        sub = f'{o["tpo_label"]} · 체감 {deg(o["temp"])}°' + (" · 비" if o["rain"] else "")
+        sub = f'{o["tpo_label"]} · 체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "")
         warn = f'<div class="warn">{e(o["weather_note"])}</div>' if o["weather_gap"] else ""
         badge = f'<div class="badge">{TUCK_WORDS.get(o["tuck"], "")}</div>' if o["tuck"] else ""
         rows_html.append(
@@ -474,7 +512,7 @@ h1{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:44px;margin:0}}
 .note{{font-size:13px;color:#8b7d70;margin-top:10px}}
 .brand{{font-size:13px;font-weight:700;color:#8a4a22;margin-top:10px;letter-spacing:.04em}}
 .note+.brand{{margin-top:2px}}
-.name{{font-size:15px;margin-top:4px}}
+.name{{font-size:15px;margin-top:4px;word-break:keep-all}}
 footer{{display:flex;justify-content:space-between;font-size:14px;color:#6b5d52;padding-top:18px}}
 </style></head><body><div class="card">
 <header><h1>{e(payload["title"])} · 오늘의 {len(payload["outfits"])}안</h1><div class="wx">{e(payload["weather"])}</div></header>
@@ -509,23 +547,41 @@ def to_png(html_text, path):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="오늘의 코디 카드")
-    p.add_argument("--day-feel", type=float, required=True, help="낮 체감기온(AccuWeather RealFeel)")
-    p.add_argument("--night-feel", type=float, required=True, help="밤 체감기온")
-    p.add_argument("--day-rain", type=float, required=True, help="낮 강수확률(%%)")
-    p.add_argument("--night-rain", type=float, required=True, help="밤 강수확률(%%)")
+    p.add_argument("--date", type=dt.date.fromisoformat, required=True,
+                   help="카드의 날짜(YYYY-MM-DD). 전날 밤에 만들 때는 내일 날짜를 넣습니다")
+    p.add_argument("--failed", metavar="사유", default=None,
+                   help="코디를 만들지 못한 날: 날씨 인자 없이 실패 페이지와 알림만 씁니다(기록·JSON은 그대로)")
+    p.add_argument("--day-feel", type=float, help="낮 체감기온(AccuWeather RealFeel)")
+    p.add_argument("--night-feel", type=float, help="밤 체감기온")
+    p.add_argument("--day-rain", type=float, help="낮 강수확률(%%)")
+    p.add_argument("--night-rain", type=float, help="밤 강수확률(%%)")
     p.add_argument("--high", type=float, default=None, help="최고 기온(알림·페이지 표시용)")
     p.add_argument("--low", type=float, default=None, help="최저 기온(알림·페이지 표시용)")
-    p.add_argument("--date", type=dt.date.fromisoformat, default=None,
-                   help="카드의 날짜. 기본: 오늘(한국 시간). 전날 밤에 만들 때는 내일 날짜를 넣습니다")
     p.add_argument("--split", type=parse_split, default=None, help="예: commute=3,social=1,date=1")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
     p.add_argument("--no-png", action="store_true")
     args = p.parse_args(argv)
 
-    date = args.date or dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-    weather = {"day_feel": args.day_feel, "night_feel": args.night_feel,
-               "day_rain": args.day_rain, "night_rain": args.night_rain}
+    date = args.date
+    stem = f"{date:%m%d}_{WEEKDAYS[date.weekday()]}_코디"
+    page = args.out / "page" / "index.html"          # 매일 같은 자리에 덮어씀: '오늘의 착장' 페이지로 게시
+
+    if args.failed is not None:
+        page.parent.mkdir(parents=True, exist_ok=True)
+        reason = args.failed.strip() or "이유를 알 수 없습니다"
+        page.write_text(render_failure_page(date, reason), encoding="utf-8")
+        print(page)
+        notice = failure_notice(date, reason)
+        (args.out / f"{stem}_알림.txt").write_text(notice + "\n", encoding="utf-8")
+        print("알림:", notice)
+        return 0
+
+    names = ("day_feel", "night_feel", "day_rain", "night_rain")
+    missing = [f"--{n.replace('_', '-')}" for n in names if getattr(args, n) is None]
+    if missing:
+        p.error(f"날씨 인자가 필요합니다(또는 --failed): {', '.join(missing)}")
+    weather = {n: getattr(args, n) for n in names}
     if args.high is not None:
         weather["high"] = args.high
     if args.low is not None:
@@ -542,24 +598,28 @@ def main(argv=None):
     rows = pick(closet, todo, recent_avoid(history, date), recent_keys(history, date), recent_items(history, date))
     payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo))
 
-    args.out.mkdir(parents=True, exist_ok=True)
-    stem = f"{date:%m%d}_{WEEKDAYS[date.weekday()]}_코디"
-    (args.out / f"{stem}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    if not args.no_png:
-        to_png(render_html(payload), args.out / f"{stem}.png")
-        print(args.out / f"{stem}.png")
-    save_history(history_path, history, date, rows)
-    page = args.out / "page" / "index.html"          # 매일 같은 자리에 덮어씀: '오늘의 착장' 페이지로 게시
+    # 쓰는 순서: json → history → page → 알림 → png. png만 실패해도 앞의 넷은 남습니다.
     page.parent.mkdir(parents=True, exist_ok=True)
+    (args.out / f"{stem}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    save_history(history_path, history, date, rows)
     page.write_text(render_page(payload, weather, rain_p), encoding="utf-8")
     print(page)
     notice = notify_text(payload, weather, rain_p)
     (args.out / f"{stem}_알림.txt").write_text(notice + "\n", encoding="utf-8")
     print("알림:", notice)
     for i, o in enumerate(payload["outfits"], 1):
-        names = " / ".join(f'{it["brand"]} {it["name"]}' for s, it in o["items"].items() if s not in o["loose"])
-        print(f'{i}. [{o["tpo_label"]} {o["temp"]}°{" 비" if o["rain"] else ""}] {o["tuck_label"]} | {names}')
+        names_text = " / ".join(f'{it["brand"]} {it["name"]}' for s, it in o["items"].items() if s not in o["loose"])
+        print(f'{i}. [{o["tpo_label"]} {o["temp"]}{DEGREE}{" 비" if o["rain"] else ""}] {o["tuck_label"]} | {names_text}')
+    code = 0
+    if not args.no_png:
+        try:
+            to_png(render_html(payload), args.out / f"{stem}.png")
+            print(args.out / f"{stem}.png")
+        except Exception as exc:                     # 브라우저가 없거나 시간 초과 등
+            print(f"경고: 카드 PNG를 만들지 못했습니다({exc}). JSON·기록·페이지·알림은 저장했습니다.", file=sys.stderr)
+            code = 3
+    return code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
