@@ -2885,7 +2885,7 @@ items:
     color: { primary: ivory, tone: light }
     formality: 2
     fit: relaxed
-    fits_now: tight
+    fits_now: too_small
     shape: { rise: high, waist: belted }
     warmth: 3
     pattern: solid
