@@ -635,7 +635,7 @@ def recommend(closet, ctx, n=3, avoid=()):
             o.items["inner"] = shirt
             used[shirt["id"]] += 1
             o.reasons["layer"] = " · ".join(filter(None, [
-                o.reasons.get("layer"), f"{o.items['top']['name']} 안에 {shirt['name']}(넣어 입기)"]))
+                o.reasons.get("layer"), f"{o.items['top']['name']} 안에 {shirt['name']}(넣입)"]))
         if spare:
             o.items["shoes"], o.loose = pick_accessory(closet, o, spare, least=-1), ("shoes",)
         acc = pick_accessory(closet, o, cands.get("accessory", []))

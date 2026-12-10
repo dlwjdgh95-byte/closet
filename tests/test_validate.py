@@ -149,16 +149,40 @@ class RealOnlyTest(unittest.TestCase):
 
 
 class LabelsTest(unittest.TestCase):
-    def test_kind_covers_template_and_build_check(self):
-        import re
+    def test_screens_take_labels_from_labels_module(self):
+        """화면 낱말 사본이 없고, 빌드 결과가 closet.labels의 값을 그대로 싣는지."""
+        import importlib.util
+        import json
         from closet import labels
         root = Path(__file__).resolve().parent.parent
-        tpl = (root / "web" / "template.html").read_text(encoding="utf-8")
-        for k, v in re.findall(r'(\w+): "([^"]+)"', re.search(r"const KIND = \{(.*?)\};", tpl, re.S).group(1)):
-            self.assertEqual(labels.KIND.get(k), v, k)
-        bc = (root / "scripts" / "build_check.py").read_text(encoding="utf-8")
-        for k, v in re.findall(r'"(\w+)": "([^"]+)"', re.search(r"KIND = \{(.*?)\n\}", bc, re.S).group(1)):
-            self.assertEqual(labels.KIND.get(k), v, k)
+        self.assertNotIn("KIND = {", (root / "web" / "template.html").read_text(encoding="utf-8"))
+        self.assertNotIn("KIND = {", (root / "scripts" / "build_check.py").read_text(encoding="utf-8"))
+        for name in ("build_page", "build_check"):
+            spec = importlib.util.spec_from_file_location(name, root / "scripts" / f"{name}.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            page = mod.build()
+            page = page[0] if isinstance(page, tuple) else page
+            start = page.index('{"tpo"') if name == "build_page" else page.index('{"items"')
+            payload = json.JSONDecoder().raw_decode(page[start:].replace("<\\/", "</"))[0]
+            if name == "build_page":
+                self.assertEqual(payload["labels"]["kind"], labels.KIND)
+            else:
+                self.assertEqual(payload["labels"]["tuck_only"], labels.TUCK_ONLY)
+                self.assertEqual(payload["labels"]["slots"]["top"], labels.SLOT_LABELS["top"])
+                data_items = {it["id"]: it for it in data.load().items}
+                for it in payload["items"]:
+                    self.assertEqual(it["kind"], labels.kind(data_items[it["id"]]))
+                    self.assertIn("fits_now", it)
+
+    def test_old_tuck_words_are_gone(self):
+        root = Path(__file__).resolve().parent.parent
+        for folder in ("web", "scripts", "closet"):
+            for path in (root / folder).rglob("*"):
+                if path.suffix in (".py", ".html") and "assets" not in path.parts:
+                    text = path.read_text(encoding="utf-8")
+                    for word in ("넣어 입기", "빼서 입기", "넣어서만 입어요"):
+                        self.assertNotIn(word, text, f"{path}: {word}")
 
     def test_kind_and_tag(self):
         from closet import labels

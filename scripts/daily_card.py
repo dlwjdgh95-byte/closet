@@ -33,8 +33,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from closet import data  # noqa: E402
 from closet import weather as wx  # noqa: E402
-from closet.labels import DEGREE  # noqa: E402
-from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
+from closet.labels import DEGREE, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY, kind  # noqa: E402
+from closet.recommend import Context, recommend, target_warmth  # noqa: E402
 
 DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
 WEEKDAYS = "월화수목금토일"
@@ -289,10 +289,14 @@ def _trim_accessories(closet, rows):
 
 # ---------- 4. 카드 ----------
 
-TPO_LABELS = {"commute": "출퇴근", "social": "친목모임", "date": "데이트"}
 CARD_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
-SLOT_NOTES = {"mid": "아우터 안에", "inner": "니트 안에 · 넣어 입기"}
-TUCK_WORDS = {"tucked": "넣어 입기", "untucked": "빼서 입기"}
+
+
+def slot_label(slot, it):
+    """옷 칸 이름. 액세서리 칸은 옷 종류(머플러), 니트 안에 입는 셔츠는 넣입 전용임을 덧붙입니다."""
+    if slot == "accessory":
+        return it.get("kind") or SLOT_LABELS[slot]
+    return SLOT_LABELS[slot] + (f" · {TUCK_ONLY}" if slot == "inner" else "")
 
 
 def deg(x):
@@ -315,7 +319,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
-                "sample": not it.get("photo")}
+                "kind": kind(it), "sample": not it.get("photo")}
 
     return {
         "date": date.isoformat(),
@@ -326,7 +330,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "reused": reused,
         "cold": min(weather["day_feel"], weather["night_feel"]) <= -5,
         "outfits": [{
-            "tpo": r["tpo"], "tpo_label": TPO_LABELS.get(r["tpo"], r["tpo"]),
+            "tpo": r["tpo"], "tpo_label": closet.tpo[r["tpo"]]["label"],
             "temp": r["temp"], "rain": r["rain"],
             "tuck": r["outfit"].tuck, "tuck_label": TUCK_LABELS.get(r["outfit"].tuck, ""),
             "weather_gap": r["outfit"].weather_gap,
@@ -351,8 +355,6 @@ def notify_text(payload, weather, rain_probability=50):
 
 
 PAGE_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
-PAGE_SLOT_LABELS = {"outer": "아우터", "mid": "아우터 안에", "top": "상의", "inner": "니트 안에 · 넣어 입기",
-                    "bottom": "하의", "accessory": "액세서리"}
 
 
 def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "assets"):
@@ -361,6 +363,7 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
     e = html.escape
     rain = wx.rain_chance(weather)
     sections = []
+    no_shoes = any("shoes" not in o["items"] or "shoes" in o["loose"] for o in payload["outfits"])
     for i, o in enumerate(payload["outfits"], 1):
         cells = []
         for slot in PAGE_SLOTS:
@@ -373,11 +376,11 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
                 img = f'<img alt="" src="data:image/{kind};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
             else:
                 img = '<div class="nophoto">사진 없음</div>'
-            cells.append(f'<figure><div class="ph">{img}</div><figcaption><span class="slot">{PAGE_SLOT_LABELS[slot]}</span>'
-                         f'<span class="brand">{e(it["brand"].upper())}</span><span class="name">{e(it["name"])}</span>'
+            cells.append(f'<figure><div class="ph">{img}</div><figcaption><span class="slot">{slot_label(slot, it)}</span>'
+                         f'<span class="brand">{e(it["brand"])}</span><span class="name">{e(it["name"])}</span>'
                          f'</figcaption></figure>')
         sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "")
-        badge = f'<span class="badge">{TUCK_WORDS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
+        badge = f'<span class="badge">{TUCK_LABELS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
         warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
         sections.append(f'<section><header><span class="n">{i}</span><div><h2>{e(o["tpo_label"])}</h2>'
                         f'<p class="sub">{e(sub)}</p></div>{badge}</header>{warn}<div class="grid">{"".join(cells)}</div></section>')
@@ -416,7 +419,7 @@ figure{{margin:0 0 14px;min-width:0}}
 .nophoto{{color:#a99;font-size:13px}}
 figcaption span{{display:block}}
 .slot{{font-size:12px;color:#8b7d70;margin-top:8px}}
-.brand{{font-size:12px;font-weight:700;color:#8a4a22;letter-spacing:.04em;margin-top:2px}}
+.brand{{font-size:12px;font-weight:700;color:#8a4a22;margin-top:2px}}
 .name{{font-size:14px;margin-top:2px;line-height:1.35;word-break:keep-all}}
 footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
 </style></head><body><main data-date="{payload["date"]}">
@@ -424,7 +427,7 @@ footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
 <div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
 <p class="feel">체감 낮 {deg(weather["day_feel"])}{DEGREE} · 밤 {deg(weather["night_feel"])}{DEGREE}</p>{umbrella}
 {"".join(sections)}
-<footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 골랐습니다. 신발은 아직 옷장에 없습니다.</footer>
+<footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 골랐습니다.{" 신발은 아직 옷장에 없음." if no_shoes else ""}</footer>
 </main></body></html>"""
 
 
@@ -470,14 +473,14 @@ def render_html(payload, assets=ROOT / "web" / "assets"):
             photo = assets / it["photo"] if it.get("photo") else None
             img = (f'<img src="{photo.as_uri()}">' if photo and photo.is_file()
                    else '<div class="nophoto">사진 없음</div>')
-            note = f'<div class="note">{SLOT_NOTES[slot]}</div>' if slot in SLOT_NOTES else ""
+            note = f'<div class="note">{e(slot_label(slot, it))}</div>'
             cells.append(f'<div class="cell"><div class="ph">{img}</div>{note}'
-                         f'<div class="brand">{e(it["brand"].upper())}</div><div class="name">{e(it["name"])}</div></div>')
+                         f'<div class="brand">{e(it["brand"])}</div><div class="name">{e(it["name"])}</div></div>')
         if "shoes" in o["loose"] or "shoes" not in o["items"]:
             no_shoes = True
         sub = f'{o["tpo_label"]} · 체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "")
         warn = f'<div class="warn">{e(o["weather_note"])}</div>' if o["weather_gap"] else ""
-        badge = f'<div class="badge">{TUCK_WORDS.get(o["tuck"], "")}</div>' if o["tuck"] else ""
+        badge = f'<div class="badge">{TUCK_LABELS.get(o["tuck"], "")}</div>' if o["tuck"] else ""
         rows_html.append(
             f'<section class="row"><div class="num"><div class="n">{i}</div><div class="tpo">{e(sub)}</div>'
             f'{badge}{warn}</div><div class="cells" style="--k:{k}">{"".join(cells)}</div></section>')
@@ -510,7 +513,7 @@ h1{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:44px;margin:0}}
 .ph img{{max-width:92%;max-height:92%;object-fit:contain}}
 .nophoto{{color:#a99;font-size:14px}}
 .note{{font-size:13px;color:#8b7d70;margin-top:10px}}
-.brand{{font-size:13px;font-weight:700;color:#8a4a22;margin-top:10px;letter-spacing:.04em}}
+.brand{{font-size:13px;font-weight:700;color:#8a4a22;margin-top:10px}}
 .note+.brand{{margin-top:2px}}
 .name{{font-size:15px;margin-top:4px;word-break:keep-all}}
 footer{{display:flex;justify-content:space-between;font-size:14px;color:#6b5d52;padding-top:18px}}

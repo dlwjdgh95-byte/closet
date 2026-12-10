@@ -4,6 +4,7 @@ import json
 import sys
 
 from . import data, llm, weather
+from .labels import SLOT_LABELS
 from .recommend import AXIS_LABELS, SHOWN_SLOTS, TUCK_LABELS, Context, recommend, target_warmth
 
 
@@ -16,9 +17,6 @@ def _count(text):
         raise argparse.ArgumentTypeError("1~50 사이여야 합니다")
     return n
 
-
-SLOT_LABELS = {"outer": "아우터", "mid": "안에", "top": "상의", "inner": "안 셔츠", "bottom": "하의",
-               "shoes": "신발", "accessory": "액세서리"}
 
 
 def main(argv=None):
@@ -70,7 +68,7 @@ def main(argv=None):
                 it = o.items.get(slot)
                 if it:
                     brand = closet.brands.get(it.get("brand"), {}).get("name", "")
-                    print(f"   {SLOT_LABELS[slot]:<5} {it['name']}" + (f" ({brand})" if brand else ""))
+                    print(f"   {SLOT_LABELS[slot]:<7} {it['name']}" + (f" ({brand})" if brand else ""))
             print(f"   - 상의: {TUCK_LABELS[o.tuck]} ({o.reasons['tuck']})")
             if "layer" in o.reasons:
                 print(f"   - 겹쳐 입기: {o.reasons['layer']}")

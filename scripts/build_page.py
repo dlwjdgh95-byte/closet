@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT))
 
 from closet import data  # noqa: E402
 from closet import weather as wx  # noqa: E402
-from closet.recommend import TUCK_LABELS, Context, recommend, target_warmth  # noqa: E402
+from closet.labels import KIND  # noqa: E402
+from closet.recommend import Context, recommend, target_warmth  # noqa: E402
 
 PER_SCENARIO = 10
 
@@ -51,8 +52,6 @@ def build():
                                   and o.total >= outfits[0].total - margin - 1e-9)
                 scenarios[key] = [{
                     "items": {slot: it["id"] for slot, it in o.items.items()},
-                    "total": o.total, "scores": o.scores, "reasons": o.reasons,
-                    "tuck": TUCK_LABELS[o.tuck],
                 } for o in outfits]
                 used |= {it["id"] for o in outfits for it in o.items.values()}
     keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material", "photo")
@@ -60,6 +59,7 @@ def build():
         "tpo": {k: v["label"] for k, v in closet.tpo.items()},
         "warmth_by_temp": closet.scoring["warmth_by_temp"],
         "colors": {k: {"label": v["label"], "hex": v["hex"]} for k, v in closet.colors.items()},
+        "labels": {"kind": KIND},          # 낱말은 closet/labels.py 한 곳에서만 정의합니다
         "brands": {k: v["name"] for k, v in closet.brands.items()},
         "items": {it["id"]: {k: it[k] for k in keep if k in it}
                   for it in closet.items if it["id"] in used},

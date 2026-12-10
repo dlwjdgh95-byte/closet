@@ -111,6 +111,21 @@ class PickTest(unittest.TestCase):
         self.assertNotIn("사진 없음", html)
         self.assertEqual(html.count('class="n"'), 5)
 
+    def test_card_and_page_use_shared_words(self):
+        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+        payload = dc.to_json(self.closet, MON, WX, rows)
+        brands = {it["brand"] for o in payload["outfits"] for it in o["items"].values()}
+        for html in (dc.render_html(payload), dc.render_page(payload, WX)):
+            for old in ("넣어 입기", "빼서 입기"):
+                self.assertNotIn(old, html)
+            self.assertNotIn("text-transform", html)
+            self.assertNotIn("액세서리</", html)                 # 액세서리 칸은 옷 종류(머플러 등)
+            for brand in brands:
+                self.assertIn(f">{brand.replace(chr(39), '&#x27;')}<", html)   # brands.yaml name 그대로(대문자 변환 없음)
+            self.assertIn("℃", html)
+        self.assertEqual(payload["outfits"][0]["tpo_label"], self.closet.tpo[rows[0]["tpo"]]["label"])
+        self.assertTrue(all(it["kind"] for o in payload["outfits"] for it in o["items"].values()))
+
     def test_same_day_outfits_do_not_share_outer_and_top(self):
         for wx in (WX, {"day_feel": 5, "night_feel": -1, "day_rain": 0, "night_rain": 0}):
             rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
