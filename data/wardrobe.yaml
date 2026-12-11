@@ -642,6 +642,7 @@ items:
     formality: 2
     fit: relaxed
     shape: { length: regular, guess: [length] }
+    easy_only: true    # 무지 셔츠·니트, 넉넉한 하의하고만 (사용자 지시 12-11)
     warmth: 4
     pattern: other
     material: wool
@@ -1353,7 +1354,7 @@ items:
     color: { primary: navy, tone: dark }
     formality: 2
     fit: relaxed
-    shape: { length: short, hem: straight }
+    shape: { length: short, hem: straight, neck: half_zip }
     tuck: never
     warmth: 3
     pattern: solid
@@ -1380,7 +1381,7 @@ items:
     color: { primary: beige, secondary: brown, tone: medium }
     formality: 2
     fit: relaxed
-    shape: { length: short, hem: straight }
+    shape: { length: short, hem: straight, neck: half_zip }
     tuck: never
     warmth: 3
     pattern: solid

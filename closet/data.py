@@ -41,7 +41,7 @@ FIBER_ALIASES = {"polyamide": "nylon", "spandex": "polyurethane", "elastane": "p
 COMPOSITION_PARTS = ("shell", "lining", "sleeve_lining", "pocket_lining", "knee_lining", "fill", "rib",
                      "trim", "cuffs", "patch", "contrasting_detail", "button", "attached_fabric")
 ITEM_KEYS = ("id", "name", "slot", "category", "brand", "color", "formality", "warmth", "fit", "fits_now",
-             "pattern", "material", "fabric", "shape", "tuck", "mid", "mid_only", "setup_with",
+             "pattern", "material", "fabric", "shape", "tuck", "mid", "mid_only", "easy_only", "setup_with",
              "mood_override", "photo", "label", "source", "notes")
 ID_PREFIX = {"outer": "outer", "top": "top", "bottom": "bottom", "shoes": "shoes", "accessory": "acc"}
 # 소재 조합용 속성. 직조 사전은 data/fabrics.yaml.
@@ -213,6 +213,8 @@ def _check_shape(it, ids):
         errors.append("mid는 아우터에만, true 또는 false")
     if "mid_only" in it and not isinstance(it["mid_only"], bool):
         errors.append("mid_only는 true 또는 false")
+    if "easy_only" in it and not isinstance(it["easy_only"], bool):
+        errors.append("easy_only는 true 또는 false")
     if "setup_with" in it:
         mate = ids.get(it["setup_with"]) if isinstance(it["setup_with"], str) else None
         if not mate or mate.get("setup_with") != it.get("id"):
