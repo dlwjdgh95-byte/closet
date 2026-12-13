@@ -81,11 +81,14 @@ class StoredTest(unittest.TestCase):
             self.assertIn(dc._key(o), stored)
 
     def test_item_presets_contain_the_item_and_rain_skips_wet_ones(self):
-        for item_id, by_tpo in self.presets["items"].items():
-            for by_band in by_tpo.values():
-                for recs in by_band.values():
-                    for r in recs:
-                        self.assertIn(item_id, r["items"].values())
+        least = ps.item_min_score(self.closet)
+        for item_id, by_band in self.presets["items"].items():
+            for recs in by_band.values():
+                self.assertLessEqual(len(recs), ps.ITEM_EACH)
+                for r in recs:
+                    self.assertIn(item_id, r["items"].values())
+                    self.assertGreaterEqual(r["score"], least)        # 점수가 기준 이상인 코디만
+                    self.assertEqual(r["gap"], 0)
         wet = set(self.closet.scoring["rain_avoid_materials"])
         by_id = {it["id"]: it for it in self.closet.items}
         for r in ps.daily(self.presets, self.closet, "commute", 5, rain=True):
@@ -145,13 +148,12 @@ class ByItemTest(unittest.TestCase):
         got = dc.by_item(self.closet, self.presets, MON, WX)
         self.assertGreater(len(got), 30)
         for item_id, rows in got.items():
-            self.assertLessEqual(len(rows), dc.BY_ITEM_EACH * len(self.closet.tpo))
+            self.assertLessEqual(len(rows), ps.ITEM_EACH)
             for r in rows:
+                self.assertEqual(r["tpo"], ps.ANY)                        # 상황(출퇴근·데이트)을 나누지 않음
                 self.assertIn(item_id, [it["id"] for it in r["outfit"].items.values()])
 
-    def test_weekend_has_no_commute_and_hot_day_has_no_coats(self):
-        self.assertFalse(any(r["tpo"] == "commute" for rows in dc.by_item(self.closet, self.presets, SAT, WX).values()
-                             for r in rows))
+    def test_hot_day_has_no_coats(self):
         hot = dc.by_item(self.closet, self.presets, MON, dict(WX, day_feel=31, night_feel=27))
         by_id = {it["id"]: it for it in self.closet.items}
         self.assertFalse(any(by_id[i]["slot"] == "outer" for i in hot))
@@ -163,6 +165,7 @@ class MainTest(unittest.TestCase):
             code = dc.main(ARGS + list(extra) + ["--out", tmp])
             page = (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8")
             payload = (Path(tmp) / "1207_월_코디.json").read_text(encoding="utf-8")
+            self.history = (Path(tmp) / "history.json").exists()
         return code, page, payload
 
     def test_page_takes_outfits_from_presets_and_has_the_item_picker(self):
@@ -170,9 +173,17 @@ class MainTest(unittest.TestCase):
         code, page, payload = self.run_main()
         payload = json.loads(payload)
         self.assertEqual(code, 0)
+        self.assertFalse(self.history)                                    # 추천을 안 보여 주는 날은 기록도 안 남김
         self.assertEqual(payload["source"], "preset")
         self.assertEqual(len(payload["outfits"]), 2)
         self.assertIn("이 옷으로 입기", page)
+        self.assertIn("<details><summary>자켓", page)                     # 종류별로 접었다 펴기
+        self.assertIn("이 조합으로 결정", page)
+        self.assertIn('class="mine"', page)                               # 정한 코디가 뜨는 자리
+        self.assertFalse(payload["recommend"])                            # 위쪽 추천 2안은 뺌(사용자 결정 12-14)
+        self.assertNotIn('<span class="n">', page)
+        for it in payload["catalog"].values():
+            self.assertTrue(it["group"])
         self.assertIn('id="picker-data"', page)
         self.assertTrue(payload["by_item"])
         for rows in payload["by_item"].values():
@@ -186,6 +197,8 @@ class MainTest(unittest.TestCase):
         code, page, payload = self.run_main(["--live"])
         self.assertEqual((code, json.loads(payload)["source"]), (0, "live"))
         self.assertNotIn("이 옷으로 입기", page)
+        self.assertIn('<span class="n">', page)                           # 옷 고르기가 없으면 추천은 보여 줌
+        self.assertTrue(self.history)
         with tempfile.TemporaryDirectory() as tmp:
             stale = Path(tmp) / "presets.json"
             ps.save(dict(ps.load(), source="old"), stale)
@@ -194,6 +207,15 @@ class MainTest(unittest.TestCase):
                 code, page, payload = self.run_main(["--presets", str(stale)])
         self.assertEqual((code, json.loads(payload)["source"]), (0, "live"))
         self.assertIn("프리셋이 낡았습니다", err.getvalue())
+
+
+class GroupTest(unittest.TestCase):
+    def test_every_real_item_kind_has_a_group(self):
+        from closet.labels import OTHER_GROUP, group
+        closet = data.real_only(data.load())
+        for it in closet.items:
+            if it["slot"] in ("outer", "top", "bottom"):
+                self.assertNotEqual(group(it), OTHER_GROUP, it["category"])
 
 
 if __name__ == "__main__":

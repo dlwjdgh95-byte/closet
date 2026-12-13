@@ -4,7 +4,7 @@
 data/presets.json에 저장해 두고 매일은 그중 하나를 꺼내기만 합니다. 옷 한 벌을 지정했을 때의 코디도 같은 방식으로 저장합니다.
 
     daily[상황][구간]        그 구간의 코디 목록(좋은 순). 매일 카드가 여기서 꺼냅니다.
-    items[옷 id][상황][구간]  그 옷이 든 코디 목록. '이 옷으로 입기'가 여기서 꺼냅니다.
+    items[옷 id][구간]       그 옷이 든 코디 목록(상황 구분 없음, 점수가 item_min_score 이상인 것만). '이 옷으로 입기'가 여기서 꺼냅니다.
 
 비 오는 날은 따로 만들지 않고, 비에 약한 소재가 든 코디(wet)만 꺼낼 때 건너뜁니다.
 옷장이나 규칙을 바꾸면 `python3 scripts/build_presets.py`로 다시 만듭니다(scripts/sync.py가 함께 실행).
@@ -18,11 +18,12 @@ from .data import DATA_DIR
 from .recommend import Context, Outfit, bands, band_of, recommend
 
 PATH = DATA_DIR / "presets.json"
-VERSION = 1
+VERSION = 2
 SOURCES = ("wardrobe.yaml", "scoring.yaml", "tpo.yaml", "brands.yaml", "colors.yaml", "fabrics.yaml", "moods.yaml")
 CODE = ("recommend.py", "data.py")
 DAILY_EACH = 12      # 구간마다: 겹쳐 입기를 켠 것 12개 + 한 벌씩 입는 것 12개(겹치는 것은 한 번만)
-ITEM_EACH = 3        # 옷 한 벌마다 구간·상황별로 저장하는 코디 수
+ITEM_EACH = 8        # 옷 한 벌마다 구간별로 저장하는 코디 수(점수가 모자라면 그보다 적음)
+ANY = "any"          # 옷을 지정했을 때는 상황을 나누지 않음: 모든 상황의 격식 범위를 합친 가상의 상황
 ITEM_SLOTS = ("outer", "top", "bottom")
 CLOTHES = ("outer", "mid", "top", "inner", "bottom")
 ORDER = ("top", "bottom", "shoes", "outer", "mid", "inner", "accessory")   # 그 자리에서 조합할 때와 같은 순서
@@ -40,7 +41,7 @@ def source_hash(data_dir=DATA_DIR):
 def _record(closet, outfit):
     wet = set(closet.scoring.get("rain_avoid_materials") or ())
     rec = {"items": {s: it["id"] for s, it in outfit.items.items()}, "tuck": outfit.tuck,
-           "gap": outfit.weather_gap, "weather": outfit.reasons.get("weather", "")}
+           "gap": outfit.weather_gap, "weather": outfit.reasons.get("weather", ""), "score": round(outfit.total, 3)}
     if outfit.loose:
         rec["loose"] = list(outfit.loose)
     if any(it.get("material") in wet for it in outfit.items.values()):
@@ -72,14 +73,27 @@ def _daily_bucket(args):
     return out
 
 
+def any_tpo(closet):
+    """상황을 나누지 않는 옷장 사본: 모든 상황의 격식 범위를 합치고 목표는 그 가운데."""
+    lo = min(t["formality"][0] for t in closet.tpo.values())
+    hi = max(t["formality"][1] for t in closet.tpo.values())
+    view = copy.copy(closet)
+    view.tpo = dict(closet.tpo, **{ANY: {"label": "", "formality": [lo, hi], "target": (lo + hi) / 2}})
+    return view
+
+
+def item_min_score(closet):
+    return ((closet.scoring.get("daily") or {}).get("item_min_score", 0.9))
+
+
 def _item_bucket(args):
     closet, item_id, each = args
-    out = {}
-    for tpo in closet.tpo:
-        for band, temp in enumerate(bands(closet)):
-            got = recommend(closet, Context(tpo, temp, False), each, must=item_id)
-            if got:
-                out.setdefault(tpo, {})[str(band)] = [_record(closet, o) for o in got]
+    view, least, out = any_tpo(closet), item_min_score(closet), {}
+    for band, temp in enumerate(bands(closet)):
+        got = [o for o in recommend(view, Context(ANY, temp, False), each, must=item_id)
+               if o.weather_gap == 0 and o.total >= least]
+        if got:
+            out[str(band)] = [_record(closet, o) for o in got]
     return item_id, out
 
 
@@ -130,9 +144,9 @@ def daily(presets, closet, tpo, temp, rain=False):
     return _dry(by_band[band], rain) if band < len(by_band) else []
 
 
-def for_item(presets, closet, item_id, tpo, temp, rain=False):
-    """이 옷이 든 코디 기록 목록. 이 날씨에 못 입는 옷이면 빈 목록."""
-    recs = presets["items"].get(item_id, {}).get(tpo, {}).get(str(band_of(closet, temp)), [])
+def for_item(presets, closet, item_id, temp, rain=False):
+    """이 옷이 든 코디 기록 목록(좋은 순). 이 날씨에 못 입는 옷이면 빈 목록."""
+    recs = presets["items"].get(item_id, {}).get(str(band_of(closet, temp)), [])
     return _dry(recs, rain)
 
 
@@ -144,4 +158,5 @@ def to_outfit(closet, rec, by_id=None):
     except KeyError:
         return None
     return Outfit(items=items, reasons={"weather": rec.get("weather", "")}, weather_gap=rec.get("gap", 0),
+                  total=rec.get("score", 0.0),
                   tuck=rec.get("tuck", ""), loose=tuple(rec.get("loose", ())))
