@@ -490,6 +490,10 @@ details[open] summary::after{content:'\\2212'}
 .combo .name,.mine .name{font-size:12px}
 .combo figure{margin-bottom:10px}
 .me .ph{outline:2px solid #8a4a22}
+.link{cursor:pointer}
+.link .ph{position:relative}
+.link .ph::after{content:'\\203A';position:absolute;right:6px;bottom:4px;font-size:18px;line-height:1;color:#8a4a22}
+.back{border:0;background:none;padding:0 0 8px;font:inherit;font-size:13px;color:#8a4a22;cursor:pointer;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .choose{display:block;width:100%;border:0;border-radius:24px;background:#8a4a22;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:12px 0;margin:2px 0 12px;cursor:pointer}
 """
 
@@ -504,6 +508,8 @@ PICKER_JS = """
     var g=el('div','grid');
     D.slots.forEach(function(slot){var i=items[slot];if(!i||!C[i])return;
       var f=el('figure',i===me?'me':''),c=el('figcaption');f.appendChild(ph(i));
+      if(i!==me&&B[i]){f.classList.add('link');f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-label',C[i].brand+' '+C[i].name+' 조합 보기');
+        f.onclick=function(){open(i,true)};f.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i,true)}}}
       c.appendChild(el('span','slot',slot==='accessory'?C[i].kind:L[slot]));c.appendChild(el('span','brand',C[i].brand));
       c.appendChild(el('span','name',C[i].name));f.appendChild(c);g.appendChild(f)});
     return g;
@@ -514,10 +520,14 @@ PICKER_JS = """
       var s=el('span');s.appendChild(el('b',null,C[id].brand));s.appendChild(document.createTextNode(' '+C[id].name));b.appendChild(s);
       b.onclick=function(){open(id)};box.appendChild(b)});
   });
-  function open(id){
+  var trail=[];
+  function open(id,push){
+    if(push&&trail.length&&trail[trail.length-1]!==id)trail.push(id);else if(!push)trail=[id];
     body.textContent='';
+    if(trail.length>1){var back=el('button','back','‹ '+C[trail[trail.length-2]].name);back.type='button';
+      back.onclick=function(){trail.pop();var prev=trail[trail.length-1];trail.pop();open(prev,trail.length>0)};body.appendChild(back)}
     body.appendChild(el('h3',null,C[id].brand+' '+C[id].name));
-    body.appendChild(el('p','sub','오늘 날씨(체감 '+D.temp_text+(D.rain?', 비':'')+')에 맞고 점수 '+D.min_score+'점 이상인 조합 '+B[id].length+'가지'));
+    body.appendChild(el('p','sub','오늘 날씨(체감 '+D.temp_text+(D.rain?', 비':'')+')에 맞고 점수 '+D.min_score+'점 이상인 조합 '+B[id].length+'가지. 다른 옷 사진을 누르면 그 옷의 조합으로 넘어갑니다.'));
     B[id].forEach(function(o,n){
       var sec=el('div','combo'),h=el('header');
       h.appendChild(el('h4',null,'조합 '+(n+1)));h.appendChild(el('span','score',o.score+'점'));

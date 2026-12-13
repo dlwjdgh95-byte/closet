@@ -179,6 +179,7 @@ class MainTest(unittest.TestCase):
         self.assertIn("이 옷으로 입기", page)
         self.assertIn("<details><summary>자켓", page)                     # 종류별로 접었다 펴기
         self.assertIn("이 조합으로 결정", page)
+        self.assertIn("open(i,true)", page)                               # 조합 속 다른 옷을 누르면 그 옷의 조합으로
         self.assertIn('class="mine"', page)                               # 정한 코디가 뜨는 자리
         self.assertFalse(payload["recommend"])                            # 위쪽 추천 2안은 뺌(사용자 결정 12-14)
         self.assertNotIn('<span class="n">', page)
