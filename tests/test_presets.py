@@ -1,0 +1,200 @@
+"""날씨·기온별 코디 프리셋(closet/presets.py, scripts/build_presets.py)과 옷 한 벌 지정."""
+import datetime as dt
+import importlib.util
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from closet import data, presets as ps
+from closet.recommend import Context, band_of, bands, recommend
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("daily_card", ROOT / "scripts" / "daily_card.py")
+dc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(dc)
+
+MON, SAT = dt.date(2026, 12, 7), dt.date(2026, 12, 5)
+WX = {"day_feel": 7, "night_feel": 3, "day_rain": 10, "night_rain": 10}
+ARGS = ["--date", "2026-12-07", "--day-feel", "7", "--night-feel", "3", "--day-rain", "10", "--night-rain", "10",
+        "--no-png"]
+
+
+class BandTest(unittest.TestCase):
+    def setUp(self):
+        self.closet = data.real_only(data.load())
+
+    def test_bands_follow_warmth_rows(self):
+        self.assertEqual(bands(self.closet), [r["min_temp"] for r in self.closet.scoring["warmth_by_temp"]])
+        self.assertEqual([band_of(self.closet, t) for t in (30, 25, 24.9, 10, 9.9, 3, 2.9, -20)], [0, 0, 1, 2, 3, 4, 5, 5])
+
+    def test_same_band_gives_the_same_outfits(self):
+        """구간 안에서는 기온이 달라도 추천이 같아야 프리셋으로 대신할 수 있습니다."""
+        def ids(temp):
+            return [sorted(it["id"] for it in o.items.values()) for o in recommend(self.closet, Context("commute", temp), 5)]
+        self.assertEqual(ids(3), ids(6.9))
+        self.assertEqual(ids(10), ids(17.9))
+
+
+class MustTest(unittest.TestCase):
+    def setUp(self):
+        self.closet = data.real_only(data.load())
+
+    def test_every_outfit_contains_the_item(self):
+        for must in ("outer-028", "top-053", "bottom-031"):
+            got = recommend(self.closet, Context("commute", 5), 3, must=must)
+            for o in got:
+                self.assertIn(must, [it["id"] for it in o.items.values()])
+
+    def test_item_that_does_not_suit_the_weather_gives_nothing(self):
+        coat = next(it for it in self.closet.items if it["slot"] == "outer" and it["warmth"] >= 5)
+        self.assertEqual(recommend(self.closet, Context("commute", 30), 3, must=coat["id"]), [])
+        self.assertEqual(recommend(self.closet, Context("commute", 5), 3, must="acc-006"), [])
+
+
+class StoredTest(unittest.TestCase):
+    """저장소에 든 data/presets.json."""
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.presets = ps.load()
+
+    def test_committed_presets_are_fresh(self):
+        self.assertIsNotNone(self.presets, "data/presets.json이 없습니다. python3 scripts/build_presets.py")
+        self.assertTrue(ps.is_fresh(self.presets, self.closet),
+                        "옷장·규칙이 바뀌었습니다. python3 scripts/build_presets.py 로 프리셋을 다시 만들어 주십시오.")
+
+    def test_every_band_and_tpo_has_outfits_of_real_clothes(self):
+        ids = {it["id"] for it in self.closet.items}
+        for tpo in self.closet.tpo:
+            self.assertEqual(len(self.presets["daily"][tpo]), len(bands(self.closet)))
+            for recs in self.presets["daily"][tpo]:
+                self.assertGreaterEqual(len(recs), 2)
+                self.assertEqual(len({ps.key(r) for r in recs}), len(recs))
+                for r in recs:
+                    self.assertLessEqual(set(r["items"].values()), ids)
+
+    def test_presets_match_a_live_recommendation(self):
+        live = recommend(self.closet, Context("commute", 5), ps.DAILY_EACH)
+        stored = [ps.key(r) for r in ps.daily(self.presets, self.closet, "commute", 5)]
+        for o in live:
+            self.assertIn(dc._key(o), stored)
+
+    def test_item_presets_contain_the_item_and_rain_skips_wet_ones(self):
+        for item_id, by_tpo in self.presets["items"].items():
+            for by_band in by_tpo.values():
+                for recs in by_band.values():
+                    for r in recs:
+                        self.assertIn(item_id, r["items"].values())
+        wet = set(self.closet.scoring["rain_avoid_materials"])
+        by_id = {it["id"]: it for it in self.closet.items}
+        for r in ps.daily(self.presets, self.closet, "commute", 5, rain=True):
+            self.assertFalse(any(by_id[i]["material"] in wet for i in r["items"].values()))
+
+    def test_thumbnails_exist_for_every_real_item(self):
+        for it in self.closet.items:
+            self.assertTrue((ROOT / "web" / "assets" / "thumbs" / f'{it["id"]}.webp').is_file(), it["id"])
+
+
+class PickPresetsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.presets = ps.load()
+
+    def pick(self, date=MON, **kw):
+        return dc.pick_presets(self.closet, self.presets, dc.plan(date, WX), **kw)
+
+    def test_two_outfits_from_the_presets_one_layered_at_most(self):
+        rows = self.pick()
+        self.assertEqual(len(rows), 2)
+        self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), 1)
+        for r in rows:
+            self.assertIn(dc._key(r["outfit"]),
+                          [ps.key(x) for x in ps.daily(self.presets, self.closet, r["tpo"], r["temp"], r["rain"])])
+        clothes = [i for r in rows for i in dc._key(r["outfit"])]
+        self.assertEqual(len(clothes), len(set(clothes)))                 # 같은 날 같은 옷 없음
+
+    def test_yesterdays_clothes_and_outfits_are_avoided(self):
+        first = self.pick()
+        worn = set().union(*(dc._key(r["outfit"]) for r in first))
+        again = self.pick(avoid=Counter({i: 7 for i in worn}), recent={dc._key(r["outfit"]) for r in first},
+                          skip={1: worn})
+        self.assertFalse(worn & set().union(*(dc._key(r["outfit"]) for r in again)))
+
+    def test_a_week_of_cards_keeps_changing(self):
+        history, seen = [], []
+        for n in range(7):
+            date = MON + dt.timedelta(days=n)
+            rows = dc.pick_presets(self.closet, self.presets, dc.plan(date, WX), dc.recent_avoid(history, date),
+                                   dc.recent_keys(history, date), dc.recent_items(history, date))
+            self.assertEqual(len(rows), 2)
+            seen += [dc._key(r["outfit"]) for r in rows]
+            history.append({"date": date.isoformat(), "outfits": [
+                {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in rows]})
+        self.assertEqual(len(set(seen)), len(seen))                       # 일주일 동안 같은 코디 없음
+
+
+class ByItemTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.presets = ps.load()
+
+    def test_each_item_gets_outfits_that_contain_it(self):
+        got = dc.by_item(self.closet, self.presets, MON, WX)
+        self.assertGreater(len(got), 30)
+        for item_id, rows in got.items():
+            self.assertLessEqual(len(rows), dc.BY_ITEM_EACH * len(self.closet.tpo))
+            for r in rows:
+                self.assertIn(item_id, [it["id"] for it in r["outfit"].items.values()])
+
+    def test_weekend_has_no_commute_and_hot_day_has_no_coats(self):
+        self.assertFalse(any(r["tpo"] == "commute" for rows in dc.by_item(self.closet, self.presets, SAT, WX).values()
+                             for r in rows))
+        hot = dc.by_item(self.closet, self.presets, MON, dict(WX, day_feel=31, night_feel=27))
+        by_id = {it["id"]: it for it in self.closet.items}
+        self.assertFalse(any(by_id[i]["slot"] == "outer" for i in hot))
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, extra=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = dc.main(ARGS + list(extra) + ["--out", tmp])
+            page = (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8")
+            payload = (Path(tmp) / "1207_월_코디.json").read_text(encoding="utf-8")
+        return code, page, payload
+
+    def test_page_takes_outfits_from_presets_and_has_the_item_picker(self):
+        import json
+        code, page, payload = self.run_main()
+        payload = json.loads(payload)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["source"], "preset")
+        self.assertEqual(len(payload["outfits"]), 2)
+        self.assertIn("이 옷으로 입기", page)
+        self.assertIn('id="picker-data"', page)
+        self.assertTrue(payload["by_item"])
+        for rows in payload["by_item"].values():
+            for o in rows:
+                self.assertLessEqual(set(o["items"].values()), set(payload["catalog"]))
+
+    def test_live_and_stale_presets_fall_back_to_combining_on_the_spot(self):
+        import contextlib
+        import io
+        import json
+        code, page, payload = self.run_main(["--live"])
+        self.assertEqual((code, json.loads(payload)["source"]), (0, "live"))
+        self.assertNotIn("이 옷으로 입기", page)
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = Path(tmp) / "presets.json"
+            ps.save(dict(ps.load(), source="old"), stale)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code, page, payload = self.run_main(["--presets", str(stale)])
+        self.assertEqual((code, json.loads(payload)["source"]), (0, "live"))
+        self.assertIn("프리셋이 낡았습니다", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -33,7 +33,8 @@ python3 -m closet --tpo commute --temp 8
 |---|---|
 | `python3 scripts/validate.py` | 옷장 데이터 전체의 형식을 검증합니다(옷 id, 브랜드, 출처, 혼용률, 사진 파일 등). |
 | `python3 -m unittest discover tests` | 테스트를 돌립니다(약 3분). |
-| `python3 scripts/sync.py` | 검증 → 착용 체크 페이지 → 옷장 페이지를 차례로 만들고, 다시 게시할 페이지를 알려 줍니다. 옷장을 바꾼 뒤 이것을 돌립니다. |
+| `python3 scripts/sync.py` | 검증 → 코디 프리셋 → 착용 체크 페이지 → 옷장 페이지를 차례로 만들고, 다시 게시할 페이지를 알려 줍니다. 옷장을 바꾼 뒤 이것을 돌립니다. |
+| `python3 scripts/build_presets.py` | 날씨·기온 구간별 코디 프리셋(`data/presets.json`)을 만듭니다. 매일 카드와 '이 옷으로 입기'가 여기서 꺼냅니다. |
 | `python3 scripts/build_page.py --standalone [출력 경로]` | 옷장 페이지(`web/dist/closet.html`)를 만듭니다. |
 | `python3 scripts/build_check.py [출력 경로]` | 착용 체크 페이지(`web/dist/check.html`)를 만듭니다. |
 | `python3 scripts/apply_checks.py <폴더> [--write]` | 내려받은 체크 결과(옷마다 JSON)를 옷장에 반영합니다. `--write`가 없으면 미리보기만 합니다. |

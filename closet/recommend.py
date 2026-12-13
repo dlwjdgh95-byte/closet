@@ -50,6 +50,21 @@ def _warmth_row(closet, temp):
     return {"warmth": 5}
 
 
+def bands(closet):
+    """기온 구간의 아래 끝(℃) 목록, 더운 구간부터. 같은 구간 안에서는 기온이 달라도 추천이 같습니다.
+
+    추천은 기온을 warmth_by_temp의 줄로만 쓰므로, 구간마다 코디를 미리 만들어 둘 수 있습니다(closet/presets.py)."""
+    return [row["min_temp"] for row in closet.scoring["warmth_by_temp"]]
+
+
+def band_of(closet, temp):
+    """이 기온이 드는 구간의 번호(bands의 자리)."""
+    for i, low in enumerate(bands(closet)):
+        if temp >= low:
+            return i
+    return len(bands(closet)) - 1
+
+
 def target_warmth(closet, temp):
     return _warmth_row(closet, temp)["warmth"]
 
@@ -600,16 +615,27 @@ def pick_varied(outfits, n, margin=0.0, avoid=()):
     return picked
 
 
-def recommend(closet, ctx, n=3, avoid=()):
+def recommend(closet, ctx, n=3, avoid=(), must=None):
     """상위 n개 코디.
 
     날씨가 최우선입니다. 기온에 딱 맞는 조합(weather_gap 0)을 먼저 다 보고,
     그것만으로 n개가 안 될 때에만 한 단계 덜 맞는 조합으로 넓힙니다.
     1등과 비슷하게 좋은 조합(variety_margin 안) 중에서는 옷이 겹치지 않게 고릅니다.
     avoid에 옷 id를 넣으면(어제 입은 옷 등) 그 옷이 든 조합은 뒤로 미룹니다.
+    must에 옷 id를 넣으면 그 옷(아우터·받쳐 입는 겉옷·상의·하의)이 든 조합만 봅니다. 오늘 날씨에 그 옷을 못 입으면 빈 목록입니다.
     """
     cands, pool = candidates(closet, ctx), wearable(closet, ctx)
     groups = upper_units(closet, ctx)
+    bottoms = cands.get("bottom", [])
+    if must is not None:
+        slot = next((it["slot"] for it in closet.items if it["id"] == must), None)
+        if slot == "bottom":
+            bottoms = [b for b in bottoms if b["id"] == must]
+        elif slot in ("outer", "top"):
+            groups = {gap: kept for gap, units in groups.items()
+                      if (kept := [u for u in units if any(x and x["id"] == must for x in u[:3])])}
+        else:
+            return []
     margin = closet.scoring.get("variety_margin", 0.03)
     # 샘플 신발은 실제 신발이 아니라서 점수에 넣지 않습니다. 실제 신발이 없으면 코디를 고른 뒤 어울리는 것을 붙입니다.
     # 신발이 하나도 없으면(실제 옷만 쓸 때) 신발 없는 코디를 만듭니다.
@@ -621,7 +647,7 @@ def recommend(closet, ctx, n=3, avoid=()):
     for gap in sorted(groups):          # 날씨에 잘 맞는 묶음부터 점수를 매김
         scored = []
         for (outer, mid, top, inner), bottom, shoes in product(
-                groups[gap], cands.get("bottom", []), shoes_all or [None]):
+                groups[gap], bottoms, shoes_all or [None]):
             if not easy_ok(outer, mid, top, bottom):
                 continue
             items = {"top": top, "bottom": bottom}
