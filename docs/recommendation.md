@@ -9,10 +9,12 @@ python3 -m closet --tpo commute --temp 8          # 출퇴근, 체감 8℃
 python3 -m closet --tpo date --temp 21 --rain     # 데이트, 비
 python3 -m closet --tpo social                    # 기온 생략 시 오늘 서울 날씨(Open-Meteo)를 불러옴
 python3 -m closet --tpo commute --temp 8 --with-samples  # 사진 없는 샘플 옷도 포함(기본은 실제 옷만)
+python3 -m closet --tpo commute --temp 8 --with outer-028  # 이 옷이 든 코디만
 python3 -m closet --tpo commute --temp 8 --json   # JSON 출력
 python3 -m closet --tpo commute --temp 8 --prompt # LLM에 넘길 프롬프트 출력
 python3 -m unittest discover tests                # 테스트
-python3 scripts/sync.py                           # 검증 + 착용 체크 페이지 + 옷장 페이지 만들기
+python3 scripts/sync.py                           # 검증 + 코디 프리셋 + 착용 체크 페이지 + 옷장 페이지 만들기
+python3 scripts/build_presets.py                  # 날씨·기온별 코디 프리셋(data/presets.json)만 다시 만들기
 python3 scripts/build_page.py --standalone        # 옷장 페이지(web/dist/closet.html)만 만들기
 ```
 

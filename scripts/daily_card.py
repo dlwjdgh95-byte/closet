@@ -3,6 +3,10 @@
 전날 밤 예보(AccuWeather 낮·밤 체감기온과 강수확률)를 받아 상황(TPO)별로 실제 옷만 써서
 하루 2안을 고르고, 카드 PNG와 JSON, '오늘의 착장' 페이지, 휴대폰 알림 문구를 만듭니다. 최근 며칠 추천한 옷은 뒤로 미룹니다.
 
+코디는 그날 새로 조합하지 않고, 날씨·기온 구간별로 미리 만들어 둔 프리셋(data/presets.json, scripts/build_presets.py)에서
+꺼냅니다. 페이지의 '이 옷으로 입기'(옷 한 벌을 누르면 그 옷이 든 오늘 날씨의 코디)도 같은 프리셋에서 꺼냅니다.
+프리셋이 없거나 낡았으면(옷장·규칙이 바뀐 뒤 다시 만들지 않음) 경고를 내고 예전처럼 그 자리에서 조합합니다(--live로 강제).
+
     python3 scripts/daily_card.py --date 2026-12-07 --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
         [--high 14 --low 5] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
     python3 scripts/daily_card.py --date 2026-12-07 --failed "날씨를 받지 못했습니다"
@@ -32,6 +36,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from closet import data  # noqa: E402
+from closet import presets as ps  # noqa: E402
 from closet import weather as wx  # noqa: E402
 from closet.labels import DEGREE, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY, kind  # noqa: E402
 from closet.recommend import Context, recommend, target_warmth  # noqa: E402
@@ -272,19 +277,103 @@ def _next(closet, ctx, state, exclude, spare):
     return None
 
 
-def _trim_accessories(closet, rows):
+def pick_presets(closet, presets, rows, avoid=(), recent=(), skip=None):
+    """pick과 같은 일을 하되 새로 조합하지 않고 프리셋에서 꺼냅니다.
+
+    상황마다 그 기온 구간의 프리셋 가운데 아래 순서로 가장 나은 것을 고릅니다:
+    겹쳐 입는 코디 몫을 안 넘김 → 날씨에 딱 맞음 → 오늘 이미 고른 코디와 아우터·상의가 다름 → 최근 카드와 다른 코디
+    → 어제 카드의 옷이 적음 → 최근에(그리고 오늘 이미) 나온 옷이 적음 → 프리셋 순서(점수).
+    """
+    by_id = {it["id"]: it for it in closet.items}
+    recent, skip = set(recent), dict(skip or {})
+    skipped = set().union(*skip.values()) if skip else set()
+    used, seen, pairs, layered = Counter(avoid), set(), set(), 0
+    cap = max_layered(closet, sum(r[1] for r in rows))
+    repeated, reused = 0, set()
+
+    def take(tpo, n, temp, rain):
+        nonlocal layered, repeated
+        pool = [o for o in (ps.to_outfit(closet, rec, by_id) for rec in ps.daily(presets, closet, tpo, temp, rain)) if o]
+        got = []
+        while len(got) < n:
+            left = [(rank, o) for rank, o in enumerate(pool)
+                    if _key(o) not in seen and not (is_layered(o) and layered >= cap)]
+            if not left:
+                break
+            _, o = min(left, key=lambda ro: (
+                ro[1].weather_gap, _pair(ro[1]) in pairs, _key(ro[1]) in recent, len(_key(ro[1]) & skipped),
+                sum(used[i] for i in _key(ro[1])), ro[0]))
+            got.append(o)
+            seen.add(_key(o))
+            pairs.add(_pair(o))
+            layered += is_layered(o)
+            repeated += _key(o) in recent
+            reused.update(_key(o) & skipped)
+            for i in _key(o):
+                used[i] += TODAY_WEIGHT
+        return [{"tpo": tpo, "temp": temp, "rain": rain, "outfit": o} for o in got]
+
+    out, short = [], 0
+    for tpo, n, temp, rain in rows:
+        got = take(tpo, n, temp, rain)
+        short += n - len(got)
+        out += got
+    for tpo in FALLBACK:
+        if not short:
+            break
+        row = next((r for r in rows if r[0] == tpo), None)
+        if row is None:
+            continue
+        got = take(tpo, short, row[2], row[3])
+        short -= len(got)
+        out += got
+    _trim_accessories(closet, out)
+    pick.repeated, pick.reused = repeated, len(reused)
+    return out
+
+
+BY_ITEM_EACH = 2      # '이 옷으로 입기': 옷 한 벌에 상황마다 보여 줄 코디 수
+BY_ITEM_SLOTS = ("outer", "top", "bottom")
+
+
+def by_item(closet, presets, date, weather, rain_probability=50, tpos=None, rules=None):
+    """'이 옷으로 입기'에 넣을 것: {옷 id: [코디, ...]}. 오늘 날씨에 입을 수 있는 옷만 들어갑니다.
+
+    상황별 기온·비는 매일 카드와 같은 규칙(data/weather.yaml)입니다. 평일은 출퇴근·친목·데이트, 주말은 친목·데이트."""
+    rules = rules or wx.load_rules()
+    if tpos is None:
+        tpos = [t for t in closet.tpo if not (t == "commute" and date.weekday() >= 5)]
+    by_id = {it["id"]: it for it in closet.items}
+    out = {}
+    for it in closet.items:
+        if it["slot"] not in BY_ITEM_SLOTS:
+            continue
+        rows = []
+        for tpo in tpos:
+            temp, rain = wx.conditions(rules, tpo, date, weather, rain_probability)
+            for rec in ps.for_item(presets, closet, it["id"], tpo, temp, rain)[:BY_ITEM_EACH]:
+                o = ps.to_outfit(closet, rec, by_id)
+                if o:
+                    rows.append({"tpo": tpo, "temp": temp, "rain": rain, "outfit": o})
+        _trim_accessories(closet, rows, count=False)
+        if rows:
+            out[it["id"]] = rows
+    return out
+
+
+def _trim_accessories(closet, rows, count=True):
     """머플러는 쌀쌀한 날(목표 보온도 4 이상)에만, 같은 것은 하루에 accessory_max번까지만 보여 줍니다."""
     acc_max = daily_settings(closet.scoring)["accessory_max"]
-    count = Counter()
+    seen = Counter()
     for r in rows:
         o = r["outfit"]
         acc = o.items.get("accessory")
         if not acc:
             continue
-        if target_warmth(closet, r["temp"]) < 4 or count[acc["id"]] >= acc_max:
+        if target_warmth(closet, r["temp"]) < 4 or (count and seen[acc["id"]] >= acc_max):
             del o.items["accessory"]
         else:
-            count[acc["id"]] += 1
+            seen[acc["id"]] += 1
 
 
 # ---------- 4. 카드 ----------
@@ -315,13 +404,25 @@ def date_title(date):
     return f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일"
 
 
-def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0):
+def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0, picker=None,
+            source="live"):
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
                 "kind": kind(it), "sample": not it.get("photo")}
 
+    def short(r):
+        o = r["outfit"]
+        return {"tpo": r["tpo"], "tpo_label": closet.tpo[r["tpo"]]["label"], "temp": r["temp"], "rain": r["rain"],
+                "tuck_label": TUCK_LABELS.get(o.tuck, ""), "weather_gap": o.weather_gap,
+                "items": {s: it["id"] for s, it in o.items.items() if s not in o.loose}}
+
+    picker = picker or {}
+    shown = {it["id"]: it for rs in picker.values() for r in rs for it in r["outfit"].items.values()}
     return {
+        "source": source,                      # preset: 미리 만든 프리셋에서 꺼냄 / live: 그 자리에서 조합
+        "by_item": {item_id: [short(r) for r in rs] for item_id, rs in picker.items()},
+        "catalog": {i: {**item(it), "slot": it["slot"]} for i, it in shown.items()},
         "date": date.isoformat(),
         "title": date_title(date),
         "weather": weather_line(weather, rain_probability),
@@ -357,10 +458,104 @@ def notify_text(payload, weather, rain_probability=50):
 PAGE_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
 
 
+PICKER_CSS = """
+.pick h2{font-family:'Noto Serif KR',serif;font-weight:500;font-size:22px;margin:0 0 4px}
+.pick>p{margin:0 0 14px;font-size:13px;color:#6b5d52}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;border:1.5px solid #c9b9a3;background:none;border-radius:20px;padding:8px 0;font:inherit;font-size:14px;color:#6b5d52}
+.tabs button[aria-pressed=true]{border-color:#8a4a22;background:#8a4a22;color:#fff}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:560px){.items{grid-template-columns:repeat(5,1fr)}}
+.items button{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;min-width:0;cursor:pointer}
+.items .ph{border-radius:8px}
+.items span{display:block;font-size:11px;line-height:1.3;margin-top:4px;color:#4a3f38;word-break:keep-all}
+.items b{color:#8a4a22;font-weight:700}
+.sheet{position:fixed;inset:0;background:rgba(43,36,32,.45);display:none;z-index:10}
+.sheet.on{display:block}
+.sheet>div{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:#efe5d6;border-radius:16px 16px 0 0;padding:18px 18px 28px;max-width:720px;margin:0 auto}
+.sheet h3{font-family:'Noto Serif KR',serif;font-weight:500;font-size:19px;margin:0 40px 2px 0;word-break:keep-all}
+.sheet .close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;color:#6b5d52;padding:8px}
+.combo{border-top:1px solid #d8cbb8;padding:14px 0 2px;margin-top:14px}
+.combo header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.combo .grid{grid-template-columns:repeat(3,1fr);gap:10px}
+.combo .name{font-size:12px}
+.combo figure{margin-bottom:10px}
+.me .ph{outline:2px solid #8a4a22}
+"""
+
+PICKER_JS = """
+(function(){
+  var D=JSON.parse(document.getElementById('picker-data').textContent),C=D.catalog,B=D.by_item,L=D.labels;
+  var box=document.querySelector('.items'),sheet=document.querySelector('.sheet'),body=sheet.querySelector('.body');
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+  function ph(id){var d=el('div','ph');if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
+  function show(slot){
+    box.textContent='';
+    document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.slot===slot)});
+    Object.keys(B).filter(function(id){return C[id].slot===slot}).forEach(function(id){
+      var b=el('button');b.type='button';b.appendChild(ph(id));
+      var s=el('span');s.appendChild(el('b',null,C[id].brand));s.appendChild(document.createTextNode(' '+C[id].name));b.appendChild(s);
+      b.onclick=function(){open(id)};box.appendChild(b)});
+  }
+  function open(id){
+    body.textContent='';
+    body.appendChild(el('h3',null,C[id].brand+' '+C[id].name));
+    body.appendChild(el('p','sub','오늘 날씨에 맞는 조합 '+B[id].length+'가지'));
+    B[id].forEach(function(o){
+      var sec=el('div','combo'),h=el('header'),w=el('div');
+      w.appendChild(el('h2',null,o.tpo_label));
+      w.appendChild(el('p','sub','체감 '+o.temp_text+(o.rain?' · 비':'')+(o.weather_gap?' · 조금 덜 맞는 두께':'')));
+      h.appendChild(w);if(o.tuck_label)h.appendChild(el('span','badge',o.tuck_label));sec.appendChild(h);
+      var g=el('div','grid');
+      D.slots.forEach(function(slot){var i=o.items[slot];if(!i)return;
+        var f=el('figure',i===id?'me':''),c=el('figcaption');f.appendChild(ph(i));
+        c.appendChild(el('span','slot',slot==='accessory'?C[i].kind:L[slot]));c.appendChild(el('span','brand',C[i].brand));
+        c.appendChild(el('span','name',C[i].name));f.appendChild(c);g.appendChild(f)});
+      sec.appendChild(g);body.appendChild(sec)});
+    sheet.classList.add('on');sheet.querySelector('div').scrollTop=0;document.body.style.overflow='hidden';
+  }
+  function close(){sheet.classList.remove('on');document.body.style.overflow=''}
+  sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.classList.contains('close'))close()});
+  document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.slot)}});
+  var first=['outer','top','bottom'].filter(function(s){return Object.keys(B).some(function(id){return C[id].slot===s})})[0];
+  if(first)show(first);
+})();
+"""
+
+
+def render_picker(payload, assets=ROOT / "web" / "assets"):
+    """'이 옷으로 입기': 옷을 누르면 그 옷이 든 오늘 날씨의 코디가 뜹니다. 사진은 축소본(web/assets/thumbs)을 안에 담습니다."""
+    import base64
+    if not payload.get("by_item"):
+        return ""
+    catalog = {}
+    for i, it in payload["catalog"].items():
+        thumb = assets / "thumbs" / f"{i}.webp"
+        src = thumb if thumb.is_file() else (assets / it["photo"] if it.get("photo") else None)
+        img = ""
+        if src and src.is_file():
+            mime = "webp" if src.suffix == ".webp" else "jpeg" if src.suffix in (".jpg", ".jpeg") else "png"
+            img = f"data:image/{mime};base64,{base64.b64encode(src.read_bytes()).decode()}"
+        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img}
+    by_item_rows = {i: [{**o, "temp_text": f'{deg(o["temp"])}{DEGREE}'} for o in rows]
+                    for i, rows in payload["by_item"].items()}
+    labels = {s: SLOT_LABELS[s] + (f" · {TUCK_ONLY}" if s == "inner" else "") for s in PAGE_SLOTS}
+    blob = json.dumps({"catalog": catalog, "by_item": by_item_rows, "labels": labels, "slots": PAGE_SLOTS},
+                      ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    tabs = "".join(f'<button type="button" data-slot="{s}" aria-pressed="false">{SLOT_LABELS[s]}</button>'
+                   for s in BY_ITEM_SLOTS if any(catalog[i]["slot"] == s for i in by_item_rows))
+    return (f'<section class="pick"><h2>이 옷으로 입기</h2><p>옷을 누르면 그 옷으로 짠 오늘 날씨의 조합이 나옵니다. '
+            f'오늘 입을 수 있는 옷 {len(by_item_rows)}벌.</p><div class="tabs">{tabs}</div><div class="items"></div></section>'
+            f'<div class="sheet"><div><button type="button" class="close" aria-label="닫기">×</button>'
+            f'<div class="body"></div></div></div>'
+            f'<script type="application/json" id="picker-data">{blob}</script><script>{PICKER_JS}</script>')
+
+
 def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "assets"):
     """휴대폰에서 보는 '오늘의 착장' 페이지. 사진을 안에 담은 HTML 한 장이라 그대로 게시합니다."""
     import base64
     e = html.escape
+    picker = render_picker(payload, assets)
     rain = wx.rain_chance(weather)
     sections = []
     no_shoes = any("shoes" not in o["items"] or "shoes" in o["loose"] for o in payload["outfits"])
@@ -422,12 +617,13 @@ figcaption span{{display:block}}
 .brand{{font-size:12px;font-weight:700;color:#8a4a22;margin-top:2px}}
 .name{{font-size:14px;margin-top:2px;line-height:1.35;word-break:keep-all}}
 footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
-</style></head><body><main data-date="{payload["date"]}">
+{PICKER_CSS}</style></head><body><main data-date="{payload["date"]}">
 <h1 class="date">{e(payload["title"])}</h1>
 <div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
 <p class="feel">체감 낮 {deg(weather["day_feel"])}{DEGREE} · 밤 {deg(weather["night_feel"])}{DEGREE}</p>{umbrella}
 {"".join(sections)}
-<footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 골랐습니다.{" 신발은 아직 옷장에 없음." if no_shoes else ""}</footer>
+{picker}
+<footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만, 어제 나온 옷은 빼고 {"날씨별로 미리 짜 둔 코디에서 꺼냈습니다" if payload.get("source") == "preset" else "골랐습니다"}.{" 신발은 아직 옷장에 없음." if no_shoes else ""}</footer>
 </main></body></html>"""
 
 
@@ -564,6 +760,8 @@ def main(argv=None):
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
     p.add_argument("--no-png", action="store_true")
+    p.add_argument("--live", action="store_true", help="프리셋을 쓰지 않고 그 자리에서 조합합니다")
+    p.add_argument("--presets", type=Path, default=ps.PATH, help="프리셋 파일(기본 data/presets.json)")
     args = p.parse_args(argv)
 
     date = args.date
@@ -598,8 +796,19 @@ def main(argv=None):
     rain_p = closet.scoring.get("rain_probability", 50)
     history = load_history(history_path)
     todo = plan(date, weather, rain_p, args.split)
-    rows = pick(closet, todo, recent_avoid(history, date), recent_keys(history, date), recent_items(history, date))
-    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo))
+    presets = None if args.live else ps.load(args.presets)
+    if presets is not None and not ps.is_fresh(presets, closet):
+        print("경고: 프리셋이 낡았습니다(옷장·규칙이 바뀜). 이번에는 그 자리에서 조합합니다. "
+              "python3 scripts/build_presets.py 로 다시 만들어 주십시오.", file=sys.stderr)
+        presets = None
+    elif presets is None and not args.live:
+        print("경고: 프리셋이 없습니다. 이번에는 그 자리에서 조합합니다.", file=sys.stderr)
+    recent = (recent_avoid(history, date), recent_keys(history, date), recent_items(history, date))
+    rows = pick_presets(closet, presets, todo, *recent) if presets else pick(closet, todo, *recent)
+    picker = by_item(closet, presets, date, weather, rain_p,
+                     [t for t, _ in args.split] if args.split else None) if presets else {}
+    payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo),
+                      picker, "preset" if presets else "live")
 
     # 쓰는 순서: json → history → page → 알림 → png. png만 실패해도 앞의 넷은 남습니다.
     page.parent.mkdir(parents=True, exist_ok=True)

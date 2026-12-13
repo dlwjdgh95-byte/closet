@@ -72,7 +72,7 @@
 python3 scripts/sync.py
 ```
 
-`validate.py` → `build_check.py` → `build_page.py --standalone` 을 차례로 돌리고, 하나라도 실패하면 거기서 멈춥니다. 끝에 다시 게시할 페이지를 알려 줍니다. 넘기는 것: `web/dist/closet.html`(옷장·추천 페이지)과 `web/dist/check.html`(착용 체크 페이지), 그리고 그 옆 `assets/`·`clothes/` 사진 폴더.
+`validate.py` → `build_presets.py`(날씨별 코디 프리셋) → `build_check.py` → `build_page.py --standalone` 을 차례로 돌리고, 하나라도 실패하면 거기서 멈춥니다. 끝에 다시 게시할 페이지를 알려 줍니다. 넘기는 것: `web/dist/closet.html`(옷장·추천 페이지)과 `web/dist/check.html`(착용 체크 페이지), 그리고 그 옆 `assets/`·`clothes/` 사진 폴더.
 
 개별로 돌릴 수도 있습니다: `python3 scripts/validate.py`, `python3 scripts/build_check.py [출력 경로]`, `python3 scripts/build_page.py --standalone [출력 경로]`.
 
@@ -125,6 +125,27 @@ python3 scripts/sync.py
 
 알림과 화면에 보이는 비 확률은 어느 규칙이든 낮·밤 중 큰 값입니다. 규칙을 바꾸려면 `weather.yaml`만 고치고 `sync.py`로 페이지를 다시 만듭니다.
 
+### 프리셋: 날씨·기온별로 미리 짜 둔 코디
+
+코디는 매일 새로 조합하지 않습니다. 추천은 기온을 구간(`scoring.yaml`의 `warmth_by_temp` 줄: 25℃ 이상, 18℃ 이상, 10℃ 이상, 7℃ 이상, 3℃ 이상, 그 아래)으로만 쓰므로, 구간 6개 × 상황 3개마다 코디를 미리 만들어 `data/presets.json`에 저장해 두고 매일은 그중에서 꺼냅니다.
+
+```
+python3 scripts/build_presets.py          # 프리셋(data/presets.json)과 축소 사진(web/assets/thumbs/) 만들기, 1~2분
+python3 scripts/build_presets.py --check  # 지금 옷장·규칙으로 만든 프리셋인지 확인
+```
+
+- `daily`: 구간·상황마다 코디 12~24개(겹쳐 입는 코디와 한 벌씩 입는 코디를 반반). 매일 카드가 여기서 꺼냅니다.
+- `items`: 옷 한 벌마다 그 옷이 든 코디를 구간·상황별로 3개씩. '이 옷으로 입기'가 여기서 꺼냅니다.
+- 비 오는 날은 따로 만들지 않고, 비에 약한 소재(스웨이드)가 든 코디만 꺼낼 때 건너뜁니다.
+- 옷장(`wardrobe.yaml`)이나 규칙(`data/*.yaml`), 추천 코드(`closet/recommend.py`, `closet/data.py`)를 바꾸면 프리셋이 낡습니다. `sync.py`가 프리셋도 다시 만들고, 테스트(`tests/test_presets.py`)가 낡은 프리셋을 잡습니다.
+
+안 지키면: 프리셋이 낡은 채로 밤 작업이 돌면 경고를 내고 그날은 예전처럼 그 자리에서 조합합니다(코디는 나오지만 '이 옷으로 입기'는 빠집니다).
+
+### 옷 한 벌을 지정해 코디 받기
+
+- **오늘의 착장 페이지**: 아래쪽 '이 옷으로 입기'에서 옷을 누르면 그 옷이 든 오늘 날씨의 코디가 뜹니다(상황마다 2개까지). 오늘 날씨에 입을 수 없는 옷은 목록에 없습니다.
+- **CLI**: `python3 -m closet --tpo commute --temp 5 --with outer-028`. 이쪽은 그 자리에서 조합합니다.
+
 ## 8. 매일 밤: 내일 코디 만들기 (예약 작업, 21:48 KST)
 
 내일 예보(AccuWeather 명동 3430003)의 낮·밤 체감기온과 강수확률을 받아 실행합니다. 날짜는 **내일 날짜**를 `--date`로 줍니다(필수).
@@ -141,6 +162,7 @@ python3 scripts/daily_card.py --date 2026-12-11 --day-feel 7 --night-feel 3 \
 - **날씨를 못 받았을 때**: `python3 scripts/daily_card.py --date 2026-12-11 --failed "날씨를 받지 못했습니다"`. 날씨 인자 없이 "코디를 만들지 못했습니다"와 사유를 담은 페이지와 알림만 쓰고, `history.json`과 JSON은 건드리지 않습니다. 어제 코디가 오늘 것처럼 남지 않습니다.
 - **PNG만 실패했을 때**(브라우저 없음 등): 경고를 내고 종료 코드 3으로 끝납니다. JSON·기록·페이지·알림은 이미 저장돼 있으니 페이지 게시와 알림은 그대로 진행합니다. 종료 코드: 0 정상, 2 인자 오류, 3 PNG만 실패.
 - 어제 카드에 나온 옷은 빼고 고르고, 최근 7일 옷은 뒤로 미룹니다. 이 값들은 `data/scoring.yaml`의 `daily`에 있습니다.
+- 코디는 프리셋에서 꺼냅니다(위 "프리셋"). 그 기온 구간의 프리셋 가운데 어제 옷이 없고 최근에 덜 나온 코디를 고릅니다. `--live`를 주면 프리셋 없이 그 자리에서 조합합니다.
 
 안 지키면: `--date`를 빼면 실행되지 않습니다. 날씨를 못 받은 날 `--failed` 없이 넘어가면 어제 페이지가 그대로 게시되어 오늘 코디처럼 보입니다.
 
@@ -155,6 +177,5 @@ python3 scripts/daily_card.py --date 2026-12-11 --day-feel 7 --night-feel 3 \
 ## 아직 없는 것
 
 - **착용 기록**: 실제로 입은 날을 적는 곳이 없습니다. 지금은 "어제 추천한 옷"(`history.json`)이 "어제 입은 옷"을 대신합니다. 추천받고 안 입은 날도 입은 것으로 셉니다.
-- **옷 한 벌 고정**: "오늘은 이 옷을 입겠다"고 정해 놓고 나머지를 맞추는 기능이 없습니다.
 - **추천 거절**: 마음에 안 드는 코디를 거절하고 다른 안을 받는 기능이 없습니다(옷장 페이지의 "다음 코디"로 넘겨 볼 수만 있습니다).
 - **신발**: 실제 신발이 아직 등록되지 않아 코디에 신발이 없습니다. 신발을 등록하면(`shoes-` 접두어, 사진 포함) 자동으로 추천에 들어갑니다.

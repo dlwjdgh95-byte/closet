@@ -31,6 +31,8 @@ def main(argv=None):
     p.add_argument("--lat", type=float, default=weather.SEOUL[0])
     p.add_argument("--lon", type=float, default=weather.SEOUL[1])
     p.add_argument("-n", type=_count, default=3, help="추천 개수(1~50)")
+    p.add_argument("--with", dest="must", metavar="옷ID", default=None,
+                   help="이 옷(아우터·상의·하의)이 든 코디만. 예: --with outer-028")
     p.add_argument("--json", action="store_true", help="JSON으로 출력")
     p.add_argument("--prompt", action="store_true", help="LLM에 넘길 프롬프트 출력")
     args = p.parse_args(argv)
@@ -47,7 +49,9 @@ def main(argv=None):
         rain = rain or auto_rain
 
     ctx = Context(tpo=args.tpo, temp=temp, rain=rain)
-    outfits = recommend(closet, ctx, args.n)
+    if args.must is not None and not any(it["id"] == args.must for it in closet.items):
+        sys.exit(f"옷장에 없는 옷입니다: {args.must}")
+    outfits = recommend(closet, ctx, args.n, must=args.must)
 
     if args.prompt:
         print(llm.build_prompt(closet, ctx, outfits))
@@ -61,7 +65,7 @@ def main(argv=None):
         print(f"{closet.tpo[ctx.tpo]['label']} / 체감 {temp}℃" + (" / 비" if rain else "")
               + f" / 목표 보온도 {target_warmth(closet, temp)}")
         if not outfits:
-            print("조건에 맞는 코디가 없습니다.")
+            print("이 날씨·상황에는 그 옷으로 짤 수 있는 코디가 없습니다." if args.must else "조건에 맞는 코디가 없습니다.")
         for i, o in enumerate(outfits, 1):
             print(f"\n{i}. 점수 {o.total:.2f}")
             for slot in SHOWN_SLOTS:

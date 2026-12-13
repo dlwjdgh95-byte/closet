@@ -263,12 +263,12 @@ class CliAndSyncTest(unittest.TestCase):
         import io
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(sync.run_steps(runner=runner), 1)
-        self.assertEqual(calls, ["validate.py", "build_check.py"])      # build_page는 실행되지 않음
+        self.assertEqual(calls, ["validate.py", "build_presets.py", "build_check.py"])      # build_page는 실행되지 않음
         self.assertNotIn("다시 게시", out.getvalue())
         calls.clear()
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(sync.run_steps(runner=lambda c, cwd=None: (calls.append(Path(c[1]).name), Result(0))[1]), 0)
-        self.assertEqual(calls, ["validate.py", "build_check.py", "build_page.py"])
+        self.assertEqual(calls, ["validate.py", "build_presets.py", "build_check.py", "build_page.py"])
         self.assertIn("다시 게시", out.getvalue())
 
 
