@@ -12,6 +12,28 @@ KIND = {
     "bag": "가방", "cap": "모자",
 }
 
+# '이 옷으로 입기'에서 옷을 묶어 보여 주는 분류(위에서부터 차례로). 여기에 없는 종류는 OTHER_GROUP에 들어갑니다.
+GROUPS = (
+    ("코트·패딩", ("coat", "peacoat", "padding", "down")),
+    ("자켓", ("jacket", "bedford", "loiter", "bomber", "blouson", "shell")),
+    ("블레이저", ("blazer",)),
+    ("가디건·베스트", ("cardigan", "vest")),
+    ("니트", ("knit",)),
+    ("셔츠", ("shirt", "polo")),
+    ("맨투맨·티셔츠", ("sweatshirt", "hoodie", "tshirt")),
+    ("슬랙스", ("slacks", "trousers")),
+    ("데님", ("denim",)),
+    ("치노·워크 팬츠", ("chino", "fatigue", "painter", "workpants", "cargo", "corduroy")),
+    ("이지 팬츠", ("alva", "easypants", "carlyle", "sylvian", "sweatpants", "shorts")),
+)
+OTHER_GROUP = "그 밖"
+
+
+def group(item):
+    """옷이 드는 분류 이름."""
+    return next((name for name, cats in GROUPS if item.get("category") in cats), OTHER_GROUP)
+
+
 SLOT_LABELS = {"outer": "아우터", "mid": "아우터 안에", "top": "상의", "inner": "니트 안 셔츠",
                "bottom": "하의", "shoes": "신발", "accessory": "액세서리"}
 TUCK_LABELS = {"tucked": "넣입", "untucked": "빼입"}   # 반넣입은 쓰지 않음(사용자 지시)

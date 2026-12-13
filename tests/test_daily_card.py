@@ -262,7 +262,7 @@ class MainTest(unittest.TestCase):
     def test_png_failure_keeps_the_other_four_and_exits_3(self):
         def boom(html_text, path):
             raise RuntimeError("no chromium")
-        code, files, err = self.run_main(ARGS, to_png=boom)
+        code, files, err = self.run_main(ARGS + ["--live"], to_png=boom)      # 프리셋 없이: 추천을 보여 주고 기록도 남김
         self.assertEqual(code, 3)
         self.assertIn("PNG", err)
         self.assertEqual(sorted(files), ["1207_월_코디.json", "1207_월_코디_알림.txt",
@@ -273,7 +273,7 @@ class MainTest(unittest.TestCase):
 
     def test_normal_run_exits_0(self):
         calls = []
-        code, files, _ = self.run_main(ARGS, to_png=lambda h, p: calls.append(p))
+        code, files, _ = self.run_main(ARGS + ["--live"], to_png=lambda h, p: calls.append(p))
         self.assertEqual(code, 0)
         self.assertEqual(len(calls), 1)
         self.assertEqual(len(files), 4)

@@ -97,3 +97,5 @@ daily:
   layered_share: 0.5   # 겹쳐 입는 코디는 카드의 절반까지(최소 1개)
   accessory_max: 2     # 같은 머플러는 하루 카드에 이만큼까지
   keep_days: 30        # 기록 보관 일수
+  item_min_score: 0.9  # '이 옷으로 입기': 옷을 골랐을 때 밸런스 점수가 이 값 이상인 코디만 보여 줌
+  recommend_on_page: false  # 오늘의 착장 페이지 위쪽에 상황별 추천 코디를 보여 줄지. false면 날씨와 옷 고르기만
