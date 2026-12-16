@@ -314,3 +314,54 @@ class RobustTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SpotlightTest(unittest.TestCase):
+    """오늘의 한 벌: 페이지 맨 위에 날씨에 맞춘 옷 하나만 제안."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.presets = dc.ps.load(dc.ps.PATH)
+
+    def pick(self, date, day, night, log=()):
+        wx = {"day_feel": day, "night_feel": night, "day_rain": 10, "night_rain": 10}
+        picker = dc.by_item(self.closet, self.presets, date, wx)
+        temp, rain = dc.wx.conditions(dc.wx.load_rules(), "commute", date, wx, 50)
+        return dc.spotlight(self.closet, picker, temp, rain, log, date), picker, wx
+
+    def test_cold_day_suggests_one_outer_and_warm_day_a_top(self):
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+        cold, picker, _ = self.pick(MON, 3, 0)
+        self.assertEqual(cold["slot"], "outer")
+        self.assertIn(cold["id"], picker)
+        self.assertGreaterEqual(cold["combos"], 1)
+        self.assertIn("체감 2℃", cold["reason"])
+        warm, _, _ = self.pick(MON, 22, 18)
+        self.assertEqual(warm["slot"], "top")
+
+    def test_recent_spotlights_are_not_repeated(self):
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+        first, _, _ = self.pick(MON, 3, 0)
+        log = [{"date": (MON - dt.timedelta(days=1)).isoformat(), "id": first["id"]}]
+        second, _, _ = self.pick(MON, 3, 0, log)
+        self.assertNotEqual(first["id"], second["id"])
+
+    def test_page_shows_spotlight_above_the_picker_and_log_roundtrips(self):
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+        spot, picker, wx = self.pick(MON, 3, 0)
+        payload = dc.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot)
+        page = dc.render_page(payload, wx)
+        self.assertEqual(page.count('<section class="spot">'), 1)
+        self.assertIn(f'data-open="{spot["id"]}"', page)
+        self.assertIn("이 옷은 어떠세요?", page)
+        self.assertLess(page.index('class="spot"'), page.index('class="pick"'))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spotlight.json"
+            dc.save_spotlight(path, [], MON, spot["id"])
+            self.assertEqual(dc.load_spotlight(path), [{"date": MON.isoformat(), "id": spot["id"]}])
+        self.assertEqual(dc.load_spotlight(Path("/없는/파일")), [])
+        self.assertIsNone(dc.spotlight(self.closet, {}, 3, False))

@@ -26,6 +26,7 @@ import copy
 import datetime as dt
 import html
 import json
+import math
 import os
 import sys
 from collections import Counter
@@ -371,6 +372,79 @@ def _trim_accessories(closet, rows, count=True):
             seen[acc["id"]] += 1
 
 
+# ---------- 3-1. 오늘의 한 벌 ----------
+
+SPOTLIGHT_DAYS = 7          # 최근 이만큼 '오늘의 한 벌'로 나온 옷은 다시 고르지 않음(모자라면 오래된 것부터 돌아옴)
+SPOTLIGHT_FILE = "spotlight.json"
+# 목표 보온도별 한 줄(오늘 날씨는 이러니까). 목표 보온도는 scoring.yaml warmth_by_temp.
+SPOTLIGHT_MOOD = ((5, "가장 따뜻한 아우터를 꺼낼 추운 날"), (4.5, "두툼한 아우터가 필요한 쌀쌀한 날"),
+                  (4, "도톰한 아우터 하나 걸치기 좋은 날"), (3, "가벼운 자켓이 어울리는 날"),
+                  (2, "셔츠 한 장이면 충분한 날"), (0, "가볍게 입어도 되는 더운 날"))
+
+
+def load_spotlight(path):
+    """'오늘의 한 벌' 기록 [{date, id}]. 없거나 깨져 있으면 빈 기록."""
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [d for d in raw if isinstance(d, dict) and isinstance(d.get("date"), str)
+            and isinstance(d.get("id"), str)] if isinstance(raw, list) else []
+
+
+def save_spotlight(path, log, date, item_id):
+    today = date.isoformat()
+    cutoff = (date - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    kept = [d for d in log if d["date"] != today and d["date"] >= cutoff] + [{"date": today, "id": item_id}]
+    kept.sort(key=lambda d: d["date"])
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(path).with_suffix(".tmp")
+    tmp.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def spotlight(closet, picker, temp, rain, log=(), date=None):
+    """오늘 날씨에 맞춘 '오늘의 한 벌'(사용자 지시 12-17): 페이지 맨 위에 옷 하나만 콕 집어 제안합니다.
+
+    - 후보: '이 옷으로 입기'에 든 옷(오늘 날씨에 입을 수 있고, 점수 기준 이상 조합이 있는 옷)뿐이라 누르면 바로 조합이 나옵니다.
+    - 어느 칸: 목표 보온도 3 이상(자켓이 필요한 날)이면 아우터, 그보다 따뜻하면 상의. 받쳐 입는 옷(mid_only)은 빼고,
+      조합에서 그 칸에 들어가는 옷만.
+    - 순서: 최근 SPOTLIGHT_DAYS일 안에 나온 옷은 뒤로(오래된 것부터 돌아옴) → 보온도가 오늘 목표에 가까운 옷
+      → 조합 최고 점수 → 조합 개수 → id. 매일 같은 옷이 나오지 않습니다.
+    돌려주는 값: {"id", "slot", "mood", "reason", "combos", "best"} 또는 후보가 없으면 None."""
+    if not picker:
+        return None
+    target = target_warmth(closet, temp)
+    slot = "outer" if target >= 3 else "top"
+    want = min(5, math.ceil(target))
+    by_id = {it["id"]: it for it in closet.items}
+    ago = {}
+    for d in log:
+        try:
+            n = (date - dt.date.fromisoformat(d["date"])).days if date else 0
+        except ValueError:
+            continue
+        if 1 <= n <= SPOTLIGHT_DAYS:
+            ago[d["id"]] = min(ago.get(d["id"], 99), n)
+    cands = []
+    for i, rows in picker.items():
+        it = by_id.get(i)
+        if not it or it["slot"] != slot or it.get("mid_only"):
+            continue
+        mine = [r for r in rows if r["outfit"].items.get(slot, {}).get("id") == i]
+        if not mine:
+            continue
+        best = max(r["outfit"].total for r in mine)
+        recent = SPOTLIGHT_DAYS + 1 - ago[i] if i in ago else 0     # 어제 7 … 이레 전 1
+        cands.append(((recent, abs(it.get("warmth", want) - want), -round(best, 3), -len(mine), i), it, best, len(mine)))
+    if not cands:
+        return None
+    _, it, best, n = min(cands, key=lambda c: c[0])
+    mood = next(text for w, text in SPOTLIGHT_MOOD if target >= w)
+    reason = f"체감 {deg(temp)}{DEGREE}, {mood}" + ("에 비 소식까지 있어요" if rain else "이에요")
+    return {"id": it["id"], "slot": slot, "mood": mood, "reason": reason, "combos": n, "best": round(best * 100)}
+
+
 # ---------- 4. 카드 ----------
 
 CARD_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
@@ -400,7 +474,7 @@ def date_title(date):
 
 
 def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0, picker=None,
-            source="live"):
+            source="live", spot=None):
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
@@ -415,6 +489,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     picker = picker or {}
     shown = {it["id"]: it for rs in picker.values() for r in rs for it in r["outfit"].items.values()}
     return {
+        "spotlight": spot,                     # 오늘의 한 벌(페이지 맨 위에 하나만 제안). 없으면 None
         "source": source,                      # preset: 미리 만든 프리셋에서 꺼냄 / live: 그 자리에서 조합
         "min_score": round(ps.item_min_score(closet) * 100),
         "by_item": {item_id: [short(r) for r in rs] for item_id, rs in picker.items()},
@@ -454,6 +529,17 @@ def notify_text(payload, weather, rain_probability=50):
 
 PAGE_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
 
+
+SPOT_CSS = """
+.spot{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center;padding:22px 0;border-bottom:1px solid #d8cbb8}
+.spot .ph{aspect-ratio:4/5;background:#f7f1e8;border-radius:10px}
+.spot .eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:#8a4a22;font-weight:700}
+.spot .why{margin:0 0 10px;font-size:14px;color:#4a3f38;line-height:1.5;word-break:keep-all}
+.spot h2{font-family:'Noto Serif KR',serif;font-weight:500;font-size:21px;line-height:1.35;margin:0 0 4px;word-break:keep-all}
+.spot .brand{font-size:13px;font-weight:700;color:#8a4a22;margin:0}
+.spot .ask{margin:8px 0 12px;font-size:14px;color:#4a3f38}
+.spot button{font:inherit;font-size:14px;font-weight:700;color:#fff;background:#8a4a22;border:0;border-radius:22px;padding:10px 16px;cursor:pointer}
+"""
 
 PICKER_CSS = """
 .pick h2,.mine h2{font-family:'Noto Serif KR',serif;font-weight:500;font-size:22px;margin:0 0 4px}
@@ -521,6 +607,7 @@ PICKER_JS = """
       b.onclick=function(){open(id)};box.appendChild(b)});
   });
   var trail=[];
+  document.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){if(B[b.dataset.open])open(b.dataset.open)}});
   function open(id,push){
     if(push&&trail.length&&trail[trail.length-1]!==id)trail.push(id);else if(!push)trail=[id];
     body.textContent='';
@@ -606,6 +693,28 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
     return mine, pick
 
 
+def render_spotlight(payload, assets=ROOT / "web" / "assets"):
+    """페이지 맨 위 '오늘의 한 벌': 오늘 날씨 한 줄 + 옷 하나 + 그 옷의 조합을 여는 단추."""
+    import base64
+    spot = payload.get("spotlight")
+    it = (payload.get("catalog") or {}).get(spot["id"]) if spot else None
+    if not it:
+        return ""
+    e = html.escape
+    photo = assets / it["photo"] if it.get("photo") else None
+    if photo and photo.is_file():
+        mime = "webp" if photo.suffix == ".webp" else "jpeg" if photo.suffix in (".jpg", ".jpeg") else "png"
+        img = f'<img alt="" src="data:image/{mime};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
+    else:
+        img = '<div class="nophoto">사진 없음</div>'
+    return (f'<section class="spot"><div class="ph">{img}</div><div>'
+            f'<p class="eyebrow">오늘의 한 벌</p><p class="why">{e(spot["reason"])}.</p>'
+            f'<p class="brand">{e(it["kind"])} · {e(it["brand"])}</p><h2>{e(it["name"])}</h2>'
+            f'<p class="ask">이 옷은 어떠세요?</p>'
+            f'<button type="button" data-open="{e(spot["id"])}">이 옷으로 짠 조합 {spot["combos"]}가지 보기</button>'
+            f'</div></section>')
+
+
 def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "assets"):
     """휴대폰에서 보는 '오늘의 착장' 페이지. 사진을 안에 담은 HTML 한 장이라 그대로 게시합니다."""
     import base64
@@ -673,11 +782,11 @@ figcaption span{{display:block}}
 .brand{{font-size:12px;font-weight:700;color:#8a4a22;margin-top:2px}}
 .name{{font-size:14px;margin-top:2px;line-height:1.35;word-break:keep-all}}
 footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
-{PICKER_CSS}</style></head><body><main data-date="{payload["date"]}">
+{SPOT_CSS}{PICKER_CSS}</style></head><body><main data-date="{payload["date"]}">
 <h1 class="date">{e(payload["title"])}</h1>
 <div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
 <p class="feel">체감 낮 {deg(weather["day_feel"])}{DEGREE} · 밤 {deg(weather["night_feel"])}{DEGREE}</p>{umbrella}
-{mine}{"".join(sections) if recommend else ""}
+{render_spotlight(payload, assets) if picker else ""}{mine}{"".join(sections) if recommend else ""}
 {picker}
 <footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만{", 어제 나온 옷은 빼고" if recommend else ""} {"날씨별로 미리 짜 둔 코디에서 꺼냈습니다" if payload.get("source") == "preset" else "골랐습니다"}.{" 신발은 아직 옷장에 없음." if no_shoes else ""}</footer>
 </main></body></html>"""
@@ -862,14 +971,20 @@ def main(argv=None):
     recent = (recent_avoid(history, date), recent_keys(history, date), recent_items(history, date))
     rows = pick_presets(closet, presets, todo, *recent) if presets else pick(closet, todo, *recent)
     picker = by_item(closet, presets, date, weather, rain_p) if presets else {}
+    spot_path = args.out / SPOTLIGHT_FILE
+    spot_log = load_spotlight(spot_path)
+    spot = spotlight(closet, picker, *wx.conditions(wx.load_rules(), "commute", date, weather, rain_p), spot_log, date)
     payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo),
-                      picker, "preset" if presets else "live")
+                      picker, "preset" if presets else "live", spot)
 
     # 쓰는 순서: json → history → page → 알림 → png. png만 실패해도 앞의 넷은 남습니다.
     page.parent.mkdir(parents=True, exist_ok=True)
     (args.out / f"{stem}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     if payload["recommend"] or not picker:           # 추천을 페이지에 안 보여 주는 날은 '추천한 옷' 기록도 남기지 않음
         save_history(history_path, history, date, rows)
+    if spot:
+        save_spotlight(spot_path, spot_log, date, spot["id"])
+        print("오늘의 한 벌:", spot["id"], spot["reason"])
     page.write_text(render_page(payload, weather, rain_p), encoding="utf-8")
     print(page)
     notice = notify_text(payload, weather, rain_p)
