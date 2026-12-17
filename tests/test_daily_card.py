@@ -359,6 +359,9 @@ class SpotlightTest(unittest.TestCase):
         self.assertIn(f'data-open="{spot["id"]}"', page)
         self.assertIn("이 옷은 어떠세요?", page)
         self.assertLess(page.index('class="spot"'), page.index('class="pick"'))
+        self.assertIn("낮·밤 평균 체감", spot["reason"])        # 위의 낮·밤 체감과 다른 숫자라 출처를 밝힘
+        self.assertIn(".spot.done{display:none}", page)           # 코디를 정하면 한 벌 제안은 접힘
+        self.assertIn("document.body.style.overflow='';trail=[]", page)   # 창을 닫으면 뒤로 가기 길도 비움
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "spotlight.json"
             dc.save_spotlight(path, [], MON, spot["id"])
