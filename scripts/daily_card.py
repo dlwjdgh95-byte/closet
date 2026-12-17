@@ -28,6 +28,7 @@ import html
 import json
 import math
 import os
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -54,7 +55,7 @@ FALLBACK = ("commute", "social", "date")     # 한 상황이 모자라면 이 �
 def daily_settings(scoring):
     """scoring.yaml의 daily 칸. 빠진 값은 예비 기본값(=scoring.yaml 값)으로 채웁니다."""
     return {"history_days": 7, "skip_days": 1, "layered_share": 0.5, "accessory_max": 2, "keep_days": 30,
-            "recommend_on_page": True,
+            "recommend_on_page": True, "prune_days": 14,
             **((scoring or {}).get("daily") or {})}
 
 
@@ -64,6 +65,7 @@ SKIP_DAYS = _DAILY["skip_days"]              # 어제 카드에 나온 옷은 �
 LAYERED_SHARE = _DAILY["layered_share"]      # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 카드의 이 비율까지(최소 1개)
 ACC_MAX = _DAILY["accessory_max"]            # 같은 머플러는 하루 카드에 이만큼까지
 KEEP_DAYS = _DAILY["keep_days"]
+PRUNE_DAYS = _DAILY["prune_days"]          # 이보다 오래된 날짜별 파일(코디 JSON·알림·카드)은 지움. 0이면 안 지움
 VARIED_SLOTS = ("outer", "mid", "top", "inner", "bottom")
 TODAY_WEIGHT = HISTORY_DAYS + 2              # 오늘 이미 고른 옷은 어제 옷보다 더 미룸
 
@@ -162,6 +164,68 @@ def save_history(path, history, date, rows):
     tmp = Path(path).with_suffix(".tmp")
     tmp.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, path)
+
+
+WORN_FILE = "worn.json"
+
+
+def load_worn(path):
+    """입은 옷 기록 [{date, items: [옷 id]}]. '이 조합으로 결정'한 코디를 밤 작업이 --worn으로 넘겨 쌓습니다."""
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [{"date": d["date"], "items": [i for i in d["items"] if isinstance(i, str)]}
+            for d in raw if isinstance(d, dict) and isinstance(d.get("date"), str)
+            and isinstance(d.get("items"), list)] if isinstance(raw, list) else []
+
+
+def save_worn(path, log, day, item_ids):
+    """day에 입은 옷을 기록합니다(같은 날은 덮어씀). 돌려주는 값: 새 기록."""
+    cutoff = (day - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    kept = [d for d in log if d["date"] != day.isoformat() and d["date"] >= cutoff]
+    kept.append({"date": day.isoformat(), "items": sorted(set(item_ids))})
+    kept.sort(key=lambda d: d["date"])
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(path).with_suffix(".tmp")
+    tmp.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
+    return kept
+
+
+def worn_ago(log, date, days=HISTORY_DAYS):
+    """{옷 id: 며칠 전에 입었는지(1=어제)}. 최근 days일 안에 입은 옷만, 가장 가까운 날로."""
+    out = {}
+    for d in log:
+        try:
+            n = (date - dt.date.fromisoformat(d["date"])).days
+        except ValueError:
+            continue
+        if 1 <= n <= days:
+            for i in d["items"]:
+                out[i] = min(out.get(i, n), n)
+    return out
+
+
+DATED_FILE = re.compile(r"^\d{4}_[월화수목금토일]_(코디|5안)(_알림)?\.(json|txt|png)$")
+
+
+def prune(out_dir, date, days=None):
+    """날짜별로 쌓이는 파일(MMDD_요일_코디.json·_알림.txt·카드 png) 가운데 days일보다 오래된 것을 지웁니다.
+    기록(history·spotlight·worn)과 page/는 건드리지 않습니다. 돌려주는 값: 지운 파일 수."""
+    days = PRUNE_DAYS if days is None else days
+    if not days or days < 1:
+        return 0
+    cutoff = dt.datetime.combine(date - dt.timedelta(days=days), dt.time()).timestamp()
+    n = 0
+    for f in Path(out_dir).glob("*"):
+        try:
+            if f.is_file() and DATED_FILE.match(f.name) and f.stat().st_mtime < cutoff:
+                f.unlink()
+                n += 1
+        except OSError:
+            continue
+    return n
 
 
 # ---------- 3. 고르기 ----------
@@ -337,11 +401,13 @@ def pick_presets(closet, presets, rows, avoid=(), recent=(), skip=None):
 BY_ITEM_SLOTS = ("outer", "top", "bottom")
 
 
-def by_item(closet, presets, date, weather, rain_probability=50, rules=None):
+def by_item(closet, presets, date, weather, rain_probability=50, rules=None, worn=None):
     """'이 옷으로 입기'에 넣을 것: {옷 id: [코디, ...]}. 오늘 날씨에 입을 수 있는 옷만 들어갑니다.
 
     상황(출퇴근·친목·데이트)은 나누지 않습니다(사용자 지시 12-14). 기온은 낮·밤 체감 평균, 비는 낮이나 밤 하나라도
-    기준 이상이면 비입니다(data/weather.yaml의 commute 규칙). 코디는 프리셋에 든, 점수가 item_min_score 이상인 것만입니다."""
+    기준 이상이면 비입니다(data/weather.yaml의 commute 규칙). 코디는 프리셋에 든, 점수가 item_min_score 이상인 것만입니다.
+    worn({옷 id: 며칠 전}): 어제 입은 옷이 (고른 옷 말고) 든 코디는 뒤로 보냅니다. 같은 날씨가 이어져도 어제와 다른 조합이 먼저 뜹니다."""
+    yesterday = {i for i, n in (worn or {}).items() if n == 1}
     rules = rules or wx.load_rules()
     temp, rain = wx.conditions(rules, "commute", date, weather, rain_probability)
     by_id = {it["id"]: it for it in closet.items}
@@ -352,6 +418,9 @@ def by_item(closet, presets, date, weather, rain_probability=50, rules=None):
         rows = [{"tpo": ps.ANY, "temp": temp, "rain": rain, "outfit": o}
                 for o in (ps.to_outfit(closet, rec, by_id) for rec in ps.for_item(presets, closet, it["id"], temp, rain)) if o]
         _trim_accessories(closet, rows, count=False)
+        me = it["id"]
+        rows.sort(key=lambda r: sum(1 for s, x in r["outfit"].items.items()
+                                    if s in VARIED_SLOTS and x["id"] != me and x["id"] in yesterday))
         if rows:
             out[it["id"]] = rows
     return out
@@ -403,13 +472,13 @@ def save_spotlight(path, log, date, item_id):
     os.replace(tmp, path)
 
 
-def spotlight(closet, picker, temp, rain, log=(), date=None):
+def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
     """오늘 날씨에 맞춘 '오늘의 한 벌'(사용자 지시 12-17): 페이지 맨 위에 옷 하나만 콕 집어 제안합니다.
 
     - 후보: '이 옷으로 입기'에 든 옷(오늘 날씨에 입을 수 있고, 점수 기준 이상 조합이 있는 옷)뿐이라 누르면 바로 조합이 나옵니다.
     - 어느 칸: 목표 보온도 3 이상(자켓이 필요한 날)이면 아우터, 그보다 따뜻하면 상의. 받쳐 입는 옷(mid_only)은 빼고,
       조합에서 그 칸에 들어가는 옷만.
-    - 순서: 최근 SPOTLIGHT_DAYS일 안에 나온 옷은 뒤로(오래된 것부터 돌아옴) → 보온도가 오늘 목표에 가까운 옷
+    - 순서: 최근 SPOTLIGHT_DAYS일 안에 제안했거나 실제로 입은(worn: {옷 id: 며칠 전}) 옷은 뒤로(오래된 것부터 돌아옴) → 보온도가 오늘 목표에 가까운 옷
       → 조합 최고 점수 → 조합 개수 → id. 매일 같은 옷이 나오지 않습니다.
     돌려주는 값: {"id", "slot", "mood", "reason", "combos", "best"} 또는 후보가 없으면 None."""
     if not picker:
@@ -426,6 +495,9 @@ def spotlight(closet, picker, temp, rain, log=(), date=None):
             continue
         if 1 <= n <= SPOTLIGHT_DAYS:
             ago[d["id"]] = min(ago.get(d["id"], 99), n)
+    for i, n in (worn or {}).items():
+        if 1 <= n <= SPOTLIGHT_DAYS:
+            ago[i] = min(ago.get(i, 99), n)
     cands = []
     for i, rows in picker.items():
         it = by_id.get(i)
@@ -474,7 +546,7 @@ def date_title(date):
 
 
 def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0, picker=None,
-            source="live", spot=None):
+            source="live", spot=None, worn=None):
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
@@ -489,6 +561,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     picker = picker or {}
     shown = {it["id"]: it for rs in picker.values() for r in rs for it in r["outfit"].items.values()}
     return {
+        "worn": sorted(i for i, n in (worn or {}).items() if n == 1),     # 어제 입은 옷(페이지에 '어제 입음' 표시)
         "spotlight": spot,                     # 오늘의 한 벌(페이지 맨 위에 하나만 제안). 없으면 None
         "source": source,                      # preset: 미리 만든 프리셋에서 꺼냄 / live: 그 자리에서 조합
         "min_score": round(ps.item_min_score(closet) * 100),
@@ -577,6 +650,8 @@ details[open] summary::after{content:'\\2212'}
 .combo .name,.mine .name{font-size:12px}
 .combo figure{margin-bottom:10px}
 .me .ph{outline:2px solid #8a4a22}
+.ph{position:relative}
+.worn{position:absolute;left:5px;top:5px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:rgba(43,36,32,.72);border-radius:10px;padding:2px 7px;z-index:1}
 .link{cursor:pointer}
 .link .ph{position:relative}
 .link .ph::after{content:'\\203A';position:absolute;right:6px;bottom:4px;font-size:18px;line-height:1;color:#8a4a22}
@@ -590,7 +665,8 @@ PICKER_JS = """
   var sheet=document.querySelector('.sheet'),body=sheet.querySelector('.body'),mine=document.querySelector('.mine');
   var store=null,DOC='picks/'+D.date,LS='closet-pick:'+D.date;
   function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
-  function ph(id){var d=el('div','ph');if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
+  var W={};(D.worn||[]).forEach(function(i){W[i]=1});
+  function ph(id){var d=el('div','ph');if(W[id])d.appendChild(el('em','worn','어제 입음'));if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
   function grid(items,me){
     var g=el('div','grid');
     D.slots.forEach(function(slot){var i=items[slot];if(!i||!C[i])return;
@@ -678,7 +754,8 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
     labels = {s: SLOT_LABELS[s] + (f" · {TUCK_ONLY}" if s == "inner" else "") for s in PAGE_SLOTS}
     blob = json.dumps({"date": payload["date"], "catalog": catalog, "by_item": by_item_rows, "labels": labels,
                        "slots": PAGE_SLOTS, "temp_text": f'{deg(first["temp"])}{DEGREE}', "rain": first["rain"],
-                       "min_score": payload.get("min_score", 90)},
+                       "min_score": payload.get("min_score", 90),
+                       "worn": payload.get("worn") or []},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     groups = []
     for name in [g for g, _ in GROUPS] + [OTHER_GROUP]:
@@ -928,6 +1005,8 @@ def main(argv=None):
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
     p.add_argument("--no-png", action="store_true")
+    p.add_argument("--worn", default=None, metavar="ID,ID,...",
+                   help="--date 전날에 실제로 입은 옷('이 조합으로 결정'한 코디의 옷 id들). 기록해 두고 오늘 제안에서 미룹니다")
     p.add_argument("--live", action="store_true", help="프리셋을 쓰지 않고 그 자리에서 조합합니다")
     p.add_argument("--presets", type=Path, default=ps.PATH, help="프리셋 파일(기본 data/presets.json)")
     args = p.parse_args(argv)
@@ -972,13 +1051,30 @@ def main(argv=None):
     elif presets is None and not args.live:
         print("경고: 프리셋이 없습니다. 이번에는 그 자리에서 조합합니다.", file=sys.stderr)
     recent = (recent_avoid(history, date), recent_keys(history, date), recent_items(history, date))
-    rows = pick_presets(closet, presets, todo, *recent) if presets else pick(closet, todo, *recent)
-    picker = by_item(closet, presets, date, weather, rain_p) if presets else {}
+    known = {it["id"] for it in closet.items}
+    worn_path = args.out / WORN_FILE
+    worn_log = load_worn(worn_path)
+    if args.worn:
+        ids = [i.strip() for i in args.worn.split(",") if i.strip()]
+        unknown = [i for i in ids if i not in known]
+        if unknown:
+            print(f"경고: --worn에 옷장에 없는 id는 건너뜁니다: {', '.join(unknown)}", file=sys.stderr)
+        ids = [i for i in ids if i in known]
+        if ids:
+            worn_log = save_worn(worn_path, worn_log, date - dt.timedelta(days=1), ids)
+    worn = worn_ago(worn_log, date)
+    picker = by_item(closet, presets, date, weather, rain_p, worn=worn) if presets else {}
+    show_rows = daily_settings(closet.scoring)["recommend_on_page"] or not picker
+    pick.repeated = pick.reused = 0
+    if not show_rows:                                # 페이지에 안 보이는 상황별 2안은 만들지 않음
+        rows = []
+    else:
+        rows = pick_presets(closet, presets, todo, *recent) if presets else pick(closet, todo, *recent)
     spot_path = args.out / SPOTLIGHT_FILE
     spot_log = load_spotlight(spot_path)
-    spot = spotlight(closet, picker, *wx.conditions(wx.load_rules(), "commute", date, weather, rain_p), spot_log, date)
+    spot = spotlight(closet, picker, *wx.conditions(wx.load_rules(), "commute", date, weather, rain_p), spot_log, date, worn)
     payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo),
-                      picker, "preset" if presets else "live", spot)
+                      picker, "preset" if presets else "live", spot, worn)
 
     # 쓰는 순서: json → history → page → 알림 → png. png만 실패해도 앞의 넷은 남습니다.
     page.parent.mkdir(parents=True, exist_ok=True)
@@ -996,8 +1092,11 @@ def main(argv=None):
     for i, o in enumerate(payload["outfits"], 1):
         names_text = " / ".join(f'{it["brand"]} {it["name"]}' for s, it in o["items"].items() if s not in o["loose"])
         print(f'{i}. [{o["tpo_label"]} {o["temp"]}{DEGREE}{" 비" if o["rain"] else ""}] {o["tuck_label"]} | {names_text}')
+    removed = prune(args.out, date)
+    if removed:
+        print(f"오래된 날짜별 파일 {removed}개를 지웠습니다({PRUNE_DAYS}일 지난 것).")
     code = 0
-    if not args.no_png:
+    if not args.no_png and rows:
         try:
             to_png(render_html(payload), args.out / f"{stem}.png")
             print(args.out / f"{stem}.png")
