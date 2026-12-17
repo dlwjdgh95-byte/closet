@@ -175,7 +175,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertFalse(self.history)                                    # 추천을 안 보여 주는 날은 기록도 안 남김
         self.assertEqual(payload["source"], "preset")
-        self.assertEqual(len(payload["outfits"]), 2)
+        self.assertEqual(payload["outfits"], [])                          # 안 보여 주는 상황별 2안은 만들지도 않음
         self.assertIn("이 옷으로 입기", page)
         self.assertIn("<details><summary>자켓", page)                     # 종류별로 접었다 펴기
         self.assertIn("이 조합으로 결정", page)

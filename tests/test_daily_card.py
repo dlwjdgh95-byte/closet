@@ -4,6 +4,7 @@ import datetime as dt
 import io
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from collections import Counter
@@ -368,3 +369,70 @@ class SpotlightTest(unittest.TestCase):
             self.assertEqual(dc.load_spotlight(path), [{"date": MON.isoformat(), "id": spot["id"]}])
         self.assertEqual(dc.load_spotlight(Path("/없는/파일")), [])
         self.assertIsNone(dc.spotlight(self.closet, {}, 3, False))
+
+
+class WornTest(unittest.TestCase):
+    """입은 옷 이어 받기: '이 조합으로 결정'한 코디를 다음 날 제안에서 미룹니다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.presets = dc.ps.load(dc.ps.PATH)
+
+    def setUp(self):
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+
+    ARGS = ["--day-feel", "3", "--night-feel", "0", "--day-rain", "10", "--night-rain", "10", "--no-png"]
+
+    def run_day(self, tmp, date, *extra):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(dc.main(["--date", date, "--out", tmp, *self.ARGS, *extra]), 0)
+        day = dt.date.fromisoformat(date)
+        stem = f"{day:%m%d}_{dc.WEEKDAYS[day.weekday()]}_코디"
+        return json.loads((Path(tmp) / f"{stem}.json").read_text(encoding="utf-8"))
+
+    def test_worn_outfit_is_logged_and_kept_out_of_the_next_spotlight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = self.run_day(tmp, "2026-12-07")
+            spot = first["spotlight"]["id"]
+            combo = first["by_item"][spot][0]["items"]
+            (Path(tmp) / dc.SPOTLIGHT_FILE).unlink()          # 제안 기록 없이도 입은 옷만으로 미뤄지는지
+            second = self.run_day(tmp, "2026-12-08", "--worn", ",".join(list(combo.values()) + ["없는-옷"]))
+            log = dc.load_worn(Path(tmp) / dc.WORN_FILE)
+            self.assertEqual(log, [{"date": "2026-12-07", "items": sorted(combo.values())}])
+            self.assertEqual(second["worn"], sorted(combo.values()))
+            self.assertNotIn(second["spotlight"]["id"], combo.values())
+            self.assertIn("어제 입음", (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8"))
+            third = self.run_day(tmp, "2026-12-09")           # 그제 입은 옷은 '어제 입음'이 아님
+            self.assertEqual(third["worn"], [])
+
+    def test_combos_with_yesterdays_other_clothes_go_last(self):
+        wx = {"day_feel": 3, "night_feel": 0, "day_rain": 10, "night_rain": 10}
+        plain = dc.by_item(self.closet, self.presets, MON, wx)
+        item_id, rows = next((i, rs) for i, rs in plain.items() if len(rs) >= 3)
+        other = next(it["id"] for s, it in rows[0]["outfit"].items.items() if s in dc.VARIED_SLOTS and it["id"] != item_id)
+        moved = dc.by_item(self.closet, self.presets, MON, wx, worn={other: 1, item_id: 1})[item_id]
+        flags = [any(it["id"] == other for it in r["outfit"].items.values()) for r in moved]
+        self.assertEqual(flags, sorted(flags))               # 어제 입은 다른 옷이 든 조합은 모두 뒤쪽
+        self.assertEqual(len(moved), len(rows))
+        self.assertFalse(flags[0] and not all(flags))
+
+    def test_hidden_outfits_are_not_built_and_old_dated_files_are_pruned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old = [Path(tmp) / n for n in ("1120_금_코디.json", "1120_금_코디_알림.txt", "1120_금_5안.png")]
+            keep = [Path(tmp) / n for n in ("history.json", "메모.txt", "1206_일_코디.json")]
+            for f in old + keep:
+                f.write_text("[]", encoding="utf-8")
+            stale = dt.datetime(2026, 11, 20).timestamp()
+            for f in old + keep[:2]:
+                os.utime(f, (stale, stale))
+            fresh = dt.datetime(2026, 12, 6).timestamp()
+            os.utime(keep[2], (fresh, fresh))
+            payload = self.run_day(tmp, "2026-12-07")
+            self.assertEqual(payload["outfits"], [])         # 페이지에 안 보이는 상황별 2안은 만들지 않음
+            self.assertTrue(payload["by_item"])
+            self.assertFalse(any(f.exists() for f in old))
+            self.assertTrue(all(f.exists() for f in keep))
