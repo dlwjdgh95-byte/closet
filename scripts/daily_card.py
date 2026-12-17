@@ -441,7 +441,7 @@ def spotlight(closet, picker, temp, rain, log=(), date=None):
         return None
     _, it, best, n = min(cands, key=lambda c: c[0])
     mood = next(text for w, text in SPOTLIGHT_MOOD if target >= w)
-    reason = f"체감 {deg(temp)}{DEGREE}, {mood}" + ("에 비 소식까지 있어요" if rain else "이에요")
+    reason = f"낮·밤 평균 체감 {deg(temp)}{DEGREE}, {mood}" + ("에 비 소식까지 있어요" if rain else "이에요")
     return {"id": it["id"], "slot": slot, "mood": mood, "reason": reason, "combos": n, "best": round(best * 100)}
 
 
@@ -532,6 +532,7 @@ PAGE_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
 
 SPOT_CSS = """
 .spot{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center;padding:22px 0;border-bottom:1px solid #d8cbb8}
+.spot.done{display:none}
 .spot .ph{aspect-ratio:4/5;background:#f7f1e8;border-radius:10px}
 .spot .eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:#8a4a22;font-weight:700}
 .spot .why{margin:0 0 10px;font-size:14px;color:#4a3f38;line-height:1.5;word-break:keep-all}
@@ -609,12 +610,12 @@ PICKER_JS = """
   var trail=[];
   document.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){if(B[b.dataset.open])open(b.dataset.open)}});
   function open(id,push){
-    if(push&&trail.length&&trail[trail.length-1]!==id)trail.push(id);else if(!push)trail=[id];
+    if(push&&trail.length){if(trail[trail.length-1]!==id)trail.push(id)}else trail=[id];
     body.textContent='';
     if(trail.length>1){var back=el('button','back','‹ '+C[trail[trail.length-2]].name);back.type='button';
       back.onclick=function(){trail.pop();var prev=trail[trail.length-1];trail.pop();open(prev,trail.length>0)};body.appendChild(back)}
     body.appendChild(el('h3',null,C[id].brand+' '+C[id].name));
-    body.appendChild(el('p','sub','오늘 날씨(체감 '+D.temp_text+(D.rain?', 비':'')+')에 맞고 점수 '+D.min_score+'점 이상인 조합 '+B[id].length+'가지. 다른 옷 사진을 누르면 그 옷의 조합으로 넘어갑니다.'));
+    body.appendChild(el('p','sub','오늘 날씨(낮·밤 평균 체감 '+D.temp_text+(D.rain?', 비':'')+')에 맞고 점수 '+D.min_score+'점 이상인 조합 '+B[id].length+'가지. 다른 옷 사진을 누르면 그 옷의 조합으로 넘어갑니다.'));
     B[id].forEach(function(o,n){
       var sec=el('div','combo'),h=el('header');
       h.appendChild(el('h4',null,'조합 '+(n+1)));h.appendChild(el('span','score',o.score+'점'));
@@ -625,11 +626,13 @@ PICKER_JS = """
       sec.appendChild(b);body.appendChild(sec)});
     sheet.classList.add('on');sheet.querySelector('div').scrollTop=0;document.body.style.overflow='hidden';
   }
-  function close(){sheet.classList.remove('on');document.body.style.overflow=''}
+  function close(){sheet.classList.remove('on');document.body.style.overflow='';trail=[]}
   sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.classList.contains('close'))close()});
   function valid(p){return p&&p.items&&p.items.top&&p.items.bottom&&Object.keys(p.items).every(function(s){return C[p.items[s]]})}
+  var spot=document.querySelector('.spot');
   function show(p){
     var box=mine.querySelector('.body');box.textContent='';
+    if(spot)spot.classList.toggle('done',!!valid(p));
     if(!valid(p)){mine.classList.remove('on');return}
     if(p.tuck_label)box.appendChild(el('p','sub',p.tuck_label));
     box.appendChild(grid(p.items,null));mine.classList.add('on');
