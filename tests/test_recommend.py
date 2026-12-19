@@ -224,7 +224,8 @@ class RecommendTest(unittest.TestCase):
                 (mids if m else plain).append(layered_warmth(c, layers, m["warmth"] if m else None))
             self.assertTrue(plain and mids, temp)
             self.assertLessEqual(max(mids), max(plain), temp)
-            self.assertLessEqual(sum(mids) / len(mids), sum(plain) / len(plain) + 0.05, temp)
+            if temp >= 0:    # 영하는 한 벌씩 입어도 니트 안 셔츠(5)까지 맞아서 평균은 비교하지 않음(받쳐 입은 코디는 6)
+                self.assertLessEqual(sum(mids) / len(mids), sum(plain) / len(plain) + 0.05, temp)
 
     def test_shirt_goes_under_knit_but_not_turtleneck(self):
         shirt, long_shirt = self.by_id["top-033"], dict(self.by_id["top-033"], tuck="never")
@@ -457,6 +458,9 @@ class SubZeroTest(unittest.TestCase):
         upper = layered_warmth(c, [b["outer-031"]["warmth"], b["top-053"]["warmth"]])
         self.assertEqual(warmth_gap(c, upper, -2), 1)
         self.assertEqual(warmth_gap(c, upper, 2), 0)          # 0℃ 위(초겨울)는 예전처럼 맞음
+        self.assertEqual(warmth_gap(c, upper, -2, inner=True), 0)   # 니트 안에 셔츠를 받쳐 입으면 맞음
+        knit_shirt = min(5, self.by_id["top-053"]["warmth"] + 1)
+        self.assertEqual(warmth_gap(c, layered_warmth(c, [self.by_id["outer-031"]["warmth"], knit_shirt]), -2, inner=True), 0)
 
     def test_below_zero_outfits_are_warm_enough(self):
         c = self.closet
@@ -465,8 +469,8 @@ class SubZeroTest(unittest.TestCase):
             self.assertEqual(len(recs), 5, tpo)
             for r in recs:
                 self.assertEqual(r.weather_gap, 0, tpo)
-                self.assertFalse(r.items["outer"]["id"] == "outer-031" and "mid" not in r.items
-                                 and r.items["top"]["id"] == "top-053", tpo)
+                thin = r.items["outer"]["warmth"] <= 4 and "mid" not in r.items and r.items["top"]["warmth"] <= 3
+                self.assertFalse(thin and not r.needs_inner, tpo)    # 자켓+니트만은 안 됨, 셔츠를 받치면 됨
 
     def test_above_zero_is_unchanged(self):
         c = self.closet

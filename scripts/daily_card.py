@@ -449,7 +449,7 @@ SPOTLIGHT_FILE = "spotlight.json"
 SPOTLIGHT_MOOD = ((5, "가장 따뜻한 아우터를 꺼낼 추운 날"), (4.5, "두툼한 아우터가 필요한 쌀쌀한 날"),
                   (4, "도톰한 아우터 하나 걸치기 좋은 날"), (3, "가벼운 자켓이 어울리는 날"),
                   (2, "셔츠 한 장이면 충분한 날"), (0, "가볍게 입어도 되는 더운 날"))
-SUBZERO_MOOD = "영하로 떨어져 코트·다운이나 한 겹 더 받쳐 입어야 하는 날"   # scoring.yaml의 from 줄(영하)
+SUBZERO_MOOD = "영하로 떨어지는 날, 내복이나 셔츠 한 장 받쳐 입기 좋은 날"   # scoring.yaml의 from 줄(영하)
 
 
 def load_spotlight(path):
