@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from itertools import combinations, product
 
-from .data import fabric, is_mid, is_sample, shape
+from .data import _LONG_OUTERS, fabric, is_mid, is_sample, shape
 from .labels import TUCK_LABELS
 
 CORE_SLOTS = ("outer", "top", "bottom", "shoes")
@@ -164,8 +164,9 @@ def can_go_under(closet, outer, mid):
         return False
     if LENGTH_RANK[shape(mid)["length"]] > LENGTH_RANK[shape(outer)["length"]]:
         return False
-    if mid["category"] == "blazer":           # 블레이저는 코트 안에만
-        return bool(layering(closet).get("blazer_under_coat")) and shape(outer)["length"] == "long"
+    if mid["category"] == "blazer":           # 블레이저는 코트 안에만 (긴 셔츠 자켓처럼 기장만 긴 자켓 안은 제외)
+        return bool(layering(closet).get("blazer_under_coat")) and shape(outer)["length"] == "long" \
+            and outer["category"] in _LONG_OUTERS
     if is_mid(outer):                         # 받쳐 입는 옷끼리는 블레이저 안 가디건·베스트만
         return outer["category"] == "blazer" and mid["category"] in ("cardigan", "vest")
     return True
