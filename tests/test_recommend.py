@@ -212,6 +212,8 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(warmth_range(c, 5), (4, 6))          # 초겨울: 코트+니트(6)까지
         self.assertEqual(warmth_range(c, 5, layered=True), (4, 5))   # 받쳐 입은 코디는 목표까지만
         self.assertEqual(warmth_range(c, 2, layered=True), (5, 5))
+        self.assertEqual(warmth_range(c, -2), (6, 6))         # 영하: 코트·다운+니트(6)부터
+        self.assertEqual(warmth_range(c, -2, layered=True), (6, 6))
         self.assertEqual(warmth_gap(c, 6, 5), 0)
         self.assertEqual(warmth_gap(c, 6, 5, layered=True), 1)       # 5℃에 코트+블레이저+셔츠(6)는 더움
         self.assertEqual(warmth_gap(c, 5.5, 2, layered=True), 1)
@@ -440,3 +442,34 @@ class RecommendTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SubZeroTest(unittest.TestCase):
+    """12-19 사용자 피드백: 평균 체감 -2℃(최저 -6℃)에 몰스킨 자켓+골지 니트(윗몸 5)가 너무 추웠음."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.by_id = {it["id"]: it for it in cls.closet.items}
+
+    def test_jacket_and_knit_is_too_cold_below_zero(self):
+        c, b = self.closet, self.by_id
+        upper = layered_warmth(c, [b["outer-031"]["warmth"], b["top-053"]["warmth"]])
+        self.assertEqual(warmth_gap(c, upper, -2), 1)
+        self.assertEqual(warmth_gap(c, upper, 2), 0)          # 0℃ 위(초겨울)는 예전처럼 맞음
+
+    def test_below_zero_outfits_are_warm_enough(self):
+        c = self.closet
+        for tpo in c.tpo:
+            recs = recommend(c, Context(tpo, -2.1), n=5)
+            self.assertEqual(len(recs), 5, tpo)
+            for r in recs:
+                self.assertEqual(r.weather_gap, 0, tpo)
+                self.assertFalse(r.items["outer"]["id"] == "outer-031" and "mid" not in r.items
+                                 and r.items["top"]["id"] == "top-053", tpo)
+
+    def test_above_zero_is_unchanged(self):
+        c = self.closet
+        for temp in (8, 5, 2):
+            self.assertEqual(warmth_range(c, temp)[0], 4 if temp >= 3 else 5)
+

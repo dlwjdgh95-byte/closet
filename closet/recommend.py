@@ -75,11 +75,13 @@ def warmth_range(closet, temp, layered=False):
     목표가 4.5처럼 중간이면 4와 5가 모두 맞습니다. 한 벌씩 입은 코디는 upto까지 맞는 것으로 봅니다
     (추운 날 코트+니트처럼 도톰한 옷 두 겹은 6). 아우터 안에 한 겹 더 받쳐 입은 코디(layered)는
     목표까지만 맞습니다. 그래야 겹쳐 입은 코디가 한 벌씩 입은 코디보다 덥게 나오지 않습니다.
+    from이 있는 줄(영하)은 아래 끝이 from이고, 받쳐 입은 코디도 from까지는 맞습니다.
     """
     row = _warmth_row(closet, temp)
     target = row["warmth"]
-    hi = math.ceil(target)
-    return math.floor(target), hi if layered else max(hi, row.get("upto", 0))
+    lo = row.get("from", math.floor(target))      # 영하 구간은 목표보다 한 단계 더 두꺼워야 맞음
+    hi = max(math.ceil(target), lo)
+    return lo, hi if layered else max(hi, row.get("upto", 0))
 
 
 def warmth_gap(closet, upper, temp, layered=False):
