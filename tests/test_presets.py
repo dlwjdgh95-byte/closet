@@ -26,7 +26,7 @@ class BandTest(unittest.TestCase):
 
     def test_bands_follow_warmth_rows(self):
         self.assertEqual(bands(self.closet), [r["min_temp"] for r in self.closet.scoring["warmth_by_temp"]])
-        self.assertEqual([band_of(self.closet, t) for t in (30, 25, 24.9, 10, 9.9, 3, 2.9, -20)], [0, 0, 1, 2, 3, 4, 5, 5])
+        self.assertEqual([band_of(self.closet, t) for t in (30, 25, 24.9, 10, 9.9, 3, 2.9, 0, -0.1, -20)], [0, 0, 1, 2, 3, 4, 5, 5, 6, 6])
 
     def test_same_band_gives_the_same_outfits(self):
         """구간 안에서는 기온이 달라도 추천이 같아야 프리셋으로 대신할 수 있습니다."""

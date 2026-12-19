@@ -410,7 +410,7 @@ items:
     formality: 4
     fit: relaxed
     shape: { length: long }
-    warmth: 4
+    warmth: 5   # 12-19: 긴 멜톤 울 코트라 같은 멜톤 피코트(outer-019)와 같게 올림
     pattern: solid
     material: wool
     fabric: { weave: melton, weight: 3, guess: [weave] }
