@@ -41,7 +41,7 @@ from closet import data  # noqa: E402
 from closet import presets as ps  # noqa: E402
 from closet import weather as wx  # noqa: E402
 from closet.labels import DEGREE, GROUPS, OTHER_GROUP, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY, group, kind  # noqa: E402
-from closet.recommend import Context, recommend, target_warmth  # noqa: E402
+from closet.recommend import Context, recommend, target_warmth, warmth_range  # noqa: E402
 
 DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
 WEEKDAYS = "월화수목금토일"
@@ -449,6 +449,7 @@ SPOTLIGHT_FILE = "spotlight.json"
 SPOTLIGHT_MOOD = ((5, "가장 따뜻한 아우터를 꺼낼 추운 날"), (4.5, "두툼한 아우터가 필요한 쌀쌀한 날"),
                   (4, "도톰한 아우터 하나 걸치기 좋은 날"), (3, "가벼운 자켓이 어울리는 날"),
                   (2, "셔츠 한 장이면 충분한 날"), (0, "가볍게 입어도 되는 더운 날"))
+SUBZERO_MOOD = "영하로 떨어지는 날, 내복이나 셔츠 한 장 받쳐 입기 좋은 날"   # scoring.yaml의 from 줄(영하)
 
 
 def load_spotlight(path):
@@ -512,7 +513,8 @@ def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
     if not cands:
         return None
     _, it, best, n = min(cands, key=lambda c: c[0])
-    mood = next(text for w, text in SPOTLIGHT_MOOD if target >= w)
+    mood = SUBZERO_MOOD if warmth_range(closet, temp)[0] > math.ceil(target) else \
+        next(text for w, text in SPOTLIGHT_MOOD if target >= w)
     reason = f"낮·밤 평균 체감 {deg(temp)}{DEGREE}, {mood}" + ("에 비 소식까지 있어요" if rain else "이에요")
     return {"id": it["id"], "slot": slot, "mood": mood, "reason": reason, "combos": n, "best": round(best * 100)}
 
