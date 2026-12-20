@@ -211,12 +211,11 @@ class RecommendTest(unittest.TestCase):
         c = self.closet
         self.assertEqual(warmth_range(c, 5), (4, 6))          # 초겨울: 코트+니트(6)까지
         self.assertEqual(warmth_range(c, 5, layered=True), (4, 5))   # 받쳐 입은 코디는 목표까지만
-        self.assertEqual(warmth_range(c, 2, layered=True), (5, 5))
+        self.assertEqual(warmth_range(c, 2, layered=True), (6, 6))   # 3℃ 아래: 받쳐 입어도 6부터
         self.assertEqual(warmth_range(c, -2), (6, 6))         # 영하: 코트·다운+니트(6)부터
         self.assertEqual(warmth_range(c, -2, layered=True), (6, 6))
         self.assertEqual(warmth_gap(c, 6, 5), 0)
         self.assertEqual(warmth_gap(c, 6, 5, layered=True), 1)       # 5℃에 코트+블레이저+셔츠(6)는 더움
-        self.assertEqual(warmth_gap(c, 5.5, 2, layered=True), 1)
         for temp in (8, 5, 2, -8):
             plain, mids = [], []
             for o, m, t, inner in upper_units(c, Context("commute", temp)).get(0, []):
@@ -224,7 +223,7 @@ class RecommendTest(unittest.TestCase):
                 (mids if m else plain).append(layered_warmth(c, layers, m["warmth"] if m else None))
             self.assertTrue(plain and mids, temp)
             self.assertLessEqual(max(mids), max(plain), temp)
-            if temp >= 0:    # 영하는 한 벌씩 입어도 니트 안 셔츠(5)까지 맞아서 평균은 비교하지 않음(받쳐 입은 코디는 6)
+            if temp >= 3:    # 3℃ 아래는 한 벌씩 입어도 니트 안 셔츠(5)까지 맞아서 평균은 비교하지 않음(받쳐 입은 코디는 6)
                 self.assertLessEqual(sum(mids) / len(mids), sum(plain) / len(plain) + 0.05, temp)
 
     def test_shirt_goes_under_knit_but_not_turtleneck(self):
@@ -457,7 +456,8 @@ class SubZeroTest(unittest.TestCase):
         c, b = self.closet, self.by_id
         upper = layered_warmth(c, [b["outer-031"]["warmth"], b["top-053"]["warmth"]])
         self.assertEqual(warmth_gap(c, upper, -2), 1)
-        self.assertEqual(warmth_gap(c, upper, 2), 0)          # 0℃ 위(초겨울)는 예전처럼 맞음
+        self.assertEqual(warmth_gap(c, upper, 2), 1)          # 12-21: 3℃ 아래면 영상이어도 같음
+        self.assertEqual(warmth_gap(c, upper, 5), 0)          # 3℃ 위(초겨울)는 예전처럼 맞음
         self.assertEqual(warmth_gap(c, upper, -2, inner=True), 0)   # 니트 안에 셔츠를 받쳐 입으면 맞음
         knit_shirt = min(5, self.by_id["top-053"]["warmth"] + 1)
         self.assertEqual(warmth_gap(c, layered_warmth(c, [self.by_id["outer-031"]["warmth"], knit_shirt]), -2, inner=True), 0)
@@ -474,6 +474,6 @@ class SubZeroTest(unittest.TestCase):
 
     def test_above_zero_is_unchanged(self):
         c = self.closet
-        for temp in (8, 5, 2):
-            self.assertEqual(warmth_range(c, temp)[0], 4 if temp >= 3 else 5)
+        for temp in (8, 5, 3):
+            self.assertEqual(warmth_range(c, temp)[0], 4)
 
