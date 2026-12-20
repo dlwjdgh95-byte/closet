@@ -471,6 +471,7 @@ class SubZeroTest(unittest.TestCase):
                 self.assertEqual(r.weather_gap, 0, tpo)
                 thin = r.items["outer"]["warmth"] <= 4 and "mid" not in r.items and r.items["top"]["warmth"] <= 3
                 self.assertFalse(thin and not r.needs_inner, tpo)    # 자켓+니트만은 안 됨, 셔츠를 받치면 됨
+                self.assertGreaterEqual(r.items["top"]["warmth"] + r.needs_inner, 3, tpo)   # 셔츠 한 장만은 안 됨
 
     def test_above_zero_is_unchanged(self):
         c = self.closet
