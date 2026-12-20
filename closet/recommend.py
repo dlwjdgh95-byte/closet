@@ -128,7 +128,7 @@ def outer_options(closet, ctx, outers):
     """아우터 선택지. None은 아우터 없이 입는 경우입니다."""
     target = target_warmth(closet, ctx.temp)
     rule = closet.scoring["outer"]
-    if target <= rule["none_until"]:
+    if target <= rule["none_until"] or _warmth_row(closet, ctx.temp).get("no_outer"):
         return [None]
     if target >= rule["required_from"]:
         return list(outers)

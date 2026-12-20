@@ -26,14 +26,17 @@ class BandTest(unittest.TestCase):
 
     def test_bands_follow_warmth_rows(self):
         self.assertEqual(bands(self.closet), [r["min_temp"] for r in self.closet.scoring["warmth_by_temp"]])
-        self.assertEqual([band_of(self.closet, t) for t in (30, 25, 24.9, 10, 9.9, 3, 2.9, 0, -20)], [0, 0, 1, 2, 3, 4, 5, 5, 5])
+        self.assertEqual([band_of(self.closet, t) for t in (30, 27, 26.9, 22, 18, 14, 10, 9.9, 7, 5, 3, 2.9, -5, -5.1, -20)],
+                         [0, 0, 1, 1, 2, 3, 4, 5, 5, 6, 7, 8, 8, 9, 9])
 
     def test_same_band_gives_the_same_outfits(self):
         """구간 안에서는 기온이 달라도 추천이 같아야 프리셋으로 대신할 수 있습니다."""
         def ids(temp):
             return [sorted(it["id"] for it in o.items.values()) for o in recommend(self.closet, Context("commute", temp), 5)]
-        self.assertEqual(ids(3), ids(6.9))
-        self.assertEqual(ids(10), ids(17.9))
+        self.assertEqual(ids(5), ids(6.9))
+        self.assertEqual(ids(3), ids(4.9))
+        self.assertEqual(ids(-5), ids(2.9))
+        self.assertEqual(ids(10), ids(13.9))
 
 
 class MustTest(unittest.TestCase):

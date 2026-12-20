@@ -494,12 +494,12 @@ const WEEKEND = [0, 6].includes(new Date().getDay());   // 주말엔 데이트�
 const state = { tpo: WEEKEND && DATA.tpo.date ? "date" : Object.keys(DATA.tpo)[0], index: 0, busy: false, open: false, opened: 0 };
 const FIRST_RATE = 1.5, AGAIN_RATE = 2;   // 2.6초짜리 영상을 약 1.7초에, 다시 열 땐 더 빠르게 (게시본 값)
 
-function warmthFor(temp) {
-  for (const row of DATA.warmth_by_temp) if (temp >= row.min_temp) return row.warmth;
-  return 5;
+function bandFor(temp) {   /* 기온 구간(아래 끝). 목표 보온도가 같아도 구간마다 추천이 다릅니다 */
+  for (const row of DATA.warmth_by_temp) if (temp >= row.min_temp) return row.min_temp;
+  return DATA.warmth_by_temp[DATA.warmth_by_temp.length - 1].min_temp;
 }
 function scenario() {
-  return [state.tpo, warmthFor(+$("temp").value), $("rain").checked ? 1 : 0].join("|");
+  return [state.tpo, bandFor(+$("temp").value), $("rain").checked ? 1 : 0].join("|");
 }
 function outfits() {
   return DATA.scenarios[scenario()] || [];

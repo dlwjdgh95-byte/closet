@@ -132,7 +132,7 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(t("top-033", "bottom-033", "outer-039"), "untucked") # 베스트는 무시
 
     def test_target_warmth(self):
-        for temp, want in [(30, 1), (25, 1), (20, 2), (12, 3), (8, 4), (5, 4.5), (-3, 5)]:
+        for temp, want in [(30, 1), (25, 1.5), (20, 2), (16, 2.5), (12, 3), (8, 4), (5, 4.5), (4, 5), (-3, 5), (-9, 5)]:
             self.assertEqual(target_warmth(self.closet, temp), want, temp)
 
     def test_tpo_filter_excludes_sweats_everywhere(self):
@@ -475,6 +475,24 @@ class SubZeroTest(unittest.TestCase):
 
     def test_above_zero_is_unchanged(self):
         c = self.closet
-        for temp in (8, 5, 3):
+        for temp in (8, 5):
             self.assertEqual(warmth_range(c, temp)[0], 4)
+        self.assertEqual(warmth_range(c, 4), (5, 6))          # 3~5℃: 자켓+니트부터, 받쳐 입기는 강제 안 함
+
+    def test_finer_bands(self):
+        """12-21 사용자 지시: 날씨 구간을 더 잘게. 구간마다 맞는 두께가 다릅니다."""
+        c = self.closet
+        for temp in (24, 26.9):                               # 초여름: 겉옷 없음
+            units = upper_units(c, Context("commute", temp)).get(0, [])
+            self.assertTrue(units, temp)
+            self.assertTrue(all(o is None for o, m, t, inner in units), temp)
+        self.assertEqual(warmth_range(c, 16), (2, 3))         # 셔츠 한 장도, 셔츠+자켓도
+        self.assertEqual(warmth_range(c, 12), (3, 3))
+        upper = layered_warmth(c, [4, 4])                     # 자켓 + 니트 안 셔츠
+        self.assertEqual(warmth_gap(c, upper, -2, inner=True), 0)
+        self.assertEqual(warmth_gap(c, upper, -7, inner=True), 1)   # 한파엔 셔츠를 받쳐도 모자람
+        for tpo in c.tpo:
+            for temp in (29, 24, 20, 16, 12, 8, 6, 4, 1, -7):
+                recs = recommend(c, Context(tpo, temp), n=3)
+                self.assertEqual([r.weather_gap for r in recs], [0, 0, 0], (tpo, temp))
 

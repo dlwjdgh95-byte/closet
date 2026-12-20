@@ -127,7 +127,7 @@ python3 scripts/sync.py
 
 ### 프리셋: 날씨·기온별로 미리 짜 둔 코디
 
-코디는 매일 새로 조합하지 않습니다. 추천은 기온을 구간(`scoring.yaml`의 `warmth_by_temp` 줄: 25℃ 이상, 18℃ 이상, 10℃ 이상, 7℃ 이상, 3℃ 이상, 그 아래)으로만 쓰므로, 구간 6개 × 상황 3개마다 코디를 미리 만들어 `data/presets.json`에 저장해 두고 매일은 그중에서 꺼냅니다.
+코디는 매일 새로 조합하지 않습니다. 추천은 기온을 구간(`scoring.yaml`의 `warmth_by_temp` 줄: 27℃ 이상, 22, 18, 14, 10, 7, 5, 3, -5℃ 이상, 그 아래)으로만 쓰므로, 구간 10개 × 상황 3개마다 코디를 미리 만들어 `data/presets.json`에 저장해 두고 매일은 그중에서 꺼냅니다.
 
 ```
 python3 scripts/build_presets.py          # 프리셋(data/presets.json)과 축소 사진(web/assets/thumbs/) 만들기, 1~2분
