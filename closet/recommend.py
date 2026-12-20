@@ -221,8 +221,11 @@ def upper_units(closet, ctx):
 
     groups = {}
     four = cfg.get("four_layers", False)
+    top_from = _warmth_row(closet, ctx.temp).get("top_from", 0)   # 추운 날 셔츠 한 장만 입는 조합은 뺌
     for (o, m), (t, inner, tw) in product(outers, tops):
         if max(tw, m["warmth"] if m else 0) < top_lo:    # 아우터 안이 너무 얇음
+            continue
+        if tw < top_from:
             continue
         if inner and m and m["category"] in BULKY_MIDS and not four:   # 셔츠+니트+가디건+아우터: 소매가 네 겹
             continue
