@@ -16,19 +16,18 @@ sys.path.insert(0, str(ROOT))
 from closet import data  # noqa: E402
 from closet import weather as wx  # noqa: E402
 from closet.labels import KIND  # noqa: E402
-from closet.recommend import Context, recommend, target_warmth  # noqa: E402
+from closet.recommend import Context, recommend  # noqa: E402
 
 PER_SCENARIO = 10
 
 
 def representative_temps(closet):
-    """목표 보온도마다 그 구간에 드는 기온 하나."""
+    """기온 구간(warmth_by_temp의 줄)마다 그 구간에 드는 기온 하나. {구간의 아래 끝: 기온}.
+
+    목표 보온도가 같은 구간도 from·top_from 등으로 추천이 달라서, 목표 보온도가 아니라 구간으로 나눕니다."""
     rows = closet.scoring["warmth_by_temp"]
-    temps = {}
-    for i, row in enumerate(rows):
-        temp = row["min_temp"] + 1 if row["min_temp"] > -50 else rows[i - 1]["min_temp"] - 5
-        temps[target_warmth(closet, temp)] = temp
-    return temps
+    return {row["min_temp"]: row["min_temp"] + 1 if row["min_temp"] > -50 else rows[i - 1]["min_temp"] - 5
+            for i, row in enumerate(rows)}
 
 
 def weather_payload(closet):
@@ -43,10 +42,10 @@ def build():
     scenarios, rotate, used = {}, {}, set()
     margin = closet.scoring.get("variety_margin", 0.03)
     for tpo in closet.tpo:
-        for warmth, temp in representative_temps(closet).items():
+        for band, temp in representative_temps(closet).items():
             for rain in (False, True):
                 outfits = recommend(closet, Context(tpo, temp, rain), PER_SCENARIO)
-                key = f"{tpo}|{warmth}|{int(rain)}"
+                key = f"{tpo}|{band}|{int(rain)}"
                 # 1등과 비슷하게 좋은 코디가 앞에서 몇 개인지. 페이지가 이 안에서 날마다 시작 순서를 돌립니다.
                 rotate[key] = sum(1 for o in outfits if o.weather_gap == outfits[0].weather_gap
                                   and o.total >= outfits[0].total - margin - 1e-9)

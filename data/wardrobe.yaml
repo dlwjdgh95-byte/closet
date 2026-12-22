@@ -526,7 +526,7 @@ items:
     notes: 베드포드 자켓(Bedford Jacket). 패치 포켓 다수. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(thebureaubelfast.s3-eu-west-1.amazonaws.com).
 
   - id: outer-025
-    name: 브라운 베드포드 자켓
+    name: 브라운 덕 캔버스 베드포드 자켓
     slot: outer
     category: bedford
     brand: engineered_garments
@@ -537,7 +537,7 @@ items:
     warmth: 2
     pattern: solid
     material: cotton
-    fabric: { weave: twill, weight: 2, guess: [weave] }
+    fabric: { weave: canvas, weight: 3 }   # 사용자 확인(12-21): 덕 캔버스
     photo: clothes/outer-025.webp
     label:
       model: Bedford Jacket
@@ -549,7 +549,7 @@ items:
     source:
       photo: online
       label: label
-    notes: 베드포드 자켓(Bedford Jacket). 러스트 브라운. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(cdn.shoplightspeed.com).
+    notes: 베드포드 자켓(Bedford Jacket). 러스트 브라운(사용자는 주황색 워크자켓이라고 부름). 사용자 확인(12-21) 덕 캔버스 워크자켓. (포멀/핏/보온도는 사진 기준 추정) 사진은 온라인 상품 사진(cdn.shoplightspeed.com).
 
   - id: outer-026
     name: 블랙 코듀로이 로이터 자켓
