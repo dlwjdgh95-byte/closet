@@ -208,12 +208,11 @@ class PageTest(unittest.TestCase):
         page = dc.render_page(self.payload, wx)
         self.assertNotIn("°", page.replace("℃", ""))
 
-    def test_page_title_date_attribute_footer_and_keep_all(self):
+    def test_page_title_date_attribute_and_keep_all(self):
         page = dc.render_page(self.payload, WX)
         self.assertIn("<title>오늘의 착장 · 12/7 월요일</title>", page)
         self.assertIn('<main data-date="2026-12-07">', page)
         self.assertNotIn("data-failed", page)
-        self.assertIn("전날 밤 예보 기준", page)
         self.assertIn("word-break:keep-all", page)
         self.assertIn("word-break:keep-all", dc.render_html(self.payload))
 
@@ -342,6 +341,14 @@ class SpotlightTest(unittest.TestCase):
         warm, _, _ = self.pick(MON, 22, 18)
         self.assertEqual(warm["slot"], "top")
 
+    def test_cold_snap_is_not_called_a_day_around_zero(self):
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+        snap, _, _ = self.pick(MON, -8, -17)
+        self.assertIn("한파", snap["reason"])
+        self.assertNotIn("0℃ 언저리", snap["reason"])
+        self.assertIn("0℃ 언저리", self.pick(MON, 1, -5)[0]["reason"])
+
     def test_recent_spotlights_are_not_repeated(self):
         if self.presets is None:
             self.skipTest("프리셋 없음")
@@ -436,3 +443,106 @@ class WornTest(unittest.TestCase):
             self.assertTrue(payload["by_item"])
             self.assertFalse(any(f.exists() for f in old))
             self.assertTrue(all(f.exists() for f in keep))
+
+
+class DegreesOnPageTest(unittest.TestCase):
+    """옷마다 +℃, 조합마다 쾌적한 기온과 안 맞을 때 한 줄(closet/degrees.py)을 페이지에 보여 줍니다."""
+
+    COLD = {"day_feel": 1, "night_feel": -5, "day_rain": 0, "night_rain": 4, "high": 2, "low": -6}      # 12-19 예보
+
+    @classmethod
+    def setUpClass(cls):
+        cls.closet = data.real_only(data.load())
+        cls.by_id = {it["id"]: it for it in cls.closet.items}
+        cls.presets = dc.ps.load(dc.ps.PATH)
+
+    def setUp(self):
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+
+    def payload(self, *outside):
+        picker = dc.by_item(self.closet, self.presets, MON, self.COLD)
+        spot = dc.spotlight(self.closet, picker, -2, False, date=MON)
+        return dc.to_json(self.closet, MON, self.COLD, [], picker=picker, source="preset", spot=spot, outside=outside)
+
+    def test_morning_is_the_low_of_the_night_before_and_evening_the_middle_of_the_day(self):
+        self.assertEqual(dc.outside(self.COLD, -4), [("아침", -4), ("저녁", -2)])
+        self.assertEqual(dc.outside(self.COLD), [("저녁", -2)])
+        self.assertEqual(dc.outside(WX), [])                    # 최고·최저를 못 받은 날
+
+    def test_combos_carry_the_range_and_the_share_of_each_garment(self):
+        payload = self.payload()
+        for rows in payload["by_item"].values():
+            for r in rows:
+                self.assertTrue(r["span_text"].startswith(dc.degrees.words(r["until"])), r)
+                self.assertEqual(set(r["plus"]), set(r["items"]))
+                self.assertEqual(r["note"], "")                 # 견줄 기온이 없으면 말하지 않음
+        layered = next(r for rs in payload["by_item"].values() for r in rs if {"mid", "inner"} <= set(r["items"]))
+        mid = self.by_id[layered["items"]["mid"]]
+        self.assertLess(layered["plus"]["mid"], dc.degrees.plus(dc.degrees.load(), mid))     # 겹치면 한 벌의 몫이 작아짐
+
+    def test_combo_that_does_not_fit_the_day_says_what_to_change(self):
+        rows = [r for rs in self.payload(("아침", -4), ("저녁", -2))["by_item"].values() for r in rs]
+        self.assertTrue(any(r["note"] for r in rows) and any(not r["note"] for r in rows))
+        for r in rows:
+            self.assertEqual("모자라" in r["note"], r["until"] > -3, r)
+            self.assertEqual("더워" in r["note"], r["hot"] < -3, r)      # 이 날 조합에는 모두 벗을 겉옷이 있음
+
+    def test_a_garment_on_its_own_shows_where_it_is_comfortable(self):
+        """사용자 12-23: "디폴트로 몇도가 쾌적한지 보여줬으면". 옷을 누르지 않아도 보이고, +℃는 조합 안에서만 씁니다."""
+        payload = self.payload()
+        for i, it in payload["catalog"].items():
+            self.assertEqual(it["comfort_text"], dc.degrees.words(dc.degrees.comfort(dc.degrees.load(), self.by_id[i])))
+        page = dc.render_page(payload, self.COLD)
+        spot = payload["catalog"][payload["spotlight"]["id"]]
+        self.assertIn(f'<em class="deg">쾌적 {dc.tie(spot["comfort_text"])}</em>', page)
+        self.assertIn("'쾌적 '+C[id].comfort_text", page)          # 종류를 펴면 나오는 옷 사진
+
+    def test_a_combo_shows_where_it_is_comfortable(self):
+        page = dc.render_page(self.payload(), self.COLD)
+        self.assertIn("comfort(o.span_text)", page)
+        self.assertIn("comfort(p.span_text)", page)              # 정한 코디에도 남음
+
+    def test_pages_carry_no_explanations(self):
+        """사용자 12-23: "설명은 다 빼줘". 쓰는 법, 계산법, 기준을 적은 글을 두지 않습니다."""
+        rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
+        pages = (dc.render_page(self.payload(("아침", -4), ("저녁", -2)), self.COLD),
+                 dc.render_page(dc.to_json(self.closet, MON, self.COLD, rows), self.COLD),      # 옷 고르기가 없는 날
+                 dc.render_failure_page(MON, "날씨를 받지 못했습니다"))
+        for page in pages:
+            page = page[page.index("<body"):]                    # 머리말의 검색용 소개는 화면에 안 나옴
+            for words in ("누르면", "넘어갑니다", "정하세요", "걸을 때", "틀릴 수", "점 이상", "예보 기준", "옷장에 없음", "<footer"):
+                self.assertNotIn(words, page)
+
+    def test_a_temperature_is_not_split_across_lines(self):
+        """휴대폰에서 "영하"와 "5℃"가 두 줄로 갈라지지 않게 붙입니다."""
+        self.assertEqual(dc.tie("더하면 영하 5℃~영하 1℃예요"), "더하면 영하\u00a05℃\u2060~\u2060영하\u00a01℃\u2060예요")
+        rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
+        payload = dc.to_json(self.closet, MON, self.COLD, rows, outside=[("아침", -20)])
+        note = payload["outfits"][0]["note"]
+        self.assertIn(dc.tie(note), dc.render_page(payload, self.COLD))
+
+    def test_outfits_shown_without_the_picker_have_them_too(self):
+        rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
+        payload = dc.to_json(self.closet, MON, self.COLD, rows, outside=[("아침", -20)])
+        page = dc.render_page(payload, self.COLD)
+        for o in payload["outfits"]:
+            self.assertIn(dc.tie(o["span_text"]), page)
+            self.assertIn(dc.tie(o["note"]), page)
+            self.assertTrue(o["note"])
+            for slot in o["items"]:
+                if slot not in o["loose"]:
+                    self.assertIn(f'+{o["plus"][slot]}℃', page)
+
+    def test_yesterdays_low_becomes_this_morning(self):
+        def run(tmp, date, *extra):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(dc.main(["--date", date, "--out", tmp, "--day-feel", "1", "--night-feel", "-5", "--day-rain", "0",
+                                          "--night-rain", "0", "--no-png", *extra]), 0)
+            day = dt.date.fromisoformat(date)
+            saved = json.loads((Path(tmp) / f"{day:%m%d}_{dc.WEEKDAYS[day.weekday()]}_코디.json").read_text(encoding="utf-8"))
+            return {r["note"].split("℃")[0] for rs in saved["by_item"].values() for r in rs if "모자라" in r["note"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(run(tmp, "2026-12-18", "--high", "2", "--low", "-10"), {"저녁 영하 4"})   # 전날 파일이 없음
+            self.assertEqual(run(tmp, "2026-12-19", "--high", "2", "--low", "-6"), {"아침 영하 10"})
+            self.assertEqual(run(tmp, "2026-12-19", "--high", "2", "--low", "-6", "--morning", "-7"), {"아침 영하 7"})
