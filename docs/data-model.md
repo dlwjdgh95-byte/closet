@@ -13,8 +13,10 @@
 | `data/fabrics.yaml` | 직조 사전 (표면 느낌, 조직감 크기) |
 | `data/tpo.yaml` | TPO별 허용 격식 범위와 목표 격식 |
 | `data/scoring.yaml` | 날씨 필터 규칙, 밸런스 점수 가중치, 매일 카드(`daily`) 설정 ([추천 로직](recommendation.md)) |
+| `data/degrees.yaml` | 옷 종류가 몸 부위마다 더하는 두께와, 두께를 알맞은 기온으로 바꾸는 식. 오늘의 착장 페이지에 보여 주기만 하고 추천에는 쓰지 않음 |
 | `data/weather.yaml` | 날씨 조회 장소와, 낮·밤 예보에서 기온과 비를 고르는 규칙 ([전체 과정](process.md)의 날씨 규칙) |
 | `closet/data.py` | 파일 읽기, 형식 검증(`validate`), 실제 옷 거르기(`real_only`), 허용 값 상수 |
+| `closet/degrees.py` | 옷차림마다 알맞은 기온("영하 3℃~1℃"), 옷의 +℃, 그날 기온에 안 맞을 때 무엇을 더하거나 뺄지 한 줄 |
 | `closet/labels.py` | 화면·알림에 나가는 낱말(옷 종류 한글 이름, 슬롯 이름, 넣입/빼입, ℃)의 유일한 정의 |
 | `scripts/validate.py` | 위 파일들의 형식 검증 |
 | `scripts/sync.py` | 검증 → 착용 체크 페이지 → 옷장 페이지를 차례로 만듦 |

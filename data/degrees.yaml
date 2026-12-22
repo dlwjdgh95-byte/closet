@@ -1,0 +1,42 @@
+# 옷차림마다 알맞은 기온: "몇 도까지 버티고 몇 도부터 더운지". 계산은 closet/degrees.py.
+# 오늘의 착장 페이지에 보여 주기만 합니다. 코디를 고르는 규칙(scoring.yaml)에는 쓰지 않으므로 고쳐도 프리셋을 다시 만들지 않습니다.
+#
+# 옷마다 +℃를 정해 더하지 않고 몸을 부위로 나눠 셉니다(사용자 12-23: "단순 합산은 아닐거같아, 겹쳐입을수록 훨 더워지거든").
+#   같은 부위에 겹친 옷은 두께를 더하고, 추위는 온몸에서 새는 열로, 더위는 겹이 몰리는 몸통으로 셉니다.
+#   그래서 상체를 한 겹 더 입으면 추위는 조금 더 버티고 더워지는 기온은 훨씬 빨리 내려옵니다.
+# 기온은 체감이 아니라 실제 기온, 바람이 약할 때, 걸을 때 기준입니다. 한 벌씩 재지 않아 3℃쯤 틀릴 수 있습니다.
+
+# 몸 부위와 넓이(온몸 = 1). bare는 머리와 손.
+area: { neck: .016, torso: .180, arms: .170, hips: .118, thighs: .224, calves: .120, feet: .060, bare: .113 }
+
+# 옷이 부위마다 더하는 두께(clo). 버클리대 CBE의 부위별 측정표(옷차림 40벌, 16부위)에서 한 벌이 더해질 때 늘어난 값을 다듬었습니다.
+# at은 이 숫자를 적은 보온도(wardrobe.yaml의 warmth)이고, 보온도 한 단계마다 두께가 step만큼 늘거나 줍니다(종류에 step이 있으면 그 값).
+step: .2
+clo:
+  under:      { torso: .8, arms: .2, hips: .5, feet: .8 }                                    # 늘 입는 것: 속옷, 티 한 장, 양말, 신발
+  shirt:      { at: 2, neck: .1, torso: .8, arms: .6, hips: .3 }
+  knit:       { at: 3, neck: .15, torso: 1.2, arms: .8, hips: .4, thighs: .1 }
+  sweatshirt: { at: 3, neck: .15, torso: 1.3, arms: .9, hips: .5, thighs: .1 }
+  jacket:     { at: 3, neck: .2, torso: 1.1, arms: 1.1, hips: .6, thighs: .15 }
+  blazer:     { at: 3, neck: .2, torso: 1.3, arms: 1.1, hips: .6, thighs: .2 }
+  vest:       { at: 3, neck: .1, torso: 1.1, arms: .1, hips: .5 }
+  coat:       { at: 4, neck: .3, torso: 1.6, arms: 1.1, hips: .8, thighs: .9, calves: .1 }
+  peacoat:    { at: 4, neck: .3, torso: 1.6, arms: 1.1, hips: .8, thighs: .4 }
+  down:       { at: 5, step: .6, neck: .8, torso: 4.5, arms: 3.2, hips: 1.2, thighs: .1 }    # 얇은 이너 다운(보온도 4)은 이것의 4할
+  bottom:     { at: 3, hips: .8, thighs: .6, calves: .5 }
+  muffler:    { neck: 1.8, torso: .1 }
+  long_johns: { hips: .35, thighs: .4, calves: .4 }                                          # 내복 바지. 옷장에는 없고 권하는 말에만 씀
+
+# 종류가 clo에 없는 옷은 칸(slot)으로 정합니다.
+by_slot: { outer: jacket, top: shirt, bottom: bottom }
+
+# 두께를 기온으로 바꾸는 식. 공개 인체 모형 JOS-3(몸 17곳, pythermalcomfort)에 우리 조합 254벌을 입혀 돌린 결과를 맞춘 것(차이 평균 0.2℃).
+#   조건: 22℃ 실내에 30분 있다가 밖에서 40분 걷기(2.6 met), 바람 1.5 m/s.
+#   추위의 끝 = 온몸 평균 피부 28.0℃, 더위의 시작 = 몸통 피부 33.1℃. 이 두 눈금은 사용자 말씀에 맞췄습니다:
+#   12-19 -1℃에 몰스킨 조합 "너무 춥다", 데님을 겹치니 "딱 좋았어", 12-08 6~7℃에 겹쳐 입은 다섯 벌 "너무 덥다".
+#   "추웠어/더웠어"가 더 쌓이면 옷마다 고치지 말고 두 start를 옮깁니다.
+cold: { start: 40.4, loss: 22, air: .78 }      # start - loss / Σ(넓이 / (air + 두께))
+hot: { start: 29.1, torso: 5.4, rest: 3.3 }    # start - torso × 몸통 두께 - rest × Σ(나머지 넓이 × 두께)
+
+# 이만큼 어긋난 것은 말하지 않습니다(반올림과 예보 오차 안).
+slack: 1
