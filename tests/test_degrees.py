@@ -107,6 +107,12 @@ class PlusTest(DegreesTest):
             thin = Outfit(items={**shirt.items, "outer": dict(self.by_id[INNER_DOWN], warmth=warmth)})
             self.assertGreater(degrees.thickness(self.table, thin)["torso"], degrees.thickness(self.table, shirt)["torso"])
 
+    def test_every_worn_garment_shows_at_least_one_degree(self):
+        """머플러의 몫은 0.5℃ 안팎이라, 반올림에 따라 어떤 조합에서는 숫자가 사라지고 어떤 조합에서는 +1℃로 보였습니다."""
+        for more in ({}, dict(inner=SHIRT), dict(mid=DENIM), dict(mid=INNER_DOWN), dict(mid=DENIM, inner=SHIRT)):
+            shares = degrees.shares(self.table, self.worn_on_the_19th(**more))
+            self.assertGreaterEqual(min(shares.values()), 1, shares)
+
     def test_same_garment_counts_less_under_and_over_other_layers(self):
         """사용자 12-23: "이게 단순 합산은 아닐거같아"."""
         shares = degrees.shares(self.table, self.worn_on_the_19th(mid=DENIM))

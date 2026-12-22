@@ -79,9 +79,10 @@ def plus(table, item):
 
 
 def shares(table, outfit):
-    """이 옷차림 안에서 옷마다 맡은 몫 {칸: +℃}. 그 옷만 벗으면 이만큼 덜 버팁니다. 겹칠수록 한 벌의 몫은 작아집니다."""
+    """이 옷차림 안에서 옷마다 맡은 몫 {칸: +℃}. 그 옷만 벗으면 이만큼 덜 버팁니다. 겹칠수록 한 벌의 몫은 작아집니다.
+    1℃가 안 되는 몫(머플러)도 1로 적어, 입은 옷에는 모두 숫자가 붙습니다."""
     worn, under, whole = _worn(table, outfit), table["clo"]["under"], until(table, outfit)
-    return {s: _numbers(table, _pile(under, *(v for other, v in worn.items() if other != s)))[0] - whole for s in worn}
+    return {s: max(1, _numbers(table, _pile(under, *(v for other, v in worn.items() if other != s)))[0] - whole) for s in worn}
 
 
 def words(temp):
