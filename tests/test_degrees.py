@@ -1,4 +1,4 @@
-"""옷차림마다 알맞은 기온('몇 도까지'와 '몇 도부터 더움')과 옷마다 +℃(closet/degrees.py)."""
+"""옷차림마다 쾌적한 기온('몇 도까지'와 '몇 도부터 더움')과 옷마다 +℃(closet/degrees.py)."""
 import unittest
 
 from closet import data, degrees
@@ -86,6 +86,24 @@ class RangeTest(DegreesTest):
         self.assertEqual(degrees.span(self.table, o), "영하 4℃까지")
 
 
+class ComfortTest(DegreesTest):
+    """옷 하나만 볼 때 붙는 "쾌적 6℃": 셔츠 한 장과 바지에 그 옷을 입었을 때 쾌적한 기온의 가운데."""
+
+    def comfort(self, item_id):
+        return degrees.comfort(self.table, self.by_id[item_id])
+
+    def test_it_is_the_middle_of_what_that_plain_outfit_says(self):
+        for item_id, outfit in ((MOLESKIN, self.outfit(outer=MOLESKIN, top=SHIRT, bottom=SLACKS)),
+                                (RIB_KNIT, self.outfit(top=RIB_KNIT, bottom=SLACKS)), (SLACKS, self.outfit(top=SHIRT, bottom=SLACKS))):
+            cold, hot = self.numbers(outfit)
+            self.assertAlmostEqual(self.comfort(item_id), (cold + hot) / 2, delta=1, msg=item_id)
+
+    def test_warmer_clothes_are_for_colder_days(self):
+        order = [WOOL_COAT, PEACOAT, MOLESKIN, RIB_KNIT, SHIRT]
+        self.assertEqual(sorted(order, key=self.comfort), order)
+        self.assertEqual(len({self.comfort(i) for i in order}), len(order))
+
+
 class PlusTest(DegreesTest):
     def test_every_garment_counts_but_a_bag_does_not(self):
         for it in self.closet.items:
@@ -112,6 +130,8 @@ class PlusTest(DegreesTest):
         for more in ({}, dict(inner=SHIRT), dict(mid=DENIM), dict(mid=INNER_DOWN), dict(mid=DENIM, inner=SHIRT)):
             shares = degrees.shares(self.table, self.worn_on_the_19th(**more))
             self.assertGreaterEqual(min(shares.values()), 1, shares)
+        bag = Outfit(items={**self.outfit(top=SHIRT, bottom=SLACKS).items, "accessory": {"slot": "accessory", "category": "bag"}})
+        self.assertEqual(degrees.shares(self.table, bag)["accessory"], 0)                    # 몸을 덮지 않는 것은 숫자가 없음
 
     def test_same_garment_counts_less_under_and_over_other_layers(self):
         """사용자 12-23: "이게 단순 합산은 아닐거같아"."""

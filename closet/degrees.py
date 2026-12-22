@@ -1,4 +1,4 @@
-"""옷차림마다 알맞은 기온('몇 도까지'와 '몇 도부터 더움')과 옷마다 +℃. 숫자와 근거는 data/degrees.yaml에 있습니다.
+"""옷차림마다 쾌적한 기온('몇 도까지'와 '몇 도부터 더움'), 옷마다 쾌적한 기온과 +℃. 숫자와 근거는 data/degrees.yaml에 있습니다.
 
 보여 주기만 합니다. 코디를 고르는 규칙(closet/recommend.py)은 이 숫자를 쓰지 않습니다.
 """
@@ -9,7 +9,7 @@ from .data import DATA_DIR, _read
 from .labels import DEGREE, kind
 from .recommend import BULKY_MIDS, can_go_under, can_take_inner, target_warmth
 
-SHOWN_AT_LEAST = 2      # 알맞은 폭이 이보다 좁으면 범위로 적지 않음
+SHOWN_AT_LEAST = 2      # 쾌적한 폭이 이보다 좁으면 범위로 적지 않음
 THINNEST = 0.3          # 보온도가 아무리 낮아도 그 종류 두께의 3할은 됨
 REMOVABLE = ("inner", "mid", "accessory")
 
@@ -71,6 +71,13 @@ def hot_from(table, outfit):
     return _numbers(table, thickness(table, outfit))[1]
 
 
+def comfort(table, item):
+    """옷 하나만 볼 때 그 옷이 쾌적한 기온(℃). 셔츠 한 장과 바지에 이 옷을 입고 걸을 때, 추워지는 기온과 더워지는 기온의 가운데."""
+    usual = [{"slot": slot} for slot in ("top", "bottom") if slot != item["slot"]]
+    clo = _pile(table["clo"]["under"], *(_layer(table, it) for it in (item, *usual)))
+    return _whole(sum(limits(table, clo)) / 2)
+
+
 def plus(table, item):
     """이 옷이 막아 주는 추위(+℃): 티셔츠와 바지에 이 옷 하나를 더했을 때. 하의는 티셔츠만 입은 데서 셉니다."""
     under = table["clo"]["under"]
@@ -80,9 +87,13 @@ def plus(table, item):
 
 def shares(table, outfit):
     """이 옷차림 안에서 옷마다 맡은 몫 {칸: +℃}. 그 옷만 벗으면 이만큼 덜 버팁니다. 겹칠수록 한 벌의 몫은 작아집니다.
-    1℃가 안 되는 몫(머플러)도 1로 적어, 입은 옷에는 모두 숫자가 붙습니다."""
+    1℃가 안 되는 몫(머플러)도 1로 적어 입은 옷에는 모두 숫자가 붙고, 몸을 덮지 않는 것(가방)만 0입니다."""
     worn, under, whole = _worn(table, outfit), table["clo"]["under"], until(table, outfit)
-    return {s: max(1, _numbers(table, _pile(under, *(v for other, v in worn.items() if other != s)))[0] - whole) for s in worn}
+
+    def share(slot):
+        rest = _pile(under, *(layer for other, layer in worn.items() if other != slot))
+        return max(1, _numbers(table, rest)[0] - whole) if worn[slot] else 0
+    return {slot: share(slot) for slot in worn}
 
 
 def words(temp):
@@ -94,7 +105,7 @@ def _span(cold, hot):
 
 
 def span(table, outfit):
-    """알맞은 기온 "영하 3℃~1℃". 겹이 몸통에 몰려 알맞은 폭이 없으면 "영하 4℃까지"."""
+    """쾌적한 기온 "영하 3℃~1℃". 겹이 몸통에 몰려 쾌적한 폭이 없으면 "영하 4℃까지"."""
     return _span(*_numbers(table, thickness(table, outfit)))
 
 

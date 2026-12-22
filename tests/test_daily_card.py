@@ -208,12 +208,11 @@ class PageTest(unittest.TestCase):
         page = dc.render_page(self.payload, wx)
         self.assertNotIn("°", page.replace("℃", ""))
 
-    def test_page_title_date_attribute_footer_and_keep_all(self):
+    def test_page_title_date_attribute_and_keep_all(self):
         page = dc.render_page(self.payload, WX)
         self.assertIn("<title>오늘의 착장 · 12/7 월요일</title>", page)
         self.assertIn('<main data-date="2026-12-07">', page)
         self.assertNotIn("data-failed", page)
-        self.assertIn("전날 밤 예보 기준", page)
         self.assertIn("word-break:keep-all", page)
         self.assertIn("word-break:keep-all", dc.render_html(self.payload))
 
@@ -447,13 +446,14 @@ class WornTest(unittest.TestCase):
 
 
 class DegreesOnPageTest(unittest.TestCase):
-    """옷마다 +℃, 조합마다 알맞은 기온과 안 맞을 때 한 줄(closet/degrees.py)을 페이지에 보여 줍니다."""
+    """옷마다 +℃, 조합마다 쾌적한 기온과 안 맞을 때 한 줄(closet/degrees.py)을 페이지에 보여 줍니다."""
 
     COLD = {"day_feel": 1, "night_feel": -5, "day_rain": 0, "night_rain": 4, "high": 2, "low": -6}      # 12-19 예보
 
     @classmethod
     def setUpClass(cls):
         cls.closet = data.real_only(data.load())
+        cls.by_id = {it["id"]: it for it in cls.closet.items}
         cls.presets = dc.ps.load(dc.ps.PATH)
 
     def setUp(self):
@@ -478,8 +478,8 @@ class DegreesOnPageTest(unittest.TestCase):
                 self.assertEqual(set(r["plus"]), set(r["items"]))
                 self.assertEqual(r["note"], "")                 # 견줄 기온이 없으면 말하지 않음
         layered = next(r for rs in payload["by_item"].values() for r in rs if {"mid", "inner"} <= set(r["items"]))
-        mid = payload["catalog"][layered["items"]["mid"]]
-        self.assertLess(layered["plus"]["mid"], mid["plus"])     # 겹치면 한 벌의 몫이 작아짐
+        mid = self.by_id[layered["items"]["mid"]]
+        self.assertLess(layered["plus"]["mid"], dc.degrees.plus(dc.degrees.load(), mid))     # 겹치면 한 벌의 몫이 작아짐
 
     def test_combo_that_does_not_fit_the_day_says_what_to_change(self):
         rows = [r for rs in self.payload(("아침", -4), ("저녁", -2))["by_item"].values() for r in rs]
@@ -488,17 +488,31 @@ class DegreesOnPageTest(unittest.TestCase):
             self.assertEqual("모자라" in r["note"], r["until"] > -3, r)
             self.assertEqual("더워" in r["note"], r["hot"] < -3, r)      # 이 날 조합에는 모두 벗을 겉옷이 있음
 
-    def test_page_explains_and_shows_the_numbers(self):
-        payload = self.payload(("아침", -4), ("저녁", -2))
+    def test_a_garment_on_its_own_shows_where_it_is_comfortable(self):
+        """사용자 12-23: "디폴트로 몇도가 쾌적한지 보여줬으면". 옷을 누르지 않아도 보이고, +℃는 조합 안에서만 씁니다."""
+        payload = self.payload()
+        for i, it in payload["catalog"].items():
+            self.assertEqual(it["comfort_text"], dc.degrees.words(dc.degrees.comfort(dc.degrees.load(), self.by_id[i])))
         page = dc.render_page(payload, self.COLD)
         spot = payload["catalog"][payload["spotlight"]["id"]]
-        self.assertIn(f'<em class="deg">+{spot["plus"]}℃</em>', page)
-        intro = page.replace("\u2060", "").replace("\u00a0", " ")    # 줄이 갈리지 않게 넣은 글자
-        self.assertIn("걸을 때 춥지도 덥지도 않은 기온", intro)
-        self.assertIn("아침 영하 4℃, 저녁 영하 2℃", intro)
-        self.assertIn("겹쳐 입을수록 한 벌의 몫은 작아집니다", intro)
-        self.assertIn("o.span_text", page)
-        self.assertIn("p.span_text", page)                       # 정한 코디에도 남음
+        self.assertIn(f'<em class="deg">쾌적 {dc.tie(spot["comfort_text"])}</em>', page)
+        self.assertIn("'쾌적 '+C[id].comfort_text", page)          # 종류를 펴면 나오는 옷 사진
+
+    def test_a_combo_shows_where_it_is_comfortable(self):
+        page = dc.render_page(self.payload(), self.COLD)
+        self.assertIn("comfort(o.span_text)", page)
+        self.assertIn("comfort(p.span_text)", page)              # 정한 코디에도 남음
+
+    def test_pages_carry_no_explanations(self):
+        """사용자 12-23: "설명은 다 빼줘". 쓰는 법, 계산법, 기준을 적은 글을 두지 않습니다."""
+        rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
+        pages = (dc.render_page(self.payload(("아침", -4), ("저녁", -2)), self.COLD),
+                 dc.render_page(dc.to_json(self.closet, MON, self.COLD, rows), self.COLD),      # 옷 고르기가 없는 날
+                 dc.render_failure_page(MON, "날씨를 받지 못했습니다"))
+        for page in pages:
+            page = page[page.index("<body"):]                    # 머리말의 검색용 소개는 화면에 안 나옴
+            for words in ("누르면", "넘어갑니다", "정하세요", "걸을 때", "틀릴 수", "점 이상", "예보 기준", "옷장에 없음", "<footer"):
+                self.assertNotIn(words, page)
 
     def test_a_temperature_is_not_split_across_lines(self):
         """휴대폰에서 "영하"와 "5℃"가 두 줄로 갈라지지 않게 붙입니다."""
@@ -507,11 +521,6 @@ class DegreesOnPageTest(unittest.TestCase):
         payload = dc.to_json(self.closet, MON, self.COLD, rows, outside=[("아침", -20)])
         note = payload["outfits"][0]["note"]
         self.assertIn(dc.tie(note), dc.render_page(payload, self.COLD))
-
-    def test_page_without_a_forecast_does_not_name_temperatures(self):
-        intro = dc.render_page(self.payload(), self.COLD).replace("\u2060", "").replace("\u00a0", " ")
-        self.assertIn("걸을 때 춥지도 덥지도 않은 기온", intro)
-        self.assertNotIn("저녁 영하 2℃", intro)
 
     def test_outfits_shown_without_the_picker_have_them_too(self):
         rows = dc.pick(self.closet, dc.plan(MON, self.COLD))

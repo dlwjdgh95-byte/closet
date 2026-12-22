@@ -545,7 +545,7 @@ def tie(text):
 
 
 def outside(weather, morning=None):
-    """집을 나설 때와 돌아올 때의 기온 [(언제, ℃), ...]. 조합마다 알맞은 기온과 견줄 값입니다.
+    """집을 나설 때와 돌아올 때의 기온 [(언제, ℃), ...]. 조합마다 쾌적한 기온과 견줄 값입니다.
 
     예보의 최저는 그날 밤에 떨어지는 기온이라, 이날 아침은 전날 예보의 최저(morning)를 씁니다. 저녁은 최고와 최저의 가운데.
     12-12~22 김포공항 실측: 아침 8시는 전날 최저와 평균 1.4℃ 차이(그날 최저와는 2.8℃), 저녁 7시는 가운데와 1.6℃(최저와는 3.6℃)."""
@@ -587,7 +587,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
-                "kind": kind(it), "sample": not it.get("photo"), "plus": degrees.plus(table, it)}
+                "kind": kind(it), "sample": not it.get("photo"), "comfort_text": degrees.words(degrees.comfort(table, it))}
 
     def warmth(o):
         return {"until": degrees.until(table, o), "hot": degrees.hot_from(table, o), "span_text": degrees.span(table, o),
@@ -613,7 +613,6 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "title": date_title(date),
         "weather": weather_line(weather, rain_probability),
         "low": weather.get("low"),             # 다음 날 밤 작업이 그날 아침 기온으로 씀(previous_low)
-        "outside_text": ", ".join(f"{when} {degrees.words(t)}" for when, t in outside),
         "planned": planned,
         "repeated": repeated,
         "reused": reused,
@@ -655,12 +654,12 @@ SPOT_CSS = """
 .spot h2{font-family:'Noto Serif KR',serif;font-weight:500;font-size:21px;line-height:1.35;margin:0 0 4px;word-break:keep-all}
 .spot .brand{font-size:13px;font-weight:700;color:#8a4a22;margin:0}
 .spot .ask{margin:8px 0 12px;font-size:14px;color:#4a3f38}
-.spot button{font:inherit;font-size:14px;font-weight:700;color:#fff;background:#8a4a22;border:0;border-radius:22px;padding:10px 16px;cursor:pointer}
+.spot button{font:inherit;font-size:14px;font-weight:700;color:#fff;background:#8a4a22;border:0;border-radius:22px;padding:10px 16px;cursor:pointer;word-break:keep-all}
 """
 
 PICKER_CSS = """
-.pick h2,.mine h2{font-family:'Noto Serif KR',serif;font-weight:500;font-size:22px;margin:0 0 4px}
-.pick>p{margin:0 0 14px;font-size:13px;line-height:1.5;color:#6b5d52;word-break:keep-all}
+.pick h2,.mine h2{font-family:'Noto Serif KR',serif;font-weight:500;font-size:22px;margin:0}
+.pick h2{margin-bottom:14px}
 .pick,.mine{border-bottom:0}
 .mine{display:none;border-bottom:1px solid #d8cbb8}
 .mine.on{display:block}
@@ -674,7 +673,7 @@ summary::-webkit-details-marker{display:none}
 summary i{font-style:normal;font-weight:400;font-size:13px;color:#8b7d70}
 summary::after{content:'+';margin-left:auto;font-weight:400;font-size:22px;line-height:1;color:#8a4a22}
 details[open] summary::after{content:'\\2212'}
-.items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 0 16px}
+.items{display:grid;grid-template-columns:repeat(3,1fr);align-items:start;gap:10px;padding:0 0 16px}
 @media(min-width:560px){.items{grid-template-columns:repeat(5,1fr)}}
 .items button{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;min-width:0;cursor:pointer}
 .items .ph{border-radius:8px}
@@ -684,7 +683,6 @@ details[open] summary::after{content:'\\2212'}
 .sheet.on{display:block}
 .sheet>div{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:#efe5d6;border-radius:16px 16px 0 0;padding:18px 18px 28px;max-width:720px;margin:0 auto}
 .sheet h3{font-family:'Noto Serif KR',serif;font-weight:500;font-size:19px;margin:0 40px 2px 0;word-break:keep-all}
-.sheet .sub{word-break:keep-all}
 .sheet .close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;color:#6b5d52;padding:8px}
 .combo{border-top:1px solid #d8cbb8;padding:14px 0 2px;margin-top:14px}
 .combo header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -699,6 +697,7 @@ details[open] summary::after{content:'\\2212'}
 .worn{position:absolute;left:5px;top:5px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:rgba(43,36,32,.72);border-radius:10px;padding:2px 7px;z-index:1}
 .deg{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:11px;font-weight:700;line-height:1.4;color:#8a4a22;background:rgba(247,241,232,.94);border:1px solid #d8cbb8;border-radius:10px;padding:1px 7px;z-index:1}
 .until{font-size:16px;font-weight:700;color:#8a4a22}
+.until i{font-style:normal;font-weight:400;font-size:13px;color:#6b5d52;margin-right:4px}
 .note{margin:0 0 12px;font-size:13px;line-height:1.5;color:#4a3f38;word-break:keep-all}
 .link{cursor:pointer}
 .link .ph{position:relative}
@@ -715,11 +714,12 @@ PICKER_JS = """
   function tie(x){return String(x).replace(/영하 (?=\\d)/g,'영하\\u00a0').replace(/℃~/g,'℃\\u2060~\\u2060').replace(/℃(?=[가-힣])/g,'℃\\u2060')}   // 파이썬 tie()와 같음
   function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=tie(x);return n}
   var W={};(D.worn||[]).forEach(function(i){W[i]=1});
-  function ph(id,n){var d=el('div','ph');if(W[id])d.appendChild(el('em','worn','어제 입음'));if(n)d.appendChild(el('em','deg','+'+n+'℃'));if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
+  function comfort(x){var n=el('span','until',x);n.insertBefore(el('i',null,'쾌적'),n.firstChild);return n}
+  function ph(id,deg){var d=el('div','ph');if(W[id])d.appendChild(el('em','worn','어제 입음'));if(deg)d.appendChild(el('em','deg',deg));if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
   function grid(items,me,plus){
-    var g=el('div','grid');
+    var g=el('div','grid');plus=plus||{};
     D.slots.forEach(function(slot){var i=items[slot];if(!i||!C[i])return;
-      var f=el('figure',i===me?'me':''),c=el('figcaption');f.appendChild(ph(i,(plus||{})[slot]));
+      var f=el('figure',i===me?'me':''),c=el('figcaption');f.appendChild(ph(i,plus[slot]?'+'+plus[slot]+'℃':''));
       if(i!==me&&B[i]){f.classList.add('link');f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-label',C[i].brand+' '+C[i].name+' 조합 보기');
         f.onclick=function(){open(i,true)};f.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i,true)}}}
       c.appendChild(el('span','slot',slot==='accessory'?C[i].kind:L[slot]));c.appendChild(el('span','brand',C[i].brand));
@@ -728,7 +728,7 @@ PICKER_JS = """
   }
   document.querySelectorAll('.items').forEach(function(box){
     box.dataset.ids.split(' ').forEach(function(id){
-      var b=el('button');b.type='button';b.appendChild(ph(id,C[id].plus));
+      var b=el('button');b.type='button';b.appendChild(ph(id,'쾌적 '+C[id].comfort_text));
       var s=el('span');s.appendChild(el('b',null,C[id].brand));s.appendChild(document.createTextNode(' '+C[id].name));b.appendChild(s);
       b.onclick=function(){open(id)};box.appendChild(b)});
   });
@@ -740,10 +740,9 @@ PICKER_JS = """
     if(trail.length>1){var back=el('button','back','‹ '+C[trail[trail.length-2]].name);back.type='button';
       back.onclick=function(){trail.pop();var prev=trail[trail.length-1];trail.pop();open(prev,trail.length>0)};body.appendChild(back)}
     body.appendChild(el('h3',null,C[id].brand+' '+C[id].name));
-    body.appendChild(el('p','sub','오늘 날씨(낮·밤 평균 체감 '+D.temp_text+(D.rain?', 비':'')+')에 맞고 점수 '+D.min_score+'점 이상인 조합 '+B[id].length+'가지. 다른 옷 사진을 누르면 그 옷의 조합으로 넘어갑니다.'));
     B[id].forEach(function(o,n){
       var sec=el('div','combo'),h=el('header');
-      h.appendChild(el('h4',null,'조합 '+(n+1)));h.appendChild(el('span','until',o.span_text));h.appendChild(el('span','score',o.score+'점'));
+      h.appendChild(el('h4',null,'조합 '+(n+1)));h.appendChild(comfort(o.span_text));h.appendChild(el('span','score',o.score+'점'));
       if(o.tuck_label)h.appendChild(el('span','badge',o.tuck_label));sec.appendChild(h);
       if(o.note)sec.appendChild(el('p','note',o.note));
       sec.appendChild(grid(o.items,id,o.plus));
@@ -760,7 +759,7 @@ PICKER_JS = """
     var box=mine.querySelector('.body');box.textContent='';
     if(spot)spot.classList.toggle('done',!!valid(p));
     if(!valid(p)){mine.classList.remove('on');return}
-    var head=el('p','sub');if(p.span_text)head.appendChild(el('span','until',p.span_text));
+    var head=el('p','sub');if(p.span_text)head.appendChild(comfort(p.span_text));
     if(p.tuck_label)head.appendChild(document.createTextNode((p.span_text?' · ':'')+p.tuck_label));
     box.appendChild(head);if(p.note)box.appendChild(el('p','note',p.note));
     box.appendChild(grid(p.items,null,p.plus));mine.classList.add('on');
@@ -801,13 +800,11 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
         if src and src.is_file():
             mime = "webp" if src.suffix == ".webp" else "jpeg" if src.suffix in (".jpg", ".jpeg") else "png"
             img = f"data:image/{mime};base64,{base64.b64encode(src.read_bytes()).decode()}"
-        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img, "plus": it["plus"]}
-    first = next(iter(by_item_rows.values()))[0]
+        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img,
+                      "comfort_text": it["comfort_text"]}
     labels = {s: SLOT_LABELS[s] + (f" · {TUCK_ONLY}" if s == "inner" else "") for s in PAGE_SLOTS}
     blob = json.dumps({"date": payload["date"], "catalog": catalog, "by_item": by_item_rows, "labels": labels,
-                       "slots": PAGE_SLOTS, "temp_text": f'{deg(first["temp"])}{DEGREE}', "rain": first["rain"],
-                       "min_score": payload.get("min_score", 90),
-                       "worn": payload.get("worn") or []},
+                       "slots": PAGE_SLOTS, "worn": payload.get("worn") or []},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     groups = []
     for name in [g for g, _ in GROUPS] + [OTHER_GROUP]:
@@ -817,22 +814,16 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
                           f'<div class="items" data-ids="{html.escape(" ".join(ids))}"></div></details>')
     mine = ('<section class="mine"><header><h2>오늘 입을 코디</h2>'
             '<button type="button" class="redo">다시 고르기</button></header><div class="body"></div></section>')
-    today = (f'오늘은 {payload["outside_text"]}로 보고, 맞지 않는 조합에는 무엇을 더하거나 뺄지 적었습니다. '
-             if payload["outside_text"] else "")
-    about = (f"조합 옆의 숫자는 그 차림으로 걸을 때 춥지도 덥지도 않은 기온입니다. {today}"
-             f"사진의 +{DEGREE}는 그 옷이 막아 주는 추위이고, 겹쳐 입을수록 한 벌의 몫은 작아집니다. "
-             f"계산값이라 3{DEGREE}쯤 틀릴 수 있습니다.")
-    pick = (f'<section class="pick"><h2>이 옷으로 입기</h2><p>종류를 펴서 옷을 누르면 그 옷으로 짠 오늘 날씨의 조합이 나옵니다. '
-            f'마음에 드는 조합을 눌러 오늘 코디로 정하세요. 오늘 입을 수 있는 옷 {len(by_item_rows)}벌.</p>'
-            f'<p>{tie(about)}</p>{"".join(groups)}</section>'
+    pick = (f'<section class="pick"><h2>이 옷으로 입기</h2>{"".join(groups)}</section>'
             f'<div class="sheet"><div><button type="button" class="close" aria-label="닫기">×</button>'
             f'<div class="body"></div></div></div>'
             f'<script type="application/json" id="picker-data">{blob}</script><script>{PICKER_JS}</script>')
     return mine, pick
 
 
-def degree_mark(n):
-    return f'<em class="deg">+{n}{DEGREE}</em>' if n else ""
+def degree_mark(text):
+    """사진 왼쪽 아래의 "쾌적 6℃"나 "+4℃"."""
+    return f'<em class="deg">{tie(text)}</em>' if text else ""
 
 
 def render_spotlight(payload, assets=ROOT / "web" / "assets"):
@@ -849,7 +840,7 @@ def render_spotlight(payload, assets=ROOT / "web" / "assets"):
         img = f'<img alt="" src="data:image/{mime};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
     else:
         img = '<div class="nophoto">사진 없음</div>'
-    return (f'<section class="spot"><div class="ph">{degree_mark(it["plus"])}{img}</div><div>'
+    return (f'<section class="spot"><div class="ph">{degree_mark("쾌적 " + it["comfort_text"])}{img}</div><div>'
             f'<p class="eyebrow">오늘의 한 벌</p><p class="why">{e(spot["reason"])}.</p>'
             f'<p class="brand">{e(it["kind"])} · {e(it["brand"])}</p><h2>{e(it["name"])}</h2>'
             f'<p class="ask">이 옷은 어떠세요?</p>'
@@ -865,7 +856,6 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
     recommend = payload.get("recommend", True) or not picker     # 옷 고르기가 없으면(프리셋 없음) 추천은 늘 보여 줌
     rain = wx.rain_chance(weather)
     sections = []
-    no_shoes = any("shoes" not in o["items"] or "shoes" in o["loose"] for o in payload["outfits"])
     for i, o in enumerate(payload["outfits"], 1):
         cells = []
         for slot in PAGE_SLOTS:
@@ -878,10 +868,10 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
                 img = f'<img alt="" src="data:image/{kind};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
             else:
                 img = '<div class="nophoto">사진 없음</div>'
-            cells.append(f'<figure><div class="ph">{degree_mark(o["plus"].get(slot))}{img}</div><figcaption><span class="slot">{slot_label(slot, it)}</span>'
+            cells.append(f'<figure><div class="ph">{degree_mark(f'+{o["plus"][slot]}{DEGREE}' if o["plus"][slot] else "")}{img}</div><figcaption><span class="slot">{slot_label(slot, it)}</span>'
                          f'<span class="brand">{e(it["brand"])}</span><span class="name">{e(it["name"])}</span>'
                          f'</figcaption></figure>')
-        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "") + f' · {o["span_text"]}'
+        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "") + f' · 쾌적 {o["span_text"]}'
         badge = f'<span class="badge">{TUCK_LABELS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
         warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
         warn += f'<p class="note">{e(tie(o["note"]))}</p>' if o["note"] else ""
@@ -924,14 +914,12 @@ figcaption span{{display:block}}
 .slot{{font-size:12px;color:#8b7d70;margin-top:8px}}
 .brand{{font-size:12px;font-weight:700;color:#8a4a22;margin-top:2px}}
 .name{{font-size:14px;margin-top:2px;line-height:1.35;word-break:keep-all}}
-footer{{font-size:12px;color:#6b5d52;padding-top:16px;line-height:1.6}}
 {SPOT_CSS}{PICKER_CSS}</style></head><body><main data-date="{payload["date"]}">
 <h1 class="date">{e(payload["title"])}</h1>
 <div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
 <p class="feel">체감 낮 {deg(weather["day_feel"])}{DEGREE} · 밤 {deg(weather["night_feel"])}{DEGREE}</p>{umbrella}
 {render_spotlight(payload, assets) if picker else ""}{mine}{"".join(sections) if recommend else ""}
 {picker}
-<footer>전날 밤 예보 기준. 실제 옷만, 지금 맞는 옷만{", 어제 나온 옷은 빼고" if recommend else ""} {"날씨별로 미리 짜 둔 코디에서 꺼냈습니다" if payload.get("source") == "preset" else "골랐습니다"}.{" 신발은 아직 옷장에 없음." if no_shoes else ""}</footer>
 </main></body></html>"""
 
 
@@ -949,12 +937,10 @@ main{{max-width:720px;margin:0 auto;padding:28px 18px 40px;word-break:keep-all}}
 .date{{font-family:'Noto Serif KR',serif;font-weight:500;font-size:30px;margin:0 0 14px;border-bottom:2px solid #2b2420;padding-bottom:14px}}
 .failed{{font-size:20px;font-weight:700;color:#a0522d;margin:22px 0 8px}}
 .reason{{font-size:15px;color:#4a3f38;margin:0;line-height:1.6}}
-footer{{font-size:12px;color:#6b5d52;padding-top:24px;line-height:1.6}}
 </style></head><body><main data-date="{date.isoformat()}" data-failed="1">
 <h1 class="date">{e(title)}</h1>
 <p class="failed">오늘 코디를 만들지 못했습니다</p>
 <p class="reason">{e(reason)}</p>
-<footer>어제 추천은 오늘 것이 아니라서 보이지 않게 했습니다.</footer>
 </main></body></html>"""
 
 
@@ -1065,7 +1051,7 @@ def main(argv=None):
     p.add_argument("--high", type=float, default=None, help="최고 기온(알림·페이지 표시, 저녁 기온 어림)")
     p.add_argument("--low", type=float, default=None, help="최저 기온(알림·페이지 표시, 저녁과 다음 날 아침 기온 어림)")
     p.add_argument("--morning", type=float, default=None,
-                   help="나설 때(아침) 기온. 생략하면 OUT에 있는 전날 파일의 최저를 씁니다. 조합마다 알맞은 기온과 견줍니다")
+                   help="나설 때(아침) 기온. 생략하면 OUT에 있는 전날 파일의 최저를 씁니다. 조합마다 쾌적한 기온과 견줍니다")
     p.add_argument("--split", type=parse_split, default=None, help="예: commute=3,social=1,date=1")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
