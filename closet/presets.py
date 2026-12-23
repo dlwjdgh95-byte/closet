@@ -144,10 +144,13 @@ def daily(presets, closet, tpo, temp, rain=False):
     return _dry(by_band[band], rain) if band < len(by_band) else []
 
 
-def for_item(presets, closet, item_id, temp, rain=False):
-    """이 옷이 든 코디 기록 목록(좋은 순). 이 날씨에 못 입는 옷이면 빈 목록."""
-    recs = presets["items"].get(item_id, {}).get(str(band_of(closet, temp)), [])
-    return _dry(recs, rain)
+def for_item(presets, closet, item_id, temp, rain=False, colder=0):
+    """이 옷이 든 코디 기록 목록(좋은 순). 이 날씨에 못 입는 옷이면 빈 목록.
+    colder: 그 뒤에 이만큼 더 추운 구간의 것까지 붙입니다(closet/dress.py가 오늘 기온에 맞는 것만 남김)."""
+    by_band, band = presets["items"].get(item_id, {}), band_of(closet, temp)
+    if str(band) not in by_band:
+        return []
+    return _dry([rec for b in range(band, band + colder + 1) for rec in by_band.get(str(b), [])], rain)
 
 
 def to_outfit(closet, rec, by_id=None):
@@ -158,5 +161,5 @@ def to_outfit(closet, rec, by_id=None):
     except KeyError:
         return None
     return Outfit(items=items, reasons={"weather": rec.get("weather", "")}, weather_gap=rec.get("gap", 0),
-                  total=rec.get("score", 0.0),
+                  total=rec.get("score", 0.0), needs_inner="inner" in items,
                   tuck=rec.get("tuck", ""), loose=tuple(rec.get("loose", ())))

@@ -156,6 +156,21 @@ class ByItemTest(unittest.TestCase):
                 self.assertEqual(r["tpo"], ps.ANY)                        # 상황(출퇴근·데이트)을 나누지 않음
                 self.assertIn(item_id, [it["id"] for it in r["outfit"].items.values()])
 
+    def test_colder_band_comes_after_todays(self):
+        """기온에 맞춰 입힐 때는 한 단계 추운 구간의 조합도 봅니다. 오늘 구간에 없는 옷은 그래도 없습니다."""
+        band, items = band_of(self.closet, 6), self.presets["items"]
+        here = next(i for i, by_band in items.items() if {str(band), str(band + 1)} <= set(by_band))
+        self.assertEqual(ps.for_item(self.presets, self.closet, here, 6), items[here][str(band)])
+        self.assertEqual(ps.for_item(self.presets, self.closet, here, 6, colder=1), items[here][str(band)] + items[here][str(band + 1)])
+        only_colder = {"items": {"x": {str(band + 1): [{"items": {}}]}}}
+        self.assertEqual(ps.for_item(only_colder, self.closet, "x", 6, colder=1), [])
+        coldest = items[here][str(len(bands(self.closet)) - 1)]
+        self.assertEqual(ps.for_item(self.presets, self.closet, here, -20, colder=1), coldest)
+
+    def test_stored_shirt_under_a_knit_counts_as_layered(self):
+        rec = next(r for by_band in self.presets["items"].values() for rs in by_band.values() for r in rs if "inner" in r["items"])
+        self.assertTrue(ps.to_outfit(self.closet, rec).needs_inner)
+
     def test_hot_day_has_no_coats(self):
         hot = dc.by_item(self.closet, self.presets, MON, dict(WX, day_feel=31, night_feel=27))
         by_id = {it["id"]: it for it in self.closet.items}
