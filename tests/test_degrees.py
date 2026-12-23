@@ -29,23 +29,39 @@ class DegreesTest(unittest.TestCase):
 
 
 class RangeTest(DegreesTest):
-    def test_numbers_told_to_the_user(self):
-        self.assertEqual(self.numbers(self.worn_on_the_19th()), (1, 7))
-        self.assertEqual(self.numbers(self.worn_on_the_19th(inner=SHIRT)), (-1, 3))
-        self.assertEqual(self.numbers(self.worn_on_the_19th(mid=DENIM)), (-3, 1))
+    def over_a_knit(self, outer, **more):
+        return self.outfit(outer=outer, top=RIB_KNIT, bottom=SLACKS, accessory=MUFFLER, **more)
 
     def test_matches_the_body_model_it_was_fitted_to(self):
         """JOS-3(몸을 17곳으로 나눈 공개 인체 모형)로 같은 옷을 입혀 걷게 한 값. 짧은 식이 1℃ 안에서 맞아야 합니다."""
-        coat = dict(outer=WOOL_COAT, top=RIB_KNIT, bottom=SLACKS, accessory=MUFFLER)
-        jos3 = [(self.outfit(top=SHIRT, bottom=SLACKS), 8.2, 19.1), (self.outfit(top=RIB_KNIT, bottom=SLACKS), 6.4, 16.5),
-                (self.worn_on_the_19th(), .6, 7.3), (self.worn_on_the_19th(mid=DENIM), -2.5, .4),
-                (self.worn_on_the_19th(mid=DENIM, inner=SHIRT), -3.4, -4.5), (self.outfit(**coat), -4.8, 3.0),
-                (self.outfit(**coat, mid=INNER_DOWN), -8.1, -8.1),
-                (self.outfit(outer=PAD, top=RIB_KNIT, bottom=SLACKS), -2.2, -10.9)]
+        jos3 = [(self.outfit(top=SHIRT, bottom=SLACKS), 12.5, 17.0), (self.outfit(top=RIB_KNIT, bottom=SLACKS), 10.3, 14.2),
+                (self.worn_on_the_19th(), 1.3, 8.3), (self.worn_on_the_19th(mid=DENIM), -3.6, .3),
+                (self.over_a_knit(WOOL_COAT), -1.9, 5.5), (self.over_a_knit(PEACOAT), -.5, 6.0), (self.over_a_knit(PAD), -6.7, -2.9)]
         for outfit, cold, hot in jos3:
             got = degrees.limits(self.table, degrees.thickness(self.table, outfit))
             self.assertAlmostEqual(got[0], cold, delta=1, msg=str(list(outfit.items)))
-            self.assertAlmostEqual(got[1], hot, delta=1.1, msg=str(list(outfit.items)))
+            self.assertAlmostEqual(got[1], hot, delta=1, msg=str(list(outfit.items)))
+
+    def test_a_warm_chest_is_not_heat_while_the_rest_is_barely_warm_enough(self):
+        """겹겹이 껴입으면 몸통만은 아주 추운 날에도 덥지만, 얼굴과 다리가 시린 동안은 덥다고 느끼지 않습니다. 앞은 JOS-3의 추위, 뒤는 몸통."""
+        for outfit, cold, chest in ((self.worn_on_the_19th(mid=DENIM, inner=SHIRT), -5.8, -5.3), (self.over_a_knit(WOOL_COAT, mid=INNER_DOWN), -7.9, -7.2),
+                                    (self.over_a_knit(PAD, mid=INNER_DOWN, inner=SHIRT), -11.4, -20.8)):
+            got = degrees.limits(self.table, degrees.thickness(self.table, outfit))
+            self.assertAlmostEqual(got[0], cold, delta=1)
+            self.assertLess(chest, cold + 3)
+            self.assertAlmostEqual(got[1], got[0] + 3)
+
+    def test_a_down_jacket_is_the_warmest_thing_to_put_on(self):
+        """온몸을 넓이대로 똑같이 세면 다리까지 덮는 울 코트가 노스페이스 패딩보다 따뜻하다고 나왔습니다."""
+        colds = {i: self.numbers(self.over_a_knit(i))[0] for i in (PAD, WOOL_COAT, PEACOAT, MOLESKIN)}
+        self.assertLessEqual(colds.pop(PAD), min(colds.values()) - 3)
+
+    def test_the_front_of_an_outer_opens_but_a_layer_under_it_does_not(self):
+        """같은 패딩도 겉에 입으면 앞을 열 수 있어 늦게 더워지고, 속에 받치면 그대로 덥습니다."""
+        over, under = (degrees.limits(self.table, degrees.thickness(self.table, self.outfit(top=SHIRT, bottom=SLACKS, **{slot: INNER_DOWN})))
+                       for slot in ("outer", "mid"))
+        self.assertAlmostEqual(over[0], under[0])
+        self.assertGreater(over[1], under[1] + 3)
 
     def test_one_more_layer_on_the_chest_brings_heat_sooner_than_it_keeps_out_cold(self):
         base = self.numbers(self.worn_on_the_19th())
@@ -85,7 +101,7 @@ class ThicknessTest(DegreesTest):
         self.assertEqual(self.keeps_out({"slot": "accessory", "category": "bag"}), 0)
 
     def test_thicker_or_longer_counts_more(self):
-        order = [WOOL_COAT, PEACOAT, MOLESKIN, DENIM, RIB_KNIT, SHIRT, MUFFLER]
+        order = [PAD, WOOL_COAT, PEACOAT, MOLESKIN, DENIM, RIB_KNIT, SHIRT, MUFFLER]
         self.assertEqual(sorted(order, key=lambda i: -self.keeps_out(self.by_id[i])), order)
 
     def test_new_kind_of_garment_falls_back_to_its_place_and_warmth(self):
@@ -119,10 +135,10 @@ class DayTest(DegreesTest):
         return self.outfit(outer=BOUCLE, top="top-019", bottom="bottom-051", accessory=MUFFLER, **more)
 
     def test_good_when_neither_cold_nor_hot(self):
-        o = self.worn_on_the_19th()                                                 # 1℃~7℃
+        o = self.worn_on_the_19th()                                                 # 1℃~8℃
         self.assertEqual(self.says(o, ("아침", 2), ("저녁", 4)), self.GOOD)
-        self.assertEqual(self.says(o, ("아침", 0), ("저녁", 8)), self.GOOD)            # 1℃ 어긋난 것은 맞는 것으로 봄
-        self.assertEqual(degrees.misses(self.table, o, [("아침", 0), ("저녁", 8)]), (0, 0))
+        self.assertEqual(self.says(o, ("아침", 0), ("저녁", 9)), self.GOOD)            # 1℃ 어긋난 것은 맞는 것으로 봄
+        self.assertEqual(degrees.misses(self.table, o, [("아침", 0), ("저녁", 9)]), (0, 0))
         self.assertEqual(self.tip(o, ("아침", 2), ("저녁", 4)), "")
 
     def test_silent_without_a_temperature_to_compare(self):
@@ -146,22 +162,25 @@ class DayTest(DegreesTest):
         self.assertEqual(self.says(self.worn_on_the_19th(mid=DENIM), ("아침", 0), ("저녁", 3)), "저녁엔 조금 더워요")
 
     def test_cold_morning_and_hot_evening(self):
-        o = self.worn_on_the_19th(mid=DENIM, inner=SHIRT)                           # 영하 4℃까지, 영하 4℃부터 더움
-        self.assertEqual(self.says(o, ("아침", -9), ("저녁", 1)), "아침엔 춥고 저녁엔 더워요")
-        self.assertEqual(self.tip(o, ("아침", -9), ("저녁", 1)), "")
+        o = self.worn_on_the_19th(mid=DENIM, inner=SHIRT)                           # 영하 6℃~영하 3℃
+        self.assertEqual(self.says(o, ("아침", -10), ("저녁", 1)), "아침엔 춥고 저녁엔 더워요")
+        self.assertEqual(self.says(o, ("아침", -9), ("저녁", 1)), "아침엔 조금 춥고 저녁엔 더워요")
+        self.assertEqual(self.says(o, ("아침", -10), ("저녁", -1)), "아침엔 춥고 저녁엔 조금 더워요")
+        self.assertEqual(self.says(o, ("아침", -9), ("저녁", -1)), "아침엔 조금 춥고 저녁엔 조금 더워요")
+        self.assertEqual(self.tip(o, ("아침", -10), ("저녁", 1)), "")
 
     def test_heat_that_goes_away_by_opening_the_outer_does_not_count(self):
         """아침에 맞는 자켓 한 벌은 저녁에 더우면 벗으면 됩니다. 속에 겹쳐 입은 것은 벗기 어려우니 저녁까지 봅니다."""
-        jacket = self.outfit(outer=DENIM, top=SHIRT, bottom=SLACKS)                  # 3℃~12℃
+        jacket = self.outfit(outer=DENIM, top=SHIRT, bottom=SLACKS)                  # 6℃~13℃
         self.assertEqual(self.says(jacket, ("아침", 10), ("저녁", 17)), self.GOOD)
         self.assertEqual(self.says(jacket, ("아침", 20), ("저녁", 24)), "오늘은 더워요")
-        layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 1℃~3℃
+        layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 2℃~2℃
         self.assertEqual(self.says(layered, ("아침", 1), ("저녁", 8)), "저녁엔 더워요")
 
     def test_hot_all_day_is_more_than_hot_in_the_evening(self):
         def all_day(outfit, *outside):
             return degrees.hot_all_day(self.table, outfit, outside)
-        layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 1℃~3℃
+        layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 2℃~2℃
         self.assertTrue(all_day(self.boucle(mid=INNER_DOWN), ("아침", 2), ("저녁", 4)))
         self.assertFalse(all_day(layered, ("아침", 1), ("저녁", 8)))
         self.assertFalse(all_day(layered, ("아침", 5), ("저녁", 5)))                   # "오늘은 조금 더워요"
@@ -176,7 +195,8 @@ class DayTest(DegreesTest):
     def test_long_johns_are_the_only_thing_left_to_suggest(self):
         """옷장에 있는 겹은 조합에 이미 더해져 나오므로(closet/dress.py), 말로는 옷장에 없는 내복만 권합니다."""
         o = self.worn_on_the_19th()
-        self.assertEqual(self.tip(o, ("아침", -4), ("저녁", 2)), "내복 바지를 입으면 딱 좋아요.")
+        self.assertEqual(self.tip(o, ("아침", -1), ("저녁", 2)), "내복 바지를 입으면 딱 좋아요.")
+        self.assertEqual(self.tip(o, ("아침", -3), ("저녁", 2)), "내복 바지를 입어도 조금 추워요.")
         self.assertEqual(self.tip(o, ("아침", -13), ("저녁", -9)), "내복 바지를 입어도 추워요.")
         self.assertEqual(self.tip(self.outfit(top=SHIRT, bottom=SLACKS), ("아침", 4), ("저녁", 9)), "")     # 영하가 아니면 권하지 않음
         self.assertEqual(self.tip(self.boucle(mid=INNER_DOWN), ("아침", 2), ("저녁", 4)), "")

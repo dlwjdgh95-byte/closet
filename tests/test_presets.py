@@ -97,6 +97,13 @@ class StoredTest(unittest.TestCase):
         for r in ps.daily(self.presets, self.closet, "commute", 5, rain=True):
             self.assertFalse(any(by_id[i]["material"] in wet for i in r["items"].values()))
 
+    def test_every_garment_that_fits_now_is_in_some_outfit(self):
+        """12-21에 입은 노스페이스 패딩을 비롯해 편한 옷 여섯 벌이 어떤 날씨에도 안 나왔습니다. 편한 캐주얼인데 격식 1(추리닝)로 적혀 있었습니다."""
+        shown = {i for by_band in self.presets["items"].values() for recs in by_band.values()
+                 for r in recs for i in r["items"].values()}
+        self.assertEqual([f'{it["id"]} {it["name"]}' for it in self.closet.items
+                          if it["id"] not in shown and it.get("fits_now") != "too_small"], [])
+
     def test_thumbnails_exist_for_every_real_item(self):
         for it in self.closet.items:
             self.assertTrue((ROOT / "web" / "assets" / "thumbs" / f'{it["id"]}.webp').is_file(), it["id"])
@@ -170,6 +177,16 @@ class ByItemTest(unittest.TestCase):
     def test_stored_shirt_under_a_knit_counts_as_layered(self):
         rec = next(r for by_band in self.presets["items"].values() for rs in by_band.values() for r in rs if "inner" in r["items"])
         self.assertTrue(ps.to_outfit(self.closet, rec).needs_inner)
+
+    def test_the_down_jacket_is_there_from_a_chilly_day_to_the_cold_snap(self):
+        """노스페이스 패딩. 영하로 내려가는 날은 딱 좋고, 아침 영하 13℃(12-26 예보)에도 거의 맞는 조합이 있어야 합니다."""
+        days = {"12-24": (5.8, -.8, 7.9, .1, -.8), "12-25": (3.3, -12.6, 2.3, -14, -.8), "12-28": (1.9, -11.4, 2.8, -10.6, -5.6),
+                "12-26": (-5.1, -12.1, -8.3, -12.4, -12.6)}
+        for day, (high, low, day_feel, night_feel, morning) in days.items():
+            weather = dict(high=high, low=low, day_feel=day_feel, night_feel=night_feel, day_rain=0, night_rain=0)
+            got = dc.by_item(self.closet, self.presets, dt.date.fromisoformat(f"2026-{day}"), weather, outside=dc.outside(weather, morning))
+            self.assertIn("outer-032", got, day)
+            self.assertLessEqual(got["outer-032"][0]["outfit"].weather_gap, 1 if day == "12-26" else 0, day)
 
     def test_hot_day_has_no_coats(self):
         hot = dc.by_item(self.closet, self.presets, MON, dict(WX, day_feel=31, night_feel=27))

@@ -57,7 +57,7 @@ class Day:
         for changed, o in tries:
             chilly, warm = degrees.misses(self.table, o, self.outside)
             miss = chilly + warm
-            if (chilly and warm) or (miss, changed) > best[:2]:  # 몸통만 겹쳐 다리는 춥고 가슴은 더워지는 것은 고친 것이 아님
+            if (chilly and warm) or (miss, changed) > best[:2]:  # 아침 추위를 막으려다 저녁에 더워지는 것은 고친 것이 아님
                 continue
             score_outfit(self.view, self.ctx, o, self._cache)
             if o.total < least or (hot and o.weather_gap):
@@ -76,7 +76,8 @@ class Day:
                 yield n, self._outfit({s: it for s, it in outfit.items.items() if s not in off}, outfit)
 
     def _warmer(self, outfit):
-        """옷장에 있는 것을 더 입은 옷차림들 (더한 수, Outfit): 머플러, 니트 안에 셔츠, 아우터 안에 한 겹."""
+        """옷장에 있는 것을 더 입은 옷차림들 (더한 수, Outfit): 머플러, 니트 안에 셔츠, 아우터 안에 한 겹.
+        아우터 안에 한 겹 더 입는 것은 반 벌 더 칩니다: 똑같이 맞으면 머플러나 셔츠 한 장이 먼저입니다(사용자 12-19: "셔츠 한 장 받쳐 입었으면 좋았겠다")."""
         worn, pool, more = outfit.items, self.pool, []
         outer, top, bottom = worn.get("outer"), worn["top"], worn["bottom"]
         if "accessory" not in worn:
@@ -94,7 +95,7 @@ class Day:
                     items = {**worn, **dict(on)}
                     if sleeves and "inner" in items and items.get("mid", {}).get("category") in BULKY_MIDS:
                         continue                                 # 셔츠+니트+가디건(블레이저)+아우터: 소매가 네 겹
-                    yield n, self._outfit(items, outfit)
+                    yield n + ("mid" in dict(on)) / 2, self._outfit(items, outfit)
 
     @staticmethod
     def _outfit(items, was):

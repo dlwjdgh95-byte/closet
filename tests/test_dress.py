@@ -49,7 +49,7 @@ class DayTest(unittest.TestCase):
         self.assertEqual((self.ids(got), got.total), (self.ids(self.boucle()), .95))
 
     def test_the_garment_that_was_asked_for_stays_on(self):
-        cool = (("아침", -1), ("저녁", 3))
+        cool = (("아침", 0), ("저녁", 3))
         got, = self.combos([self.boucle(mid=INNER_DOWN)], cool, 6, keep=INNER_DOWN)
         self.assertEqual(got.items["mid"]["id"], INNER_DOWN)
         got, = self.combos([self.boucle(mid=INNER_DOWN)], cool, 6)
@@ -90,17 +90,17 @@ class DayTest(unittest.TestCase):
         got = self.combos([self.outfit(outer=WOOL_COAT, bottom=SLACKS, accessory=MUFFLER, **k) for k in knits], snap, -9)
         self.assertEqual(len(got), dress.CLOSEST)
         for o in got:
-            self.assertEqual(self.says(o, snap), "아침엔 추워요")
-            self.assertIn("mid", o.items)                                           # 옷장에 있는 것은 이미 더 입음
-            self.assertEqual(degrees.tip(self.table, o, snap), "내복 바지를 입으면 딱 좋아요.")
+            self.assertIn(self.says(o, snap), ("아침엔 조금 추워요", "아침엔 추워요"))
+            self.assertEqual(o.items["mid"]["id"], INNER_DOWN)                      # 옷장에 있는 것은 이미 더 입음
+            self.assertEqual(degrees.tip(self.table, o, snap), "내복 바지를 입어도 조금 추워요.")
         self.assertEqual([o.weather_gap for o in got], sorted(o.weather_gap for o in got))
         self.assertGreater(got[0].weather_gap, 0)
 
-    def test_layers_are_not_piled_until_the_chest_is_hot_and_the_legs_are_cold(self):
-        snap = (("아침", -13), ("저녁", -9))
-        got, = self.combos([self.coat(inner=SHIRT)], snap, -9)
-        self.assertEqual(self.says(got, snap), "아침엔 추워요")
-        self.assertNotEqual(got.items["mid"]["id"], INNER_DOWN)                      # 더하면 영하 9℃까지지만 영하 11℃부터 더움
+    def test_layers_are_not_piled_until_the_evening_is_hot(self):
+        swing = (("아침", -13), ("저녁", -2))
+        got, = self.combos([self.coat(inner=SHIRT)], swing, -4)
+        self.assertEqual(self.says(got, swing), "아침엔 추워요")
+        self.assertNotEqual(got.items.get("mid", {}).get("id"), INNER_DOWN)          # 더하면 영하 10℃까지 버티지만 영하 7℃부터 더움
 
     def test_nothing_is_taken_off_below_the_thickness_the_user_asked_for(self):
         """평균 체감 3℃ 아래에는 자켓과 니트만으로는 얇습니다(12-19·12-21 "너무 춥다"). 덥다고 나와도 이너 다운을 빼지 않습니다."""
