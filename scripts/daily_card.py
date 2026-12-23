@@ -10,6 +10,7 @@
 
     python3 scripts/daily_card.py --date 2026-12-07 --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
         [--high 14 --low 5] [--morning 4] [--split commute=3,social=1,date=1] [--history PATH] [--out DIR] [--no-png]
+    python3 scripts/daily_card.py --date 2026-12-07 --if-changed (날씨 인자)      # 아침: 새 예보로 알림을 쓰고, 크게 바뀐 날만 착장도 다시
     python3 scripts/daily_card.py --date 2026-12-07 --failed "날씨를 받지 못했습니다"
 
 --date는 늘 필수입니다(전날 밤에 만들 때는 내일 날짜). --failed를 주면 날씨 인자 없이 '코디를 만들지 못했습니다' 페이지와
@@ -51,6 +52,7 @@ WEEKDAYS = "월화수목금토일"
 WEEKDAY_SPLIT = (("commute", 1), ("social", 1))
 WEEKDAY_SPLIT_ALT = (("commute", 1), ("date", 1))
 WEEKEND_SPLIT = (("social", 1), ("date", 1))
+CHANGED_DEGREES = 3                           # 아침 예보가 전날 밤 예보와 이만큼(℃) 다르면 착장도 다시 만듦(--if-changed)
 FALLBACK = ("commute", "social", "date")     # 한 상황이 모자라면 이 순서로 남은 칸을 넘김
 
 
@@ -574,6 +576,37 @@ def previous_low(out_dir, date):
     return low if isinstance(low, (int, float)) else None
 
 
+def saved_forecast(out_dir, date):
+    """그날 착장을 만들 때 쓴 예보. 파일이 없거나(밤에 실패한 날 포함) 예보가 적혀 있지 않으면 None."""
+    try:
+        saved = json.loads((Path(out_dir) / f"{file_stem(date)}.json").read_text(encoding="utf-8"))
+        return saved["forecast"] if saved["date"] == date.isoformat() and isinstance(saved["forecast"], dict) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def big_change(before, now, rain_probability=50):
+    """착장을 다시 만들 만큼 예보가 바뀌었으면 그 까닭, 아니면 "".
+
+    낮이나 밤의 비·눈이 우산 기준을 넘나들거나, 우산이 필요한 날 비가 눈으로(또는 거꾸로) 바뀌거나,
+    최고·최저·낮 체감·밤 체감 가운데 하나라도 CHANGED_DEGREES 이상 달라졌을 때입니다."""
+    def wet(w):
+        return [wx.falling(w, when) >= rain_probability for when in ("day", "night")]
+
+    try:
+        was, new = wet(before), wet(now)
+        if was != new or (any(new) and wx.fall_word(before, rain_probability) != wx.fall_word(now, rain_probability)):
+            return "비·눈 예보가 바뀜"
+        for key, name in (("high", "최고"), ("low", "최저"), ("day_feel", "낮 체감"), ("night_feel", "밤 체감")):
+            if (key in before) != (key in now):
+                return f"{name} 기온이 한쪽에만 있음"
+            if key in now and abs(before[key] - now[key]) >= CHANGED_DEGREES:
+                return f"{name} {deg(before[key])}{DEGREE} → {deg(now[key])}{DEGREE}"
+    except (KeyError, TypeError):
+        return "저장된 예보를 읽을 수 없음"
+    return ""
+
+
 def shown_before(out_dir, date, days=HISTORY_DAYS):
     """요 며칠 페이지의 '이 옷으로 입기'에서 보여 준 조합 {옷 id: {ps.look: 며칠 전}}. 날짜별 파일에서 읽으므로 같은 날을 다시 만들어도 됩니다."""
     out = {}
@@ -655,6 +688,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "date": date.isoformat(),
         "title": date_title(date),
         "weather": weather_line(weather, rain_probability),
+        "forecast": dict(weather),             # 이 착장을 만든 예보. 아침에 새 예보와 견줌(big_change)
         "low": weather.get("low"),             # 다음 날 밤 작업이 그날 아침 기온으로 씀(previous_low)
         "outside": list(outside),              # 조합을 맞춘 기온 [(언제, ℃), ...]
         "planned": planned,
@@ -681,9 +715,9 @@ def headline(weather, rain_probability=50):
     return f"최고 {deg(hi)}{DEGREE} 최저 {deg(lo)}{DEGREE} {wx.fall_word(weather, rain_probability)} {rain:.0f}%" + (" 우산" if rain >= rain_probability else "")
 
 
-def notify_text(payload, weather, rain_probability=50):
+def notify_text(date, weather, rain_probability=50):
     """휴대폰 알림 한 줄: 날씨만 짧게. 코디는 눌러서 '오늘의 착장' 페이지에서 봅니다."""
-    return f'{payload["title"]} · {headline(weather, rain_probability)} · 오늘 착장 확인'
+    return f"{date_title(date)} · {headline(weather, rain_probability)} · 오늘 착장 확인"
 
 
 PAGE_SLOTS = ("outer", "mid", "top", "inner", "bottom", "accessory")
@@ -1174,6 +1208,8 @@ def main(argv=None):
     p.add_argument("--no-png", action="store_true")
     p.add_argument("--worn", default=None, metavar="ID,ID,...",
                    help="--date 전날에 실제로 입은 옷('이 조합으로 결정'한 코디의 옷 id들). 기록해 두고 오늘 제안에서 미룹니다")
+    p.add_argument("--if-changed", action="store_true",
+                   help="이미 만든 착장이 있으면 새 예보로 알림만 고쳐 쓰고, 예보가 크게 바뀌었을 때만 착장도 다시 만듭니다(아침용)")
     p.add_argument("--live", action="store_true", help="프리셋을 쓰지 않고 그 자리에서 조합합니다")
     p.add_argument("--presets", type=Path, default=ps.PATH, help="프리셋 파일(기본 data/presets.json)")
     args = p.parse_args(argv)
@@ -1208,6 +1244,16 @@ def main(argv=None):
         if tpo not in closet.tpo:
             p.error(f"--split: 모르는 상황 {tpo} (가능: {', '.join(closet.tpo)})")
     rain_p = closet.scoring.get("rain_probability", 50)
+    if args.if_changed:
+        before = saved_forecast(args.out, date)
+        why = big_change(before, weather, rain_p) if before else "전날 밤에 만든 착장이나 그 예보가 없음"
+        if not why:
+            print("착장: 그대로")
+            notice = notify_text(date, weather, rain_p)
+            (args.out / f"{stem}_알림.txt").write_text(notice + "\n", encoding="utf-8")
+            print("알림:", notice)
+            return 0
+        print(f"착장: 다시 만듦 ({why})")
     history = load_history(history_path)
     todo = plan(date, weather, rain_p, args.split)
     presets = None if args.live else ps.load(args.presets)
@@ -1257,7 +1303,7 @@ def main(argv=None):
         print("오늘의 한 벌:", spot["id"], spot["reason"])
     page.write_text(render_page(payload, weather, rain_p), encoding="utf-8")
     print(page)
-    notice = notify_text(payload, weather, rain_p)
+    notice = notify_text(date, weather, rain_p)
     (args.out / f"{stem}_알림.txt").write_text(notice + "\n", encoding="utf-8")
     print("알림:", notice)
     for i, o in enumerate(payload["outfits"], 1):
