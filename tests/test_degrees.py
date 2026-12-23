@@ -69,27 +69,6 @@ class RangeTest(DegreesTest):
         o.loose = ("outer",)
         self.assertEqual(self.numbers(o), self.numbers(self.outfit(top=SHIRT, bottom=SLACKS)))
 
-    def test_words(self):
-        self.assertEqual([degrees.words(t) for t in (5, 0, -2)], ["5℃", "0℃", "영하 2℃"])
-
-
-class ComfortTest(DegreesTest):
-    """옷 하나만 볼 때 붙는 "쾌적 6℃": 셔츠 한 장과 바지에 그 옷을 입었을 때 쾌적한 기온의 가운데."""
-
-    def comfort(self, item_id):
-        return degrees.comfort(self.table, self.by_id[item_id])
-
-    def test_it_is_the_middle_of_what_that_plain_outfit_says(self):
-        for item_id, outfit in ((MOLESKIN, self.outfit(outer=MOLESKIN, top=SHIRT, bottom=SLACKS)),
-                                (RIB_KNIT, self.outfit(top=RIB_KNIT, bottom=SLACKS)), (SLACKS, self.outfit(top=SHIRT, bottom=SLACKS))):
-            cold, hot = self.numbers(outfit)
-            self.assertAlmostEqual(self.comfort(item_id), (cold + hot) / 2, delta=1, msg=item_id)
-
-    def test_warmer_clothes_are_for_colder_days(self):
-        order = [WOOL_COAT, PEACOAT, MOLESKIN, RIB_KNIT, SHIRT]
-        self.assertEqual(sorted(order, key=self.comfort), order)
-        self.assertEqual(len({self.comfort(i) for i in order}), len(order))
-
 
 class ThicknessTest(DegreesTest):
     def keeps_out(self, item, **under):

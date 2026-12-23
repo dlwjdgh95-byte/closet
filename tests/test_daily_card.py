@@ -539,15 +539,13 @@ class TodayTest(unittest.TestCase):
         silent = self.payload(self.COLD)                                                    # 견줄 기온이 없는 날
         self.assertEqual({(r["verdict"], r["note"]) for rs in silent["by_item"].values() for r in rs}, {("", "")})
 
-    def test_a_garment_on_its_own_shows_where_it_is_comfortable(self):
-        """사용자 12-23: "디폴트로 몇도가 쾌적한지 보여줬으면". 옷을 누르지 않아도 보입니다."""
-        payload = self.payload(self.COLD)
-        for i, it in payload["catalog"].items():
-            self.assertEqual(it["comfort_text"], dc.degrees.words(dc.degrees.comfort(dc.degrees.load(), self.by_id[i])))
+    def test_garment_photos_carry_no_temperature(self):
+        """사용자 12-23: "근데 쾌적 4도 이게 옷마다 나오는건 뭐지.. 잘 이해가안되네". 옷 한 벌의 기온은 무엇과 입느냐에 따라 달라집니다."""
+        payload = self.payload(self.COLD, ("아침", -4), ("저녁", -2))
+        self.assertFalse(any("comfort_text" in it for it in payload["catalog"].values()))
         page = dc.render_page(payload, self.COLD)
-        spot = payload["catalog"][payload["spotlight"]["id"]]
-        self.assertIn(f'<em class="deg">쾌적 {dc.tie(spot["comfort_text"])}</em>', page)
-        self.assertIn("'쾌적 '+C[id].comfort_text", page)          # 종류를 펴면 나오는 옷 사진
+        self.assertIn('class="spot"', page)
+        self.assertNotIn("쾌적", page)
 
     def test_pages_carry_no_explanations(self):
         """사용자 12-23: "설명은 다 빼줘". 쓰는 법, 계산법, 기준을 적은 글을 두지 않습니다."""
@@ -559,10 +557,6 @@ class TodayTest(unittest.TestCase):
             page = page[page.index("<body"):]                    # 머리말의 검색용 소개는 화면에 안 나옴
             for words in ("누르면", "넘어갑니다", "정하세요", "걸을 때", "틀릴 수", "점 이상", "예보 기준", "옷장에 없음", "<footer"):
                 self.assertNotIn(words, page)
-
-    def test_a_temperature_is_not_split_across_lines(self):
-        """휴대폰에서 "영하"와 "5℃"가 두 줄로 갈라지지 않게 붙입니다."""
-        self.assertEqual(dc.tie("더하면 영하 5℃~영하 1℃예요"), "더하면 영하\u00a05℃\u2060~\u2060영하\u00a01℃\u2060예요")
 
     def test_outfits_shown_without_the_picker_have_them_too(self):
         rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
