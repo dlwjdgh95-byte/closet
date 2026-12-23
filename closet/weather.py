@@ -31,13 +31,27 @@ def rule_for(rules, tpo, date):
     return rules["weekend"] if date.weekday() >= 5 else rules["evening"]
 
 
+def falling(w, when):
+    """when(day | night)에 비나 눈이 올 확률. 눈(day_snow·night_snow)은 없으면 0으로 봅니다."""
+    return max(w[f"{when}_rain"], w.get(f"{when}_snow") or 0)
+
+
 def rain_chance(w):
-    """알림·화면에 보이는 비 확률: 낮·밤 중 큰 값."""
-    return max(w["day_rain"], w["night_rain"])
+    """알림·화면에 보이는 비(눈) 확률: 낮·밤 중 큰 값."""
+    return max(falling(w, "day"), falling(w, "night"))
+
+
+def fall_word(w, rain_probability=50):
+    """그 확률이 무엇인지: "비", "눈", 둘 다 기준 이상이면 "비·눈"."""
+    rain = max(w["day_rain"], w["night_rain"])
+    snow = max(w.get("day_snow") or 0, w.get("night_snow") or 0)
+    if min(rain, snow) >= rain_probability:
+        return "비·눈"
+    return "눈" if snow > rain else "비"
 
 
 def conditions(rules, tpo, date, w, rain_probability=50):
-    """(체감기온, 비 여부). w = day_feel, night_feel, day_rain, night_rain."""
+    """(체감기온, 비 여부). w = day_feel, night_feel, day_rain, night_rain, (있으면) day_snow, night_snow. 눈도 비로 셉니다."""
     rule = rule_for(rules, tpo, date)
     if rule["temp"] == "avg":
         temp = round((w["day_feel"] + w["night_feel"]) / 2, 1)
@@ -45,7 +59,7 @@ def conditions(rules, tpo, date, w, rain_probability=50):
         temp = round(w["night_feel"], 1)
     else:
         temp = round(w["day_feel"], 1)
-    day, night = w["day_rain"] >= rain_probability, w["night_rain"] >= rain_probability
+    day, night = falling(w, "day") >= rain_probability, falling(w, "night") >= rain_probability
     rain = {"any": day or night, "day": day, "night": night}[rule["rain"]]
     return temp, rain
 

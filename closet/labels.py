@@ -34,6 +34,27 @@ def group(item):
     return next((name for name, cats in GROUPS if item.get("category") in cats), OTHER_GROUP)
 
 
+# '이 옷으로 입기'에서 색으로 고르는 단추(차례대로). 옷의 대표 색(color.primary)으로 묶습니다. 카키는 올리브와 다른 색입니다(사용자 지시).
+COLOR_CHIPS = (
+    ("블랙", ("black",)),
+    ("그레이", ("gray", "charcoal")),
+    ("화이트", ("white", "ivory")),
+    ("베이지", ("beige", "khaki")),
+    ("브라운", ("brown",)),
+    ("네이비", ("navy", "indigo")),
+    ("블루", ("blue", "skyblue")),
+    ("올리브", ("olive", "green")),
+    ("옐로", ("yellow", "orange")),
+    ("레드", ("red", "burgundy", "pink", "purple")),
+)
+
+
+def color_chip(item):
+    """옷이 드는 색 단추 이름."""
+    primary = (item.get("color") or {}).get("primary")
+    return next((name for name, keys in COLOR_CHIPS if primary in keys), "")
+
+
 SLOT_LABELS = {"outer": "아우터", "mid": "아우터 안에", "top": "상의", "inner": "니트 안 셔츠",
                "bottom": "하의", "shoes": "신발", "accessory": "액세서리"}
 TUCK_LABELS = {"tucked": "넣입", "untucked": "빼입"}   # 반넣입은 쓰지 않음(사용자 지시)

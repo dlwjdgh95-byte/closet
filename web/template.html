@@ -305,7 +305,7 @@ body {
     <output id="temp-out" for="temp">8℃</output>
   </div>
   <div class="toggles">
-    <label class="check"><input type="checkbox" id="rain"><span>비</span></label>
+    <label class="check"><input type="checkbox" id="rain"><span>비·눈</span></label>
     <label class="check"><input type="checkbox" id="sound" checked><span>소리</span></label>
   </div>
 </form>
@@ -695,13 +695,16 @@ function wxRead(payload) {
   const dayFeel = Number(day.realFeelValue ?? day.temperature);
   if (!Number.isFinite(dayFeel)) return null;
   const nightFeel = Number(night.realFeelValue ?? night.temperature);
-  const dayRain = Number(day.rainProbabilityValue) || 0;
-  const nightRain = Number(night.rainProbabilityValue);
+  // rainProbabilityValue에는 눈이 들어 있지 않아(눈 오는 날 0%) 눈 확률을 따로 읽습니다
+  const num = (x) => Number(x) || 0, hasRain = Number.isFinite(Number(night.rainProbabilityValue));
+  const rains = [num(day.rainProbabilityValue), num(hasRain ? night.rainProbabilityValue : day.rainProbabilityValue)];
+  const snows = [num(day.snowProbabilityValue), num(hasRain ? night.snowProbabilityValue : day.snowProbabilityValue)];
   const hasNight = Number.isFinite(nightFeel);
   return {
     when: tomorrow ? "내일" : "오늘", date: String(days[i].date || "").slice(0, 10),
     dayFeel, nightFeel: hasNight ? nightFeel : dayFeel, hasNight,
-    dayRain, nightRain: Number.isFinite(nightRain) ? nightRain : dayRain,
+    dayRain: Math.max(rains[0], snows[0]), nightRain: Math.max(rains[1], snows[1]),
+    rain: Math.max(...rains), snow: Math.max(...snows),
   };
 }
 
@@ -732,7 +735,8 @@ function wxStatus() {
   if (!v) return;
   const at = new Date(v.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   const feel = v.hasNight ? `낮 체감 ${Math.round(v.dayFeel)}℃ · 밤 ${Math.round(v.nightFeel)}℃` : `낮 체감 ${Math.round(v.dayFeel)}℃`;
-  const text = `AccuWeather · ${DATA.weather.name} ${v.when} ${feel} · 비 ${Math.round(Math.max(v.dayRain, v.nightRain))}% · ${at} 기준`;
+  const fall = Math.min(v.rain, v.snow) >= DATA.weather.rain_probability ? "비·눈" : v.snow > v.rain ? "눈" : "비";
+  const text = `AccuWeather · ${DATA.weather.name} ${v.when} ${feel} · ${fall} ${Math.round(Math.max(v.dayRain, v.nightRain))}% · ${at} 기준`;
   wxShow(text, wx.manual ? { label: "날씨대로", run: wxApply } : null);
 }
 
