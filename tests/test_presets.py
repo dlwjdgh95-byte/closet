@@ -87,7 +87,7 @@ class StoredTest(unittest.TestCase):
         least = ps.item_min_score(self.closet)
         for item_id, by_band in self.presets["items"].items():
             for recs in by_band.values():
-                self.assertLessEqual(len(recs), ps.ITEM_EACH)
+                self.assertLessEqual(len(recs), ps.ITEM_STORED)
                 for r in recs:
                     self.assertIn(item_id, r["items"].values())
                     self.assertGreaterEqual(r["score"], least)        # 점수가 기준 이상인 코디만

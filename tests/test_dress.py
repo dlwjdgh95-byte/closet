@@ -44,6 +44,20 @@ class DayTest(unittest.TestCase):
         self.assertEqual(self.says(got, MILD), GOOD)
         self.assertGreaterEqual(got.total, .9)
 
+    def test_new_combos_come_before_the_ones_shown_this_week(self):
+        """사용자 12-23: 날씨가 비슷한 날마다 같은 조합이 되풀이되는 것을 고치기로 함. 머플러만 바꾼 것은 새 조합이 아닙니다."""
+        shirts = ("top-019", "top-033", "top-026", "top-030", "top-018")
+        rows = [self.outfit(.97 - n / 100, outer=BOUCLE, top=top, bottom="bottom-051", accessory=MUFFLER) for n, top in enumerate(shirts)]
+        def tops(shown):
+            got = dress.Day(self.closet, 6, False, MILD).combos(rows, BOUCLE, shown)
+            return [o.items["top"]["id"] for o in got]
+        look = lambda top: frozenset((BOUCLE, top, "bottom-051"))
+        self.assertEqual(tops({}), list(shirts))
+        self.assertEqual(tops({look("top-019"): 5, look("top-033"): 2}), ["top-026", "top-030", "top-018", "top-019", "top-033"])
+        self.assertEqual(tops({look("top-019"): 1, look("top-033"): 1}), ["top-026", "top-030", "top-018"])       # 어제 것은 뺌
+        self.assertEqual(tops({look(t): 1 for t in shirts[:4]})[0], "top-018")
+        self.assertEqual(len(tops({look(t): 1 for t in shirts[:4]})), dress.ps.FEWEST)                             # 새 것이 모자랄 때만 어제 것으로 채움
+
     def test_a_combo_that_fits_is_left_alone(self):
         got, = self.combos([self.boucle()], MILD, 6)
         self.assertEqual((self.ids(got), got.total), (self.ids(self.boucle()), .95))
