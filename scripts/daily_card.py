@@ -545,12 +545,6 @@ def deg(x):
     return n if x >= 0 or n == 0 else -n
 
 
-def tie(text):
-    """기온이 두 줄로 갈라지지 않게 붙입니다: "영하 5℃", 물결표 앞뒤, ℃ 뒤 조사. PICKER_JS에도 같은 규칙이 있습니다."""
-    text = re.sub(r"영하 (?=\d)", "영하\u00a0", text).replace("℃~", "℃\u2060~\u2060")
-    return re.sub(r"℃(?=[가-힣])", "℃\u2060", text)
-
-
 def outside(weather, morning=None):
     """집을 나설 때와 돌아올 때의 기온 [(언제, ℃), ...]. 조합을 이 기온에 맞춰 입히고, 맞는지 말합니다.
 
@@ -594,7 +588,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
-                "kind": kind(it), "sample": not it.get("photo"), "comfort_text": degrees.words(degrees.comfort(table, it))}
+                "kind": kind(it), "sample": not it.get("photo")}
 
     def feels(o):
         return {"verdict": degrees.verdict(table, o, outside), "note": degrees.tip(table, o, outside)}
@@ -702,7 +696,6 @@ details[open] summary::after{content:'\\2212'}
 .me .ph{outline:2px solid #8a4a22}
 .ph{position:relative}
 .worn{position:absolute;left:5px;top:5px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:rgba(43,36,32,.72);border-radius:10px;padding:2px 7px;z-index:1}
-.deg{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:11px;font-weight:700;line-height:1.4;color:#8a4a22;background:rgba(247,241,232,.94);border:1px solid #d8cbb8;border-radius:10px;padding:1px 7px;z-index:1}
 .verdict{font-size:15px;font-weight:700;color:#8a4a22;word-break:keep-all}
 .note{margin:0 0 12px;font-size:13px;line-height:1.5;color:#4a3f38;word-break:keep-all}
 .link{cursor:pointer}
@@ -717,10 +710,9 @@ PICKER_JS = """
   var D=JSON.parse(document.getElementById('picker-data').textContent),C=D.catalog,B=D.by_item,L=D.labels;
   var sheet=document.querySelector('.sheet'),body=sheet.querySelector('.body'),mine=document.querySelector('.mine');
   var store=null,DOC='picks/'+D.date,LS='closet-pick:'+D.date;
-  function tie(x){return String(x).replace(/영하 (?=\\d)/g,'영하\\u00a0').replace(/℃~/g,'℃\\u2060~\\u2060').replace(/℃(?=[가-힣])/g,'℃\\u2060')}   // 파이썬 tie()와 같음
-  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=tie(x);return n}
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
   var W={};(D.worn||[]).forEach(function(i){W[i]=1});
-  function ph(id,deg){var d=el('div','ph');if(W[id])d.appendChild(el('em','worn','어제 입음'));if(deg)d.appendChild(el('em','deg',deg));if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
+  function ph(id){var d=el('div','ph');if(W[id])d.appendChild(el('em','worn','어제 입음'));if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
   function grid(items,me){
     var g=el('div','grid');
     D.slots.forEach(function(slot){var i=items[slot];if(!i||!C[i])return;
@@ -733,7 +725,7 @@ PICKER_JS = """
   }
   document.querySelectorAll('.items').forEach(function(box){
     box.dataset.ids.split(' ').forEach(function(id){
-      var b=el('button');b.type='button';b.appendChild(ph(id,'쾌적 '+C[id].comfort_text));
+      var b=el('button');b.type='button';b.appendChild(ph(id));
       var s=el('span');s.appendChild(el('b',null,C[id].brand));s.appendChild(document.createTextNode(' '+C[id].name));b.appendChild(s);
       b.onclick=function(){open(id)};box.appendChild(b)});
   });
@@ -805,8 +797,7 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
         if src and src.is_file():
             mime = "webp" if src.suffix == ".webp" else "jpeg" if src.suffix in (".jpg", ".jpeg") else "png"
             img = f"data:image/{mime};base64,{base64.b64encode(src.read_bytes()).decode()}"
-        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img,
-                      "comfort_text": it["comfort_text"]}
+        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img}
     labels = {s: SLOT_LABELS[s] + (f" · {TUCK_ONLY}" if s == "inner" else "") for s in PAGE_SLOTS}
     blob = json.dumps({"date": payload["date"], "catalog": catalog, "by_item": by_item_rows, "labels": labels,
                        "slots": PAGE_SLOTS, "worn": payload.get("worn") or []},
@@ -840,7 +831,7 @@ def render_spotlight(payload, assets=ROOT / "web" / "assets"):
         img = f'<img alt="" src="data:image/{mime};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
     else:
         img = '<div class="nophoto">사진 없음</div>'
-    return (f'<section class="spot"><div class="ph"><em class="deg">쾌적 {tie(it["comfort_text"])}</em>{img}</div><div>'
+    return (f'<section class="spot"><div class="ph">{img}</div><div>'
             f'<p class="eyebrow">오늘의 한 벌</p><p class="why">{e(spot["reason"])}.</p>'
             f'<p class="brand">{e(it["kind"])} · {e(it["brand"])}</p><h2>{e(it["name"])}</h2>'
             f'<p class="ask">이 옷은 어떠세요?</p>'
@@ -876,7 +867,7 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
         warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
         warn += f'<p class="note">{e(o["note"])}</p>' if o["note"] else ""
         sections.append(f'<section><header><span class="n">{i}</span><div><h2>{e(o["tpo_label"])}</h2>'
-                        f'<p class="sub">{e(tie(sub))}</p></div>{badge}</header>{warn}<div class="grid">{"".join(cells)}</div></section>')
+                        f'<p class="sub">{e(sub)}</p></div>{badge}</header>{warn}<div class="grid">{"".join(cells)}</div></section>')
     hi = weather.get("high", weather["day_feel"])
     lo = weather.get("low", weather["night_feel"])
     umbrella = '<p class="umbrella">우산 챙기세요</p>' if rain >= rain_probability else ""

@@ -2,10 +2,7 @@
 
 이 숫자로 저장된 조합을 그날에 맞춰 입히고 고르는 일은 closet/dress.py가 합니다.
 """
-import math
-
 from .data import DATA_DIR, _read
-from .labels import DEGREE
 
 THINNEST = 0.3          # 보온도가 아무리 낮아도 그 종류 두께의 3할은 됨
 
@@ -43,21 +40,6 @@ def limits(table, clo):
     leak = sum(a / (c["air"] + clo.get(part, 0)) for part, a in area.items())
     rest = sum(a * clo.get(part, 0) for part, a in area.items() if part not in ("torso", "feet"))
     return c["start"] - c["loss"] / leak, h["start"] - h["torso"] * clo.get("torso", 0) - h["rest"] * rest
-
-
-def _whole(x):
-    return math.floor(x + 0.5)
-
-
-def comfort(table, item):
-    """옷 하나만 볼 때 그 옷이 쾌적한 기온(℃). 셔츠 한 장과 바지에 이 옷을 입고 걸을 때, 추워지는 기온과 더워지는 기온의 가운데."""
-    usual = [{"slot": slot} for slot in ("top", "bottom") if slot != item["slot"]]
-    clo = _pile(table["clo"]["under"], *(_layer(table, it) for it in (item, *usual)))
-    return _whole(sum(limits(table, clo)) / 2)
-
-
-def words(temp):
-    return (f"영하 {-temp}" if temp < 0 else str(temp)) + DEGREE
 
 
 def _off(table, outfit, outside):
