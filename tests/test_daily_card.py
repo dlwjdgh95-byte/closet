@@ -180,8 +180,8 @@ class PickTest(unittest.TestCase):
         rows = dc.pick(self.closet, dc.plan(MON, WX))
         payload = dc.to_json(self.closet, MON, WX, rows)
         wx = dict(WX, high=12.3, low=6.2)
-        self.assertEqual(dc.notify_text(payload, wx), "12/7 월요일 · 최고 12℃ 최저 6℃ 비 50% 우산 · 오늘 착장 확인")
-        self.assertIn("최고 11℃ 최저 4℃", dc.notify_text(payload, WX))      # 최고·최저가 없으면 체감기온
+        self.assertEqual(dc.notify_text(MON, wx), "12/7 월요일 · 최고 12℃ 최저 6℃ 비 50% 우산 · 오늘 착장 확인")
+        self.assertIn("최고 11℃ 최저 4℃", dc.notify_text(MON, WX))      # 최고·최저가 없으면 체감기온
         page = dc.render_page(payload, wx)
         self.assertTrue(page.startswith("<!DOCTYPE html>"))
         self.assertIn("<b>12℃</b><span>최고</span>", page)
@@ -410,6 +410,54 @@ class SnowTest(unittest.TestCase):
                                       "--night-rain", "0", "--day-snow", "60", "--night-snow", "60", "--out", tmp, "--no-png"]), 0)
             self.assertIn("눈 60% 우산", (Path(tmp) / "1227_일_코디_알림.txt").read_text(encoding="utf-8"))
             self.assertIn("<span>눈</span>", (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8"))
+
+
+class MorningTest(unittest.TestCase):
+    """아침에 예보를 다시 읽어 알림은 늘 새 예보로, 착장은 크게 바뀐 날만 다시(사용자 12-24: "아침에 다시 확인")."""
+
+    NIGHT = {"day_feel": 2, "night_feel": -5, "day_rain": 0, "night_rain": 0, "day_snow": 10, "night_snow": 0, "high": 3, "low": -4}
+
+    def test_what_counts_as_a_big_change(self):
+        def change(**kw):
+            return dc.big_change(self.NIGHT, {**self.NIGHT, **kw})
+        self.assertEqual(change(), "")
+        self.assertEqual(change(high=5.9, low=-6.9, day_snow=49), "")
+        self.assertIn("비·눈", change(day_snow=50))
+        self.assertIn("비·눈", change(night_rain=70))
+        self.assertIn("최고", change(high=0))
+        self.assertIn("밤 체감", change(night_feel=-8))
+        rainy = {**self.NIGHT, "day_rain": 60}
+        self.assertEqual(dc.big_change(rainy, {**rainy, "day_rain": 90}), "")
+        self.assertIn("비·눈", dc.big_change(rainy, {**rainy, "day_rain": 0, "day_snow": 60}))
+        self.assertTrue(dc.big_change({}, self.NIGHT))
+
+    def run_day(self, tmp, *extra, **kw):
+        argv = [x for k, v in {**self.NIGHT, **kw}.items() for x in (f"--{k.replace('_', '-')}", str(v))]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(dc.main(["--date", "2026-12-28", "--out", tmp, "--no-png", *argv, *extra]), 0)
+        return out.getvalue()
+
+    def test_morning_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page, saved = Path(tmp) / "page" / "index.html", Path(tmp) / "1228_월_코디.json"
+            notice = Path(tmp) / "1228_월_코디_알림.txt"
+            self.run_day(tmp)
+            before = (page.read_bytes(), saved.read_bytes())
+            self.assertIn("착장: 그대로", self.run_day(tmp, "--if-changed", high=4, day_snow=40))
+            self.assertEqual((page.read_bytes(), saved.read_bytes()), before)
+            self.assertIn("최고 4℃ 최저 -4℃ 눈 40%", notice.read_text(encoding="utf-8"))
+            self.assertIn("착장: 다시 만듦", self.run_day(tmp, "--if-changed", day_snow=60))
+            self.assertNotEqual(page.read_bytes(), before[0])
+            self.assertIn("눈 60% 우산", notice.read_text(encoding="utf-8"))
+            self.assertIn("착장: 그대로", self.run_day(tmp, "--if-changed", day_snow=60))
+
+    def test_builds_when_last_night_failed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with contextlib.redirect_stdout(io.StringIO()):
+                dc.main(["--date", "2026-12-28", "--failed", "사유", "--out", tmp])
+            self.assertIn("착장: 다시 만듦", self.run_day(tmp, "--if-changed"))
+            self.assertNotIn("만들지 못했습니다", (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8"))
 
 
 PAGE_JS = """
