@@ -49,9 +49,18 @@ class DayTest(unittest.TestCase):
         self.assertEqual((self.ids(got), got.total), (self.ids(self.boucle()), .95))
 
     def test_the_garment_that_was_asked_for_stays_on(self):
-        got, = self.combos([self.boucle(mid=INNER_DOWN)], MILD, 6, keep=INNER_DOWN)
+        cool = (("아침", -1), ("저녁", 3))
+        got, = self.combos([self.boucle(mid=INNER_DOWN)], cool, 6, keep=INNER_DOWN)
         self.assertEqual(got.items["mid"]["id"], INNER_DOWN)
-        self.assertIn("더워요", self.says(got, MILD))
+        got, = self.combos([self.boucle(mid=INNER_DOWN)], cool, 6)
+        self.assertNotIn("mid", got.items)
+
+    def test_a_garment_that_is_hot_all_day_is_not_offered(self):
+        """다른 겹을 다 빼도 그 옷 때문에 온종일 더우면 오늘 입을 옷이 아닙니다. 아침에는 맞고 저녁에만 더운 날은 내놓습니다."""
+        self.assertEqual(self.combos([self.boucle(mid=INNER_DOWN)], MILD, 6, keep=INNER_DOWN), [])
+        swing = (("아침", -3), ("저녁", 4))
+        got, = self.combos([self.boucle(mid=INNER_DOWN)], swing, 6, keep=INNER_DOWN)
+        self.assertEqual(self.says(got, swing), "저녁엔 더워요")
 
     def test_a_shirt_goes_under_the_knit_when_that_is_enough(self):
         """12-19 사용자: "셔츠 한 장 받쳐 입었으면 좋았겠다"."""
@@ -96,9 +105,11 @@ class DayTest(unittest.TestCase):
     def test_nothing_is_taken_off_below_the_thickness_the_user_asked_for(self):
         """평균 체감 3℃ 아래에는 자켓과 니트만으로는 얇습니다(12-19·12-21 "너무 춥다"). 덥다고 나와도 이너 다운을 빼지 않습니다."""
         o = self.outfit(outer=BOUCLE, mid=INNER_DOWN, top=RIB_KNIT, bottom="bottom-051", accessory=MUFFLER)
-        got, = self.combos([o], (("아침", 1), ("저녁", 4)), 2)
+        swing = (("아침", -3), ("저녁", 4))
+        got, = self.combos([o], swing, 2)
         self.assertIn("mid", got.items)
-        got, = self.combos([o], MILD, 6)
+        self.assertEqual(self.says(got, swing), "저녁엔 더워요")
+        got, = self.combos([o], swing, 6)
         self.assertNotIn("mid", got.items)
 
     def test_combos_too_thick_for_the_average_of_the_day_stay_out(self):
@@ -125,7 +136,7 @@ class DayTest(unittest.TestCase):
     def test_a_change_that_looks_worse_is_not_made(self):
         closet = copy.deepcopy(self.closet)
         closet.scoring["daily"]["item_min_score"] = 1.01
-        got, = self.combos([self.boucle(mid=INNER_DOWN)], MILD, 6, closet=closet)
+        got, = self.combos([self.boucle(mid=INNER_DOWN)], (("아침", -1), ("저녁", 3)), 6, closet=closet)
         self.assertIn("mid", got.items)
 
     def test_the_same_clothes_are_shown_once(self):

@@ -83,6 +83,13 @@ def misses(table, outfit, outside):
     return max((cold for _, cold, _ in off), default=0), max((hot for _, _, hot in off), default=0)
 
 
+def hot_all_day(table, outfit, outside):
+    """나가 있는 내내 "조금"을 넘게 더운 옷차림인지("오늘은 더워요")."""
+    off = _off_that_counts(table, outfit, outside)
+    cold, hot = misses(table, outfit, outside)
+    return not cold and hot > table["near"] and all(warm for _, _, warm in off)
+
+
 def verdict(table, outfit, outside):
     """그날 입으면 어떤지 한마디: "오늘 딱 좋아요", "아침엔 조금 추워요", "오늘은 더워요".
     견줄 기온이 없거나, 벗을 것이 없는데도 온종일 더운 날(여름)은 빈 글."""

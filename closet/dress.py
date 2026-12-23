@@ -29,7 +29,8 @@ class Day:
         self._cache = {}
 
     def combos(self, outfits, keep=None):
-        """오늘 보여 줄 조합, 좋은 순. 맞는 것이 하나라도 있으면 맞는 것만입니다. keep: 고른 옷의 id(빼지 않음)."""
+        """오늘 보여 줄 조합, 좋은 순. 맞는 것이 하나라도 있으면 맞는 것만입니다. keep: 고른 옷의 id(빼지 않음).
+        맞는 것이 없으면 가장 덜 어긋나는 것 몇 개. 다른 겹을 다 빼도 온종일 더운 것은 내놓지 않습니다(그 옷은 오늘 입을 옷이 아님)."""
         best = {}
         for o in filter(None, (self._dressed(o, keep) for o in outfits)):
             clothes = frozenset(it["id"] for slot, it in o.items.items() if slot != "accessory")
@@ -39,6 +40,7 @@ class Day:
         fits = [o for o in rows if o.weather_gap == 0]
         if fits:
             return pick_varied(fits, ps.ITEM_EACH, self.closet.scoring.get("variety_margin", 0.03))
+        rows = [o for o in rows if not degrees.hot_all_day(self.table, o, self.outside)]
         return [o for o in rows if o.weather_gap <= rows[0].weather_gap + 1][:CLOSEST]
 
     def _dressed(self, outfit, keep):

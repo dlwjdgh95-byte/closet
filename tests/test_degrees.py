@@ -179,6 +179,15 @@ class DayTest(DegreesTest):
         layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 1℃~3℃
         self.assertEqual(self.says(layered, ("아침", 1), ("저녁", 8)), "저녁엔 더워요")
 
+    def test_hot_all_day_is_more_than_hot_in_the_evening(self):
+        def all_day(outfit, *outside):
+            return degrees.hot_all_day(self.table, outfit, outside)
+        layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 1℃~3℃
+        self.assertTrue(all_day(self.boucle(mid=INNER_DOWN), ("아침", 2), ("저녁", 4)))
+        self.assertFalse(all_day(layered, ("아침", 1), ("저녁", 8)))
+        self.assertFalse(all_day(layered, ("아침", 5), ("저녁", 5)))                   # "오늘은 조금 더워요"
+        self.assertFalse(all_day(layered, ("아침", -9), ("저녁", -9)))
+
     def test_nothing_to_say_about_heat_when_there_is_nothing_to_take_off(self):
         """여름엔 셔츠 한 장도 걸으면 덥습니다. 맞는다고도, 덥다고도 적지 않습니다."""
         summer = (("아침", 24), ("저녁", 27))

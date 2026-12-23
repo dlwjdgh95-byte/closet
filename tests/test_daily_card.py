@@ -488,18 +488,26 @@ class TodayTest(unittest.TestCase):
         self.assertNotIn({True, False}, fits.values())
         self.assertGreater(sum(ok == {True} for ok in fits.values()), .9 * len(rows))
 
-    def test_no_garment_loses_all_its_combos(self):
-        """옷을 누르면 언제나 조합이 하나는 나옵니다. 최고, 최저, 낮·밤 체감, 비, 아침 기온은 12월 서울 예보와 그 밖의 계절."""
+    def test_only_garments_too_hot_for_the_day_lose_all_their_combos(self):
+        """옷을 누르면 언제나 조합이 하나는 나옵니다. 목록에서 빠지는 것은 그 옷을 입으면 온종일 더운 몇 벌뿐입니다.
+        최고, 최저, 낮·밤 체감, 비, 아침 기온은 12월 서울 예보와 그 밖의 계절."""
         for high, low, day, night, rain, morning in ((8, 0, 9, 3, 14, 2), (7, 4, 6, 3, 80, 2), (6, 2, 7, 2, 0, -1), (2, -1, 5, 0, 0, -6),
                                                      (3, -13, 1, -7, 0, -1), (-5, -12, -6, -12, 0, -13), (20, 10, 21, 10, 0, 9),
                                                      (27, 18, 27, 18, 0, 18), (32, 24, 33, 26, 0, 24)):
             wx = {"day_feel": day, "night_feel": night, "day_rain": rain, "night_rain": rain, "high": high, "low": low}
             plain = dc.by_item(self.closet, self.presets, MON, wx)
             today = dc.by_item(self.closet, self.presets, MON, wx, outside=dc.outside(wx, morning))
-            self.assertEqual(set(plain), set(today), wx)
+            self.assertLessEqual(set(today), set(plain), wx)
+            self.assertLessEqual(len(plain) - len(today), .06 * len(plain), wx)
             self.assertTrue(all(1 <= len(rows) <= dc.ps.ITEM_EACH for rows in today.values()), wx)
             for item_id, rows in today.items():
                 self.assertTrue(all(item_id in {it["id"] for it in r["outfit"].items.values()} for r in rows), item_id)
+
+    def test_nothing_hot_all_day_is_recommended(self):
+        for wx, outside in ((self.MILD, (("아침", 2), ("저녁", 4))), (self.MILD, (("아침", 4), ("저녁", 6)))):
+            says = {r["verdict"] for combos in self.payload(wx, *outside)["by_item"].values() for r in combos}
+            self.assertIn(self.GOOD, says)
+            self.assertNotIn("오늘은 더워요", says)
 
     def test_spotlight_fits_the_day(self):
         """'오늘의 한 벌'은 오늘 기온에 맞는 조합이 있는 옷부터. 최근에 나온 옷을 미루는 것보다 날씨가 먼저입니다."""
