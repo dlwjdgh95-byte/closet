@@ -4,7 +4,8 @@
 하루 2안을 고르고, 카드 PNG와 JSON, '오늘의 착장' 페이지, 휴대폰 알림 문구를 만듭니다. 최근 며칠 추천한 옷은 뒤로 미룹니다.
 
 코디는 그날 새로 조합하지 않고, 날씨·기온 구간별로 미리 만들어 둔 프리셋(data/presets.json, scripts/build_presets.py)에서
-꺼냅니다. 페이지의 '이 옷으로 입기'(옷 한 벌을 누르면 그 옷이 든 오늘 날씨의 코디)도 같은 프리셋에서 꺼냅니다.
+꺼냅니다. 페이지의 '이 옷으로 입기'(옷 한 벌을 누르면 그 옷이 든 오늘 날씨의 코디)도 같은 프리셋에서 꺼내
+그날 아침·저녁 기온에 맞춰 입힙니다(closet/dress.py: 필요 없는 겹은 빼고, 모자라면 더하고, 맞는 것만).
 프리셋이 없거나 낡았으면(옷장·규칙이 바뀐 뒤 다시 만들지 않음) 경고를 내고 예전처럼 그 자리에서 조합합니다(--live로 강제).
 
     python3 scripts/daily_card.py --date 2026-12-07 --day-feel 12 --night-feel 7 --day-rain 20 --night-rain 10 \\
@@ -37,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from closet import data, degrees  # noqa: E402
+from closet import data, degrees, dress  # noqa: E402
 from closet import presets as ps  # noqa: E402
 from closet import weather as wx  # noqa: E402
 from closet.labels import DEGREE, GROUPS, OTHER_GROUP, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY, group, kind  # noqa: E402
@@ -401,28 +402,33 @@ def pick_presets(closet, presets, rows, avoid=(), recent=(), skip=None):
 BY_ITEM_SLOTS = ("outer", "top", "bottom")
 
 
-def by_item(closet, presets, date, weather, rain_probability=50, rules=None, worn=None):
+def by_item(closet, presets, date, weather, rain_probability=50, rules=None, worn=None, outside=()):
     """'이 옷으로 입기'에 넣을 것: {옷 id: [코디, ...]}. 오늘 날씨에 입을 수 있는 옷만 들어갑니다.
 
     상황(출퇴근·친목·데이트)은 나누지 않습니다(사용자 지시 12-14). 기온은 낮·밤 체감 평균, 비는 낮이나 밤 하나라도
     기준 이상이면 비입니다(data/weather.yaml의 commute 규칙). 코디는 프리셋에 든, 점수가 item_min_score 이상인 것만입니다.
+    outside([(언제, ℃), ...]): 나가 있을 때의 기온. 주면 저장된 코디를 그 기온에 맞춰 입히고 맞는 것만 남깁니다(closet/dress.py).
     worn({옷 id: 며칠 전}): 어제 입은 옷이 (고른 옷 말고) 든 코디는 뒤로 보냅니다. 같은 날씨가 이어져도 어제와 다른 조합이 먼저 뜹니다."""
     yesterday = {i for i, n in (worn or {}).items() if n == 1}
     rules = rules or wx.load_rules()
     temp, rain = wx.conditions(rules, "commute", date, weather, rain_probability)
     by_id = {it["id"]: it for it in closet.items}
+    day = dress.Day(closet, temp, rain, outside) if outside else None
     out = {}
     for it in closet.items:
         if it["slot"] not in BY_ITEM_SLOTS:
             continue
-        rows = [{"tpo": ps.ANY, "temp": temp, "rain": rain, "outfit": o}
-                for o in (ps.to_outfit(closet, rec, by_id) for rec in ps.for_item(presets, closet, it["id"], temp, rain)) if o]
-        _trim_accessories(closet, rows, count=False)
         me = it["id"]
+        recs = ps.for_item(presets, closet, me, temp, rain, colder=1 if day and day.cold else 0)
+        rows = [{"tpo": ps.ANY, "temp": temp, "rain": rain, "outfit": o}
+                for o in (ps.to_outfit(closet, rec, by_id) for rec in recs) if o]
+        _trim_accessories(closet, rows, count=False)
+        if day and rows:
+            rows = [dict(rows[0], outfit=o) for o in day.combos([r["outfit"] for r in rows], me)]
         rows.sort(key=lambda r: sum(1 for s, x in r["outfit"].items.items()
                                     if s in VARIED_SLOTS and x["id"] != me and x["id"] in yesterday))
         if rows:
-            out[it["id"]] = rows
+            out[me] = rows
     return out
 
 
@@ -480,8 +486,8 @@ def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
     - 후보: '이 옷으로 입기'에 든 옷(오늘 날씨에 입을 수 있고, 점수 기준 이상 조합이 있는 옷)뿐이라 누르면 바로 조합이 나옵니다.
     - 어느 칸: 목표 보온도 3 이상(자켓이 필요한 날)이면 아우터, 그보다 따뜻하면 상의. 받쳐 입는 옷(mid_only)은 빼고,
       조합에서 그 칸에 들어가는 옷만.
-    - 순서: 최근 SPOTLIGHT_DAYS일 안에 제안했거나 실제로 입은(worn: {옷 id: 며칠 전}) 옷은 뒤로(오래된 것부터 돌아옴) → 보온도가 오늘 목표에 가까운 옷
-      → 조합 최고 점수 → 조합 개수 → id. 매일 같은 옷이 나오지 않습니다.
+    - 순서: 오늘 기온에 맞는 조합이 있는 옷(없으면 가장 덜 어긋나는 옷) → 최근 SPOTLIGHT_DAYS일 안에 제안했거나 실제로 입은(worn: {옷 id: 며칠 전})
+      옷은 뒤로(오래된 것부터 돌아옴) → 보온도가 오늘 목표에 가까운 옷 → 조합 최고 점수 → 조합 개수 → id. 매일 같은 옷이 나오지 않습니다.
     돌려주는 값: {"id", "slot", "mood", "reason", "combos", "best"} 또는 후보가 없으면 None."""
     if not picker:
         return None
@@ -509,8 +515,9 @@ def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
         if not mine:
             continue
         best = max(r["outfit"].total for r in mine)
+        off = min(r["outfit"].weather_gap for r in mine)
         recent = SPOTLIGHT_DAYS + 1 - ago[i] if i in ago else 0     # 어제 7 … 이레 전 1
-        cands.append(((recent, abs(it.get("warmth", want) - want), -round(best, 3), -len(mine), i), it, best, len(mine)))
+        cands.append(((off, recent, abs(it.get("warmth", want) - want), -round(best, 3), -len(mine), i), it, best, len(mine)))
     if not cands:
         return None
     _, it, best, n = min(cands, key=lambda c: c[0])
@@ -545,7 +552,7 @@ def tie(text):
 
 
 def outside(weather, morning=None):
-    """집을 나설 때와 돌아올 때의 기온 [(언제, ℃), ...]. 조합마다 쾌적한 기온과 견줄 값입니다.
+    """집을 나설 때와 돌아올 때의 기온 [(언제, ℃), ...]. 조합을 이 기온에 맞춰 입히고, 맞는지 말합니다.
 
     예보의 최저는 그날 밤에 떨어지는 기온이라, 이날 아침은 전날 예보의 최저(morning)를 씁니다. 저녁은 최고와 최저의 가운데.
     12-12~22 김포공항 실측: 아침 8시는 전날 최저와 평균 1.4℃ 차이(그날 최저와는 2.8℃), 저녁 7시는 가운데와 1.6℃(최저와는 3.6℃)."""
@@ -581,7 +588,7 @@ def date_title(date):
 
 def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0, picker=None,
             source="live", spot=None, worn=None, outside=()):
-    """outside: 조합과 견줄 그날 기온 [(언제, ℃), ...]. 비어 있으면 춥다거나 덥다는 말을 하지 않습니다."""
+    """outside: 조합과 견줄 그날 기온 [(언제, ℃), ...]. 비어 있으면 맞는다거나 춥다는 말을 하지 않습니다."""
     table = degrees.load()
 
     def item(it):
@@ -589,14 +596,13 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
                 "kind": kind(it), "sample": not it.get("photo"), "comfort_text": degrees.words(degrees.comfort(table, it))}
 
-    def warmth(o):
-        return {"until": degrees.until(table, o), "hot": degrees.hot_from(table, o), "span_text": degrees.span(table, o),
-                "plus": degrees.shares(table, o), "note": degrees.advice(closet, table, o, outside)}
+    def feels(o):
+        return {"verdict": degrees.verdict(table, o, outside), "note": degrees.tip(table, o, outside)}
 
     def short(r):
         o = r["outfit"]
         return {"temp": r["temp"], "rain": r["rain"], "score": round(o.total * 100),
-                "tuck_label": TUCK_LABELS.get(o.tuck, ""), **warmth(o),
+                "tuck_label": TUCK_LABELS.get(o.tuck, ""), **feels(o),
                 "items": {s: it["id"] for s, it in o.items.items() if s not in o.loose}}
 
     picker = picker or {}
@@ -613,6 +619,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "title": date_title(date),
         "weather": weather_line(weather, rain_probability),
         "low": weather.get("low"),             # 다음 날 밤 작업이 그날 아침 기온으로 씀(previous_low)
+        "outside": list(outside),              # 조합을 맞춘 기온 [(언제, ℃), ...]
         "planned": planned,
         "repeated": repeated,
         "reused": reused,
@@ -622,7 +629,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
             "temp": r["temp"], "rain": r["rain"],
             "tuck": r["outfit"].tuck, "tuck_label": TUCK_LABELS.get(r["outfit"].tuck, ""),
             "weather_gap": r["outfit"].weather_gap,
-            "weather_note": r["outfit"].reasons.get("weather", ""), **warmth(r["outfit"]),
+            "weather_note": r["outfit"].reasons.get("weather", ""), **feels(r["outfit"]),
             "loose": list(r["outfit"].loose),
             "items": {s: item(it) for s, it in r["outfit"].items.items()},
         } for r in rows],
@@ -696,8 +703,7 @@ details[open] summary::after{content:'\\2212'}
 .ph{position:relative}
 .worn{position:absolute;left:5px;top:5px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:rgba(43,36,32,.72);border-radius:10px;padding:2px 7px;z-index:1}
 .deg{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:11px;font-weight:700;line-height:1.4;color:#8a4a22;background:rgba(247,241,232,.94);border:1px solid #d8cbb8;border-radius:10px;padding:1px 7px;z-index:1}
-.until{font-size:16px;font-weight:700;color:#8a4a22}
-.until i{font-style:normal;font-weight:400;font-size:13px;color:#6b5d52;margin-right:4px}
+.verdict{font-size:15px;font-weight:700;color:#8a4a22;word-break:keep-all}
 .note{margin:0 0 12px;font-size:13px;line-height:1.5;color:#4a3f38;word-break:keep-all}
 .link{cursor:pointer}
 .link .ph{position:relative}
@@ -714,12 +720,11 @@ PICKER_JS = """
   function tie(x){return String(x).replace(/영하 (?=\\d)/g,'영하\\u00a0').replace(/℃~/g,'℃\\u2060~\\u2060').replace(/℃(?=[가-힣])/g,'℃\\u2060')}   // 파이썬 tie()와 같음
   function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=tie(x);return n}
   var W={};(D.worn||[]).forEach(function(i){W[i]=1});
-  function comfort(x){var n=el('span','until',x);n.insertBefore(el('i',null,'쾌적'),n.firstChild);return n}
   function ph(id,deg){var d=el('div','ph');if(W[id])d.appendChild(el('em','worn','어제 입음'));if(deg)d.appendChild(el('em','deg',deg));if(C[id].img){var i=el('img');i.alt='';i.loading='lazy';i.src=C[id].img;d.appendChild(i)}else d.appendChild(el('div','nophoto','사진 없음'));return d}
-  function grid(items,me,plus){
-    var g=el('div','grid');plus=plus||{};
+  function grid(items,me){
+    var g=el('div','grid');
     D.slots.forEach(function(slot){var i=items[slot];if(!i||!C[i])return;
-      var f=el('figure',i===me?'me':''),c=el('figcaption');f.appendChild(ph(i,plus[slot]?'+'+plus[slot]+'℃':''));
+      var f=el('figure',i===me?'me':''),c=el('figcaption');f.appendChild(ph(i));
       if(i!==me&&B[i]){f.classList.add('link');f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-label',C[i].brand+' '+C[i].name+' 조합 보기');
         f.onclick=function(){open(i,true)};f.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i,true)}}}
       c.appendChild(el('span','slot',slot==='accessory'?C[i].kind:L[slot]));c.appendChild(el('span','brand',C[i].brand));
@@ -742,12 +747,12 @@ PICKER_JS = """
     body.appendChild(el('h3',null,C[id].brand+' '+C[id].name));
     B[id].forEach(function(o,n){
       var sec=el('div','combo'),h=el('header');
-      h.appendChild(el('h4',null,'조합 '+(n+1)));h.appendChild(comfort(o.span_text));h.appendChild(el('span','score',o.score+'점'));
+      h.appendChild(el('h4',null,'조합 '+(n+1)));if(o.verdict)h.appendChild(el('span','verdict',o.verdict));h.appendChild(el('span','score',o.score+'점'));
       if(o.tuck_label)h.appendChild(el('span','badge',o.tuck_label));sec.appendChild(h);
       if(o.note)sec.appendChild(el('p','note',o.note));
-      sec.appendChild(grid(o.items,id,o.plus));
+      sec.appendChild(grid(o.items,id));
       var b=el('button','choose','이 조합으로 결정');b.type='button';
-      b.onclick=function(){decide({items:o.items,tuck_label:o.tuck_label,score:o.score,span_text:o.span_text,plus:o.plus,note:o.note});close();mine.scrollIntoView({behavior:'smooth'})};
+      b.onclick=function(){decide({items:o.items,tuck_label:o.tuck_label,score:o.score,verdict:o.verdict,note:o.note});close();mine.scrollIntoView({behavior:'smooth'})};
       sec.appendChild(b);body.appendChild(sec)});
     sheet.classList.add('on');sheet.querySelector('div').scrollTop=0;document.body.style.overflow='hidden';
   }
@@ -759,15 +764,15 @@ PICKER_JS = """
     var box=mine.querySelector('.body');box.textContent='';
     if(spot)spot.classList.toggle('done',!!valid(p));
     if(!valid(p)){mine.classList.remove('on');return}
-    var head=el('p','sub');if(p.span_text)head.appendChild(comfort(p.span_text));
-    if(p.tuck_label)head.appendChild(document.createTextNode((p.span_text?' · ':'')+p.tuck_label));
+    var head=el('p','sub');if(p.verdict)head.appendChild(el('span','verdict',p.verdict));
+    if(p.tuck_label)head.appendChild(document.createTextNode((p.verdict?' · ':'')+p.tuck_label));
     box.appendChild(head);if(p.note)box.appendChild(el('p','note',p.note));
-    box.appendChild(grid(p.items,null,p.plus));mine.classList.add('on');
+    box.appendChild(grid(p.items));mine.classList.add('on');
   }
   function decide(p){
     show(p);
     try{localStorage.setItem(LS,JSON.stringify(p))}catch(e){}
-    if(store)store.doc(DOC).set({date:D.date,items:p.items,tuck_label:p.tuck_label||'',score:p.score||0,span_text:p.span_text||'',plus:p.plus||{},note:p.note||'',at:new Date().toISOString()}).catch(function(){});
+    if(store)store.doc(DOC).set({date:D.date,items:p.items,tuck_label:p.tuck_label||'',score:p.score||0,verdict:p.verdict||'',note:p.note||'',at:new Date().toISOString()}).catch(function(){});
   }
   mine.querySelector('.redo').onclick=function(){
     show(null);
@@ -821,11 +826,6 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
     return mine, pick
 
 
-def degree_mark(text):
-    """사진 왼쪽 아래의 "쾌적 6℃"나 "+4℃"."""
-    return f'<em class="deg">{tie(text)}</em>' if text else ""
-
-
 def render_spotlight(payload, assets=ROOT / "web" / "assets"):
     """페이지 맨 위 '오늘의 한 벌': 오늘 날씨 한 줄 + 옷 하나 + 그 옷의 조합을 여는 단추."""
     import base64
@@ -840,7 +840,7 @@ def render_spotlight(payload, assets=ROOT / "web" / "assets"):
         img = f'<img alt="" src="data:image/{mime};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
     else:
         img = '<div class="nophoto">사진 없음</div>'
-    return (f'<section class="spot"><div class="ph">{degree_mark("쾌적 " + it["comfort_text"])}{img}</div><div>'
+    return (f'<section class="spot"><div class="ph"><em class="deg">쾌적 {tie(it["comfort_text"])}</em>{img}</div><div>'
             f'<p class="eyebrow">오늘의 한 벌</p><p class="why">{e(spot["reason"])}.</p>'
             f'<p class="brand">{e(it["kind"])} · {e(it["brand"])}</p><h2>{e(it["name"])}</h2>'
             f'<p class="ask">이 옷은 어떠세요?</p>'
@@ -868,13 +868,13 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
                 img = f'<img alt="" src="data:image/{kind};base64,{base64.b64encode(photo.read_bytes()).decode()}">'
             else:
                 img = '<div class="nophoto">사진 없음</div>'
-            cells.append(f'<figure><div class="ph">{degree_mark(f'+{o["plus"][slot]}{DEGREE}' if o["plus"][slot] else "")}{img}</div><figcaption><span class="slot">{slot_label(slot, it)}</span>'
+            cells.append(f'<figure><div class="ph">{img}</div><figcaption><span class="slot">{slot_label(slot, it)}</span>'
                          f'<span class="brand">{e(it["brand"])}</span><span class="name">{e(it["name"])}</span>'
                          f'</figcaption></figure>')
-        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "") + f' · 쾌적 {o["span_text"]}'
+        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "") + (f' · {o["verdict"]}' if o["verdict"] else "")
         badge = f'<span class="badge">{TUCK_LABELS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
         warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
-        warn += f'<p class="note">{e(tie(o["note"]))}</p>' if o["note"] else ""
+        warn += f'<p class="note">{e(o["note"])}</p>' if o["note"] else ""
         sections.append(f'<section><header><span class="n">{i}</span><div><h2>{e(o["tpo_label"])}</h2>'
                         f'<p class="sub">{e(tie(sub))}</p></div>{badge}</header>{warn}<div class="grid">{"".join(cells)}</div></section>')
     hi = weather.get("high", weather["day_feel"])
@@ -1051,7 +1051,7 @@ def main(argv=None):
     p.add_argument("--high", type=float, default=None, help="최고 기온(알림·페이지 표시, 저녁 기온 어림)")
     p.add_argument("--low", type=float, default=None, help="최저 기온(알림·페이지 표시, 저녁과 다음 날 아침 기온 어림)")
     p.add_argument("--morning", type=float, default=None,
-                   help="나설 때(아침) 기온. 생략하면 OUT에 있는 전날 파일의 최저를 씁니다. 조합마다 쾌적한 기온과 견줍니다")
+                   help="나설 때(아침) 기온. 생략하면 OUT에 있는 전날 파일의 최저를 씁니다. 조합을 이 기온과 저녁 기온에 맞춥니다")
     p.add_argument("--split", type=parse_split, default=None, help="예: commute=3,social=1,date=1")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--history", type=Path, default=None, help="기본: OUT/history.json")
@@ -1114,7 +1114,9 @@ def main(argv=None):
         if ids:
             worn_log = save_worn(worn_path, worn_log, date - dt.timedelta(days=1), ids)
     worn = worn_ago(worn_log, date)
-    picker = by_item(closet, presets, date, weather, rain_p, worn=worn) if presets else {}
+    morning = args.morning if args.morning is not None else previous_low(args.out, date)
+    out_there = outside(weather, morning)
+    picker = by_item(closet, presets, date, weather, rain_p, worn=worn, outside=out_there) if presets else {}
     show_rows = daily_settings(closet.scoring)["recommend_on_page"] or not picker
     pick.repeated = pick.reused = 0
     if not show_rows:                                # 페이지에 안 보이는 상황별 2안은 만들지 않음
@@ -1124,9 +1126,8 @@ def main(argv=None):
     spot_path = args.out / SPOTLIGHT_FILE
     spot_log = load_spotlight(spot_path)
     spot = spotlight(closet, picker, *wx.conditions(wx.load_rules(), "commute", date, weather, rain_p), spot_log, date, worn)
-    morning = args.morning if args.morning is not None else previous_low(args.out, date)
     payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo),
-                      picker, "preset" if presets else "live", spot, worn, outside(weather, morning))
+                      picker, "preset" if presets else "live", spot, worn, out_there)
 
     # 쓰는 순서: json → history → page → 알림 → png. png만 실패해도 앞의 넷은 남습니다.
     page.parent.mkdir(parents=True, exist_ok=True)

@@ -1,11 +1,11 @@
-"""옷차림마다 쾌적한 기온('몇 도까지'와 '몇 도부터 더움')과 옷마다 +℃(closet/degrees.py)."""
+"""옷차림마다 버티는 기온과 더워지는 기온, 그날 기온에 맞는지와 그 한마디(closet/degrees.py)."""
 import unittest
 
 from closet import data, degrees
 from closet.recommend import Outfit
 
 PAD, WOOL_COAT, PEACOAT = "outer-032", "outer-021", "outer-019"
-MOLESKIN, INNER_DOWN, DENIM = "outer-031", "outer-013", "outer-044"
+MOLESKIN, INNER_DOWN, DENIM, BOUCLE = "outer-031", "outer-013", "outer-044", "outer-028"
 RIB_KNIT, SHIRT, SLACKS, MUFFLER = "top-053", "top-033", "bottom-041", "acc-007"
 
 
@@ -24,10 +24,8 @@ class DegreesTest(unittest.TestCase):
         return self.outfit(outer=MOLESKIN, top=RIB_KNIT, bottom=SLACKS, accessory=MUFFLER, **more)
 
     def numbers(self, outfit):
-        return degrees.until(self.table, outfit), degrees.hot_from(self.table, outfit)
-
-    def advice(self, outfit, *outside):
-        return degrees.advice(self.closet, self.table, outfit, outside)
+        """(버티는 기온, 더워지기 시작하는 기온)을 반올림한 값."""
+        return tuple(round(x) for x in degrees.limits(self.table, degrees.thickness(self.table, outfit)))
 
 
 class RangeTest(DegreesTest):
@@ -74,17 +72,6 @@ class RangeTest(DegreesTest):
     def test_words(self):
         self.assertEqual([degrees.words(t) for t in (5, 0, -2)], ["5℃", "0℃", "영하 2℃"])
 
-    def test_span_is_written_like_a_label(self):
-        self.assertEqual(degrees.span(self.table, self.worn_on_the_19th()), "1℃~7℃")
-        self.assertEqual(degrees.span(self.table, self.worn_on_the_19th(mid=DENIM)), "영하 3℃~1℃")
-
-    def test_span_without_a_comfortable_middle_only_says_how_cold(self):
-        """겹이 몸통에 몰려 다리가 시린 기온에 이미 몸통은 더운 옷차림."""
-        o = self.worn_on_the_19th(mid=DENIM, inner=SHIRT)
-        cold, hot = self.numbers(o)
-        self.assertLess(hot - cold, 2)
-        self.assertEqual(degrees.span(self.table, o), "영하 4℃까지")
-
 
 class ComfortTest(DegreesTest):
     """옷 하나만 볼 때 붙는 "쾌적 6℃": 셔츠 한 장과 바지에 그 옷을 입었을 때 쾌적한 기온의 가운데."""
@@ -104,123 +91,107 @@ class ComfortTest(DegreesTest):
         self.assertEqual(len({self.comfort(i) for i in order}), len(order))
 
 
-class PlusTest(DegreesTest):
+class ThicknessTest(DegreesTest):
+    def keeps_out(self, item, **under):
+        """이 옷을 하나 더 입으면 몇 ℃ 더 버티는지. under를 비우면 티셔츠와 바지에 더합니다."""
+        worn = self.outfit(**(under or {"bottom": SLACKS})).items
+        less = {s: it for s, it in worn.items() if s != item["slot"]}
+        cold = [degrees.limits(self.table, degrees.thickness(self.table, Outfit(items=items)))[0]
+                for items in (less, {**less, "new": item})]
+        return cold[0] - cold[1]
+
     def test_every_garment_counts_but_a_bag_does_not(self):
         for it in self.closet.items:
-            self.assertGreaterEqual(degrees.plus(self.table, it), 1, it["id"])
-        self.assertEqual(degrees.plus(self.table, {"slot": "accessory", "category": "bag"}), 0)
+            self.assertGreater(self.keeps_out(it), .5, it["id"])
+        self.assertEqual(self.keeps_out({"slot": "accessory", "category": "bag"}), 0)
 
     def test_thicker_or_longer_counts_more(self):
-        plus = {i: degrees.plus(self.table, self.by_id[i]) for i in (WOOL_COAT, PEACOAT, MOLESKIN, DENIM, RIB_KNIT, SHIRT, MUFFLER)}
-        self.assertEqual(sorted(plus, key=plus.get, reverse=True), list(plus))
+        order = [WOOL_COAT, PEACOAT, MOLESKIN, DENIM, RIB_KNIT, SHIRT, MUFFLER]
+        self.assertEqual(sorted(order, key=lambda i: -self.keeps_out(self.by_id[i])), order)
 
     def test_new_kind_of_garment_falls_back_to_its_place_and_warmth(self):
         new = {"slot": "outer", "category": "처음 보는 종류"}
-        self.assertLess(degrees.plus(self.table, dict(new, warmth=2)), degrees.plus(self.table, dict(new, warmth=5)))
+        self.assertLess(self.keeps_out(dict(new, warmth=2)), self.keeps_out(dict(new, warmth=5)))
 
     def test_thin_version_of_a_thick_kind_is_never_less_than_nothing(self):
         """다운은 보온도 한 단계의 두께 차이가 커서, 얇은 것을 등록해도 두께가 0 아래로 내려가면 안 됩니다."""
-        shirt = self.outfit(top=SHIRT, bottom=SLACKS)
         for warmth in (1, 2, 3):
-            thin = Outfit(items={**shirt.items, "outer": dict(self.by_id[INNER_DOWN], warmth=warmth)})
-            self.assertGreater(degrees.thickness(self.table, thin)["torso"], degrees.thickness(self.table, shirt)["torso"])
+            self.assertGreater(self.keeps_out(dict(self.by_id[INNER_DOWN], warmth=warmth), top=SHIRT, bottom=SLACKS), 0)
 
-    def test_every_worn_garment_shows_at_least_one_degree(self):
-        """머플러의 몫은 0.5℃ 안팎이라, 반올림에 따라 어떤 조합에서는 숫자가 사라지고 어떤 조합에서는 +1℃로 보였습니다."""
-        for more in ({}, dict(inner=SHIRT), dict(mid=DENIM), dict(mid=INNER_DOWN), dict(mid=DENIM, inner=SHIRT)):
-            shares = degrees.shares(self.table, self.worn_on_the_19th(**more))
-            self.assertGreaterEqual(min(shares.values()), 1, shares)
-        bag = Outfit(items={**self.outfit(top=SHIRT, bottom=SLACKS).items, "accessory": {"slot": "accessory", "category": "bag"}})
-        self.assertEqual(degrees.shares(self.table, bag)["accessory"], 0)                    # 몸을 덮지 않는 것은 숫자가 없음
-
-    def test_same_garment_counts_less_under_and_over_other_layers(self):
+    def test_same_garment_counts_less_over_other_layers(self):
         """사용자 12-23: "이게 단순 합산은 아닐거같아"."""
-        shares = degrees.shares(self.table, self.worn_on_the_19th(mid=DENIM))
-        self.assertEqual(set(shares), {"outer", "mid", "top", "bottom", "accessory"})
-        self.assertEqual(shares["mid"], 4)                       # 데님을 벗으면 영하 3℃ → 1℃
-        self.assertGreater(degrees.plus(self.table, self.by_id[DENIM]), shares["mid"])
+        denim = dict(self.by_id[DENIM], slot="mid")
+        self.assertLess(self.keeps_out(denim, outer=MOLESKIN, top=RIB_KNIT, bottom=SLACKS), self.keeps_out(denim))
 
 
-class AdviceTest(DegreesTest):
-    """그날 아침·저녁 기온에 안 맞을 때 무엇을 더하거나 빼면 되는지 한 줄."""
+class DayTest(DegreesTest):
+    """그날 아침·저녁 기온에 맞는지(misses)와 그것을 옮긴 말(verdict, tip)."""
 
-    def test_silent_when_it_fits_or_misses_by_one_degree(self):
-        o = self.worn_on_the_19th()                               # 1℃~7℃
-        self.assertEqual(self.advice(o), "")
-        self.assertEqual(self.advice(o, ("아침", 0), ("저녁", 8)), "")
-        self.assertEqual(self.advice(self.worn_on_the_19th(mid=DENIM), ("아침", -2), ("저녁", -1)), "")
+    GOOD = "오늘 딱 좋아요"
 
-    def test_too_cold_adds_the_smallest_thing_that_is_enough(self):
+    def says(self, outfit, *outside):
+        return degrees.verdict(self.table, outfit, outside)
+
+    def tip(self, outfit, *outside):
+        return degrees.tip(self.table, outfit, outside)
+
+    def boucle(self, **more):
+        """사용자가 "이게 뭔소린지 이해가 안되네"라고 한 12-23의 조합."""
+        return self.outfit(outer=BOUCLE, top="top-019", bottom="bottom-051", accessory=MUFFLER, **more)
+
+    def test_good_when_neither_cold_nor_hot(self):
+        o = self.worn_on_the_19th()                                                 # 1℃~7℃
+        self.assertEqual(self.says(o, ("아침", 2), ("저녁", 4)), self.GOOD)
+        self.assertEqual(self.says(o, ("아침", 0), ("저녁", 8)), self.GOOD)            # 1℃ 어긋난 것은 맞는 것으로 봄
+        self.assertEqual(degrees.misses(self.table, o, [("아침", 0), ("저녁", 8)]), (0, 0))
+        self.assertEqual(self.tip(o, ("아침", 2), ("저녁", 4)), "")
+
+    def test_silent_without_a_temperature_to_compare(self):
+        self.assertEqual(self.says(self.worn_on_the_19th()), "")
+        self.assertEqual(self.tip(self.worn_on_the_19th()), "")
+
+    def test_the_inner_down_the_user_asked_about(self):
+        """사용자 12-23: "이너다운이 빠져야하잖아 추천에서"."""
+        day = (("아침", 2), ("저녁", 4))
+        self.assertEqual(self.says(self.boucle(mid=INNER_DOWN), *day), "오늘은 더워요")
+        self.assertEqual(self.says(self.boucle(), *day), self.GOOD)
+
+    def test_names_the_time_of_day_when_only_one_is_off(self):
+        self.assertEqual(self.says(self.worn_on_the_19th(), ("아침", -4), ("저녁", 2)), "아침엔 추워요")
+        self.assertEqual(self.says(self.worn_on_the_19th(), ("아침", 2), ("저녁", -4)), "저녁엔 추워요")
+        self.assertEqual(self.says(self.worn_on_the_19th(mid=DENIM), ("아침", -1), ("저녁", 5)), "저녁엔 더워요")
+        self.assertEqual(self.says(self.worn_on_the_19th(), ("아침", -5), ("저녁", -4)), "오늘은 추워요")
+
+    def test_a_little_when_it_is_within_the_error_of_the_model(self):
+        self.assertEqual(self.says(self.worn_on_the_19th(), ("아침", -2), ("저녁", 2)), "아침엔 조금 추워요")
+        self.assertEqual(self.says(self.worn_on_the_19th(mid=DENIM), ("아침", 0), ("저녁", 3)), "저녁엔 조금 더워요")
+
+    def test_cold_morning_and_hot_evening(self):
+        o = self.worn_on_the_19th(mid=DENIM, inner=SHIRT)                           # 영하 4℃까지, 영하 4℃부터 더움
+        self.assertEqual(self.says(o, ("아침", -9), ("저녁", 1)), "아침엔 춥고 저녁엔 더워요")
+        self.assertEqual(self.tip(o, ("아침", -9), ("저녁", 1)), "")
+
+    def test_heat_that_goes_away_by_opening_the_outer_does_not_count(self):
+        """아침에 맞는 자켓 한 벌은 저녁에 더우면 벗으면 됩니다. 속에 겹쳐 입은 것은 벗기 어려우니 저녁까지 봅니다."""
+        jacket = self.outfit(outer=DENIM, top=SHIRT, bottom=SLACKS)                  # 3℃~12℃
+        self.assertEqual(self.says(jacket, ("아침", 10), ("저녁", 17)), self.GOOD)
+        self.assertEqual(self.says(jacket, ("아침", 20), ("저녁", 24)), "오늘은 더워요")
+        layered = self.worn_on_the_19th(inner=SHIRT)                                # 영하 1℃~3℃
+        self.assertEqual(self.says(layered, ("아침", 1), ("저녁", 8)), "저녁엔 더워요")
+
+    def test_nothing_to_say_about_heat_when_there_is_nothing_to_take_off(self):
+        """여름엔 셔츠 한 장도 걸으면 덥습니다. 맞는다고도, 덥다고도 적지 않습니다."""
+        summer = (("아침", 24), ("저녁", 27))
+        self.assertEqual(degrees.misses(self.table, self.outfit(top=SHIRT, bottom=SLACKS), summer), (0, 0))
+        self.assertEqual(self.says(self.outfit(top=SHIRT, bottom=SLACKS), *summer), "")
+
+    def test_long_johns_are_the_only_thing_left_to_suggest(self):
+        """옷장에 있는 겹은 조합에 이미 더해져 나오므로(closet/dress.py), 말로는 옷장에 없는 내복만 권합니다."""
         o = self.worn_on_the_19th()
-        self.assertEqual(self.advice(o, ("아침", -1), ("저녁", 2)),
-                         "아침 영하 1℃에는 2℃ 모자라요. 니트 안에 셔츠를 더하면 영하 1℃~3℃예요.")
-        self.assertEqual(self.advice(o, ("아침", -2), ("저녁", -4)),
-                         "저녁 영하 4℃에는 5℃ 모자라요. 내복 바지를 더하면 영하 4℃~7℃예요.")
-
-    def test_too_cold_does_not_add_what_would_be_too_hot_later(self):
-        """데님 자켓 위에 셔츠까지 겹치면 저녁에 몸통이 더워서, 다리를 덮는 쪽을 권합니다."""
-        line = self.advice(self.worn_on_the_19th(mid=DENIM), ("아침", -5), ("저녁", 0))
-        self.assertIn("내복 바지를 더하면", line)
-        self.assertNotIn("셔츠를", line)
-
-    def test_too_hot_takes_a_layer_off(self):
-        self.assertEqual(self.advice(self.worn_on_the_19th(mid=DENIM), ("아침", 1), ("저녁", 5)),
-                         "저녁 5℃에는 더워요. 인디고 데님 오버사이즈 셔츠 자켓을 빼면 1℃~7℃예요.")
-        self.assertEqual(self.advice(self.worn_on_the_19th(inner=SHIRT), ("저녁", 6)),
-                         "저녁 6℃에는 더워요. 안에 받친 셔츠를 빼면 1℃~7℃예요.")
-
-    def test_says_nothing_about_heat_when_there_is_nothing_to_take_off(self):
-        """여름엔 셔츠 한 장도 걸으면 덥습니다. 벗을 것이 없는 옷차림마다 덥다고 적어도 쓸모가 없습니다."""
-        self.assertEqual(self.advice(self.outfit(top=SHIRT, bottom=SLACKS), ("아침", 24), ("저녁", 27)), "")
-
-    def test_too_hot_even_after_taking_off_still_names_it(self):
-        o = self.outfit(outer=DENIM, top=SHIRT, bottom=SLACKS)
-        self.assertEqual(self.advice(o, ("아침", 14), ("저녁", 21)),
-                         "저녁 21℃에는 더워요. 인디고 데님 오버사이즈 셔츠 자켓을 빼면 9℃~19℃예요.")
-
-    def test_cold_legs_and_hot_chest_at_once(self):
-        o = self.worn_on_the_19th(mid=DENIM, inner=SHIRT)         # 영하 4℃까지, 영하 4℃부터 더움
-        line = self.advice(o, ("아침", -7), ("저녁", -1))
-        self.assertTrue(line.startswith("아침 영하 7℃에는 3℃ 모자라고, 저녁 영하 1℃에는 더워요. "), line)
-        self.assertIn("빼고 내복 바지를 더하면", line)
-
-    def test_everything_together_may_still_not_be_enough(self):
-        self.assertEqual(self.advice(self.worn_on_the_19th(), ("아침", -13)),
-                         "아침 영하 13℃에는 14℃ 모자라요. 니트 안에 셔츠, 내복 바지를 더해도 영하 5℃까지예요.")
-
-    def test_layer_that_fits_under_the_coat_is_named(self):
-        coat = self.outfit(outer=WOOL_COAT, top=RIB_KNIT, bottom=SLACKS, accessory=MUFFLER)
-        self.assertIn(self.by_id[INNER_DOWN]["name"], self.advice(coat, ("아침", -13)))
-        self.assertNotIn(self.by_id[INNER_DOWN]["name"], self.advice(self.worn_on_the_19th(), ("아침", -13)))   # 짧은 자켓 밖으로 나옴
-
-    def test_nothing_already_worn_is_suggested_again(self):
-        full = self.outfit(outer=WOOL_COAT, mid=INNER_DOWN, top=RIB_KNIT, inner=SHIRT, bottom=SLACKS, accessory=MUFFLER)
-        line = self.advice(full, ("아침", -20))
-        self.assertIn("내복 바지를 더해도", line)
-        for word in ("머플러", "셔츠", self.by_id[INNER_DOWN]["name"]):
-            self.assertNotIn(word, line)
-
-    def test_no_shirt_under_a_knit_that_already_has_a_cardigan_or_blazer_over_it(self):
-        o = self.outfit(outer=WOOL_COAT, mid="outer-034", top=RIB_KNIT, bottom=SLACKS)            # 소매가 네 겹
-        line = self.advice(o, ("아침", -20))
-        self.assertNotIn("셔츠", line)
-        self.assertIn("머플러", line)
-
-    def test_mild_day_gets_a_light_outer_not_long_johns(self):
-        o = self.outfit(top=SHIRT, bottom=SLACKS)
-        line = self.advice(o, ("아침", 5), ("저녁", 9))
-        self.assertIn("가벼운 겉옷을 더하면", line)
-        self.assertNotIn("내복", line)
-
-    def test_only_clothes_that_fit_now(self):
-        closet = data.real_only(data.load())
-        for it in closet.items:
-            if it["id"] == INNER_DOWN or it["category"] == "shirt":
-                it["fits_now"] = "too_small"
-        coat = self.outfit(outer=WOOL_COAT, top=RIB_KNIT, bottom=SLACKS, accessory=MUFFLER)
-        line = degrees.advice(closet, self.table, coat, [("아침", -15)])
-        self.assertNotIn(self.by_id[INNER_DOWN]["name"], line)
-        self.assertNotIn("안에 셔츠", line)
+        self.assertEqual(self.tip(o, ("아침", -4), ("저녁", 2)), "내복 바지를 입으면 딱 좋아요.")
+        self.assertEqual(self.tip(o, ("아침", -13), ("저녁", -9)), "내복 바지를 입어도 추워요.")
+        self.assertEqual(self.tip(self.outfit(top=SHIRT, bottom=SLACKS), ("아침", 4), ("저녁", 9)), "")     # 영하가 아니면 권하지 않음
+        self.assertEqual(self.tip(self.boucle(mid=INNER_DOWN), ("아침", 2), ("저녁", 4)), "")
 
 
 if __name__ == "__main__":
