@@ -547,6 +547,27 @@ class TodayTest(unittest.TestCase):
         silent = self.payload(self.COLD)                                                    # 견줄 기온이 없는 날
         self.assertEqual({(r["verdict"], r["note"]) for rs in silent["by_item"].values() for r in rs}, {("", "")})
 
+    def test_similar_days_in_a_row_show_different_combos(self):
+        """12-23까지는 날씨가 비슷하면 옷마다 어제와 똑같은 조합이 나왔습니다. 전날들의 파일에서 보여 준 조합을 읽어 뒤로 미룹니다."""
+        days = [MON + dt.timedelta(days=n) for n in range(3)]
+        shown = []
+        with tempfile.TemporaryDirectory() as tmp:
+            for day in days:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(dc.main(["--date", day.isoformat(), "--out", tmp, "--no-png", "--day-feel", "7", "--night-feel", "1",
+                                              "--day-rain", "0", "--night-rain", "0", "--high", "6", "--low", "-1", "--morning", "-1"]), 0)
+                saved = json.loads((Path(tmp) / f"{dc.file_stem(day)}.json").read_text(encoding="utf-8"))["by_item"]
+                shown.append({i: [dc.ps.look(r["items"]) for r in rows] for i, rows in saved.items()})
+            again = dc.shown_before(tmp, days[1])                    # 같은 날을 다시 만들어도 그날 것은 세지 않음
+            self.assertEqual({n for looks in again.values() for n in looks.values()}, {1})
+            self.assertEqual(dc.shown_before(Path(tmp) / "없음", days[1]), {})
+        for before, today in zip(shown, shown[1:]):
+            self.assertEqual(set(today), set(before))
+            repeated = sum(look in before[i] for i in today for look in today[i])
+            self.assertLess(repeated, .15 * sum(map(len, today.values())))      # 어울리는 짝이 몇 벌뿐인 옷은 되풀이됨
+            self.assertGreater(sum(map(len, today.values())), 5 * len(today))
+            self.assertLess(sum(today[i][0] == before[i][0] for i in today), .2 * len(today))
+
     def test_garment_photos_carry_no_temperature(self):
         """사용자 12-23: "근데 쾌적 4도 이게 옷마다 나오는건 뭐지.. 잘 이해가안되네". 옷 한 벌의 기온은 무엇과 입느냐에 따라 달라집니다."""
         payload = self.payload(self.COLD, ("아침", -4), ("저녁", -2))

@@ -12,9 +12,9 @@ from itertools import combinations, product
 from . import degrees
 from . import presets as ps
 from .recommend import (BULKY_MIDS, Context, Outfit, can_go_under, easy_ok, layering, pick_accessory, pick_inner,
-                        pick_varied, score_outfit, target_warmth, wearable, weather_fit)
+                        score_outfit, target_warmth, wearable, weather_fit)
 
-CLOSEST = 3                                  # 맞는 조합이 하나도 없으면 가장 덜 어긋나는 것을 이만큼까지
+CLOSEST = ps.FEWEST                                  # 맞는 조합이 하나도 없으면 가장 덜 어긋나는 것을 이만큼까지
 TAKEN_OFF = ("accessory", "inner", "mid")    # 뺄 수 있는 것. 똑같이 맞으면 앞의 것부터
 
 
@@ -28,8 +28,9 @@ class Day:
         self.cold = target_warmth(closet, temp) >= layering(closet).get("mid_from", 4)     # 겹쳐 입는 날
         self._cache = {}
 
-    def combos(self, outfits, keep=None):
-        """오늘 보여 줄 조합, 좋은 순. 맞는 것이 하나라도 있으면 맞는 것만입니다. keep: 고른 옷의 id(빼지 않음).
+    def combos(self, outfits, keep=None, shown=None):
+        """오늘 보여 줄 조합. 맞는 것이 하나라도 있으면 맞는 것만이고, 요 며칠 보여 주지 않은 것부터입니다(ps.new_first).
+        keep: 고른 옷의 id(빼지 않음). shown: 이 옷에 요 며칠 보여 준 조합.
         맞는 것이 없으면 가장 덜 어긋나는 것 몇 개. 다른 겹을 다 빼도 온종일 더운 것은 내놓지 않습니다(그 옷은 오늘 입을 옷이 아님)."""
         best = {}
         for o in filter(None, (self._dressed(o, keep) for o in outfits)):
@@ -39,9 +40,9 @@ class Day:
         rows = sorted(best.values(), key=lambda o: (o.weather_gap, -o.total))
         fits = [o for o in rows if o.weather_gap == 0]
         if fits:
-            return pick_varied(fits, ps.ITEM_EACH, self.closet.scoring.get("variety_margin", 0.03))
+            return ps.new_first(self.closet, fits, ps.ITEM_EACH, keep, shown)
         rows = [o for o in rows if not degrees.hot_all_day(self.table, o, self.outside)]
-        return [o for o in rows if o.weather_gap <= rows[0].weather_gap + 1][:CLOSEST]
+        return ps.new_first(self.closet, [o for o in rows if o.weather_gap <= rows[0].weather_gap + 1], CLOSEST, keep, shown)
 
     def _dressed(self, outfit, keep):
         """기온에 맞게 되도록 적게 바꾼 옷차림. 맞출 수 없으면 가장 덜 어긋나는 것. weather_gap에는 남은 차이(℃)를 적습니다.

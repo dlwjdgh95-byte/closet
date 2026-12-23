@@ -4,7 +4,7 @@
 data/presets.json에 저장해 두고 매일은 그중 하나를 꺼내기만 합니다. 옷 한 벌을 지정했을 때의 코디도 같은 방식으로 저장합니다.
 
     daily[상황][구간]        그 구간의 코디 목록(좋은 순). 매일 카드가 여기서 꺼냅니다.
-    items[옷 id][구간]       그 옷이 든 코디 목록(상황 구분 없음, 점수가 item_min_score 이상인 것만). '이 옷으로 입기'가 여기서 꺼냅니다.
+    items[옷 id][구간]       그 옷이 든 코디 목록(상황 구분 없음, 점수가 item_min_score 이상인 것만). '이 옷으로 입기'가 날마다 새것부터 꺼냅니다.
 
 비 오는 날은 따로 만들지 않고, 비에 약한 소재가 든 코디(wet)만 꺼낼 때 건너뜁니다.
 옷장이나 규칙을 바꾸면 `python3 scripts/build_presets.py`로 다시 만듭니다(scripts/sync.py가 함께 실행).
@@ -12,20 +12,24 @@ data/presets.json에 저장해 두고 매일은 그중 하나를 꺼내기만 �
 import copy
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
 from .data import DATA_DIR
-from .recommend import Context, Outfit, bands, band_of, recommend
+from .recommend import Context, Outfit, bands, band_of, pick_varied, recommend
 
 PATH = DATA_DIR / "presets.json"
 VERSION = 2
 SOURCES = ("wardrobe.yaml", "scoring.yaml", "tpo.yaml", "brands.yaml", "colors.yaml", "fabrics.yaml", "moods.yaml")
 CODE = ("recommend.py", "data.py")
 DAILY_EACH = 12      # 구간마다: 겹쳐 입기를 켠 것 12개 + 한 벌씩 입는 것 12개(겹치는 것은 한 번만)
-ITEM_EACH = 8        # 옷 한 벌마다 구간별로 저장하는 코디 수(점수가 모자라면 그보다 적음)
+ITEM_STORED = 40     # 옷 한 벌마다 구간별로 저장하는 코디 수(점수가 모자라면 그보다 적음). 날마다 새 조합을 꺼내려고 넉넉히 둠
+ITEM_EACH = 8        # 옷 한 벌마다 하루에 보여 주는 코디 수
+FEWEST = 3           # 새 조합이 이만큼도 안 될 때만 어제 보여 준 것으로 채움
 ANY = "any"          # 옷을 지정했을 때는 상황을 나누지 않음: 모든 상황의 격식 범위를 합친 가상의 상황
 ITEM_SLOTS = ("outer", "top", "bottom")
 CLOTHES = ("outer", "mid", "top", "inner", "bottom")
+LOOK = ("outer", "top", "bottom")    # 이 셋이 같으면 머플러나 안에 받친 것이 달라도 같은 조합으로 봄
 ORDER = ("top", "bottom", "shoes", "outer", "mid", "inner", "accessory")   # 그 자리에서 조합할 때와 같은 순서
 
 
@@ -94,10 +98,13 @@ def _item_bucket(args):
                if o.weather_gap == 0 and o.total >= least]
         if got:
             out[str(band)] = [_record(closet, o) for o in got]
+    for recs in out.values():
+        for rec in recs:
+            del rec["weather"]           # 구간에 꼭 맞는 것만 담으니 적을 말이 없음
     return item_id, out
 
 
-def build(closet, daily_each=DAILY_EACH, item_each=ITEM_EACH, jobs=None, data_dir=DATA_DIR):
+def build(closet, daily_each=DAILY_EACH, item_each=ITEM_STORED, jobs=None, data_dir=DATA_DIR):
     """프리셋 전체를 만듭니다(실제 옷 120벌 기준 1~2분). jobs: 함께 돌릴 프로세스 수."""
     from multiprocessing import Pool
     lows = bands(closet)
@@ -151,6 +158,29 @@ def for_item(presets, closet, item_id, temp, rain=False, colder=0):
     if str(band) not in by_band:
         return []
     return _dry([rec for b in range(band, band + colder + 1) for rec in by_band.get(str(b), [])], rain)
+
+
+def look(items):
+    """한눈에 같은 조합인지 가르는 것: 아우터·상의·하의의 id. items는 {칸: 옷 id}."""
+    return frozenset(i for slot, i in items.items() if slot in LOOK)
+
+
+def new_first(closet, outfits, n, item_id=None, shown=None):
+    """좋은 순으로 줄 세운 코디에서 n개. 요 며칠 보여 준 적 없는 것부터, 그다음은 보여 준 지 오래된 것부터입니다.
+    어제 보여 준 것은 그것 없이 FEWEST개가 안 될 때만 채웁니다. 비슷하게 좋으면 item_id와 요즘 덜 짝지은 옷이 먼저입니다.
+    shown: 이 옷에 보여 준 조합 {look: 며칠 전}."""
+    shown, often, margin = shown or {}, Counter(), closet.scoring.get("variety_margin", 0.03)
+    for clothes, ago in shown.items():
+        for i in clothes - {item_id}:
+            often[i] += .1 / ago                 # 오늘 안에서 겹치지 않는 것(1벌에 1)이 먼저
+    ages, out = {}, []
+    for o in outfits:
+        ages.setdefault(shown.get(look({s: it["id"] for s, it in o.items.items()}), 0), []).append(o)
+    for ago in sorted(ages, key=lambda a: -a if a else -999):
+        room = (min(n, FEWEST) if ago == 1 else n) - len(out)
+        if room > 0:
+            out += pick_varied(ages[ago], room, margin, often)
+    return out
 
 
 def to_outfit(closet, rec, by_id=None):

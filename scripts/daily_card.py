@@ -402,18 +402,19 @@ def pick_presets(closet, presets, rows, avoid=(), recent=(), skip=None):
 BY_ITEM_SLOTS = ("outer", "top", "bottom")
 
 
-def by_item(closet, presets, date, weather, rain_probability=50, rules=None, worn=None, outside=()):
+def by_item(closet, presets, date, weather, rain_probability=50, rules=None, worn=None, outside=(), shown=None):
     """'이 옷으로 입기'에 넣을 것: {옷 id: [코디, ...]}. 오늘 날씨에 입을 수 있는 옷만 들어갑니다.
 
     상황(출퇴근·친목·데이트)은 나누지 않습니다(사용자 지시 12-14). 기온은 낮·밤 체감 평균, 비는 낮이나 밤 하나라도
     기준 이상이면 비입니다(data/weather.yaml의 commute 규칙). 코디는 프리셋에 든, 점수가 item_min_score 이상인 것만입니다.
     outside([(언제, ℃), ...]): 나가 있을 때의 기온. 주면 저장된 코디를 그 기온에 맞춰 입히고 맞는 것만 남깁니다(closet/dress.py).
+    shown({옷 id: {조합: 며칠 전}}, shown_before): 요 며칠 보여 준 조합은 뒤로 미룹니다. 같은 날씨가 이어져도 새 조합이 뜹니다.
     worn({옷 id: 며칠 전}): 어제 입은 옷이 (고른 옷 말고) 든 코디는 뒤로 보냅니다. 같은 날씨가 이어져도 어제와 다른 조합이 먼저 뜹니다."""
     yesterday = {i for i, n in (worn or {}).items() if n == 1}
     rules = rules or wx.load_rules()
     temp, rain = wx.conditions(rules, "commute", date, weather, rain_probability)
     by_id = {it["id"]: it for it in closet.items}
-    day = dress.Day(closet, temp, rain, outside) if outside else None
+    day, shown = dress.Day(closet, temp, rain, outside) if outside else None, shown or {}
     out = {}
     for it in closet.items:
         if it["slot"] not in BY_ITEM_SLOTS:
@@ -423,8 +424,10 @@ def by_item(closet, presets, date, weather, rain_probability=50, rules=None, wor
         rows = [{"tpo": ps.ANY, "temp": temp, "rain": rain, "outfit": o}
                 for o in (ps.to_outfit(closet, rec, by_id) for rec in recs) if o]
         _trim_accessories(closet, rows, count=False)
-        if day and rows:
-            rows = [dict(rows[0], outfit=o) for o in day.combos([r["outfit"] for r in rows], me)]
+        if rows:
+            found, seen = [r["outfit"] for r in rows], shown.get(me)
+            rows = [dict(rows[0], outfit=o) for o in (day.combos(found, me, seen) if day else
+                                                      ps.new_first(closet, found, ps.ITEM_EACH, me, seen))]
         rows.sort(key=lambda r: sum(1 for s, x in r["outfit"].items.items()
                                     if s in VARIED_SLOTS and x["id"] != me and x["id"] in yesterday))
         if rows:
@@ -568,6 +571,24 @@ def previous_low(out_dir, date):
         return None
     low = saved.get("low") if isinstance(saved, dict) else None
     return low if isinstance(low, (int, float)) else None
+
+
+def shown_before(out_dir, date, days=HISTORY_DAYS):
+    """요 며칠 페이지의 '이 옷으로 입기'에서 보여 준 조합 {옷 id: {ps.look: 며칠 전}}. 날짜별 파일에서 읽으므로 같은 날을 다시 만들어도 됩니다."""
+    out = {}
+    for ago in range(1, days + 1):
+        day = date - dt.timedelta(days=ago)
+        try:
+            saved = json.loads((Path(out_dir) / f"{file_stem(day)}.json").read_text(encoding="utf-8"))
+            if saved["date"] != day.isoformat():
+                continue
+            looks = {i: [ps.look(r["items"]) for r in rows] for i, rows in saved["by_item"].items()}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        for item_id, seen in looks.items():
+            for clothes in seen:
+                out.setdefault(item_id, {}).setdefault(clothes, ago)
+    return out
 
 
 def weather_line(weather, rain_probability=50):
@@ -1107,7 +1128,8 @@ def main(argv=None):
     worn = worn_ago(worn_log, date)
     morning = args.morning if args.morning is not None else previous_low(args.out, date)
     out_there = outside(weather, morning)
-    picker = by_item(closet, presets, date, weather, rain_p, worn=worn, outside=out_there) if presets else {}
+    picker = by_item(closet, presets, date, weather, rain_p, worn=worn, outside=out_there,
+                     shown=shown_before(args.out, date)) if presets else {}
     show_rows = daily_settings(closet.scoring)["recommend_on_page"] or not picker
     pick.repeated = pick.reused = 0
     if not show_rows:                                # 페이지에 안 보이는 상황별 2안은 만들지 않음
