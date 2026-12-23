@@ -349,6 +349,19 @@ class SpotlightTest(unittest.TestCase):
         self.assertNotIn("0℃ 언저리", snap["reason"])
         self.assertIn("0℃ 언저리", self.pick(MON, 1, -5)[0]["reason"])
 
+    def test_hard_to_wear_garment_is_not_suggested(self):
+        """부클 자켓(easy_only)은 사용자가 입기 어렵다고 한 옷입니다(12-11). 12-23에 '오늘의 한 벌'로 나왔습니다."""
+        if self.presets is None:
+            self.skipTest("프리셋 없음")
+        log, picked = [], set()
+        for n in range(12):
+            date = MON + dt.timedelta(days=n)
+            spot, picker, _ = self.pick(date, 9, 3, log)
+            picked.add(spot["id"])
+            log.append({"date": date.isoformat(), "id": spot["id"]})
+        self.assertIn("outer-028", picker)
+        self.assertNotIn("outer-028", picked)
+
     def test_recent_spotlights_are_not_repeated(self):
         if self.presets is None:
             self.skipTest("프리셋 없음")
@@ -376,6 +389,125 @@ class SpotlightTest(unittest.TestCase):
             self.assertEqual(dc.load_spotlight(path), [{"date": MON.isoformat(), "id": spot["id"]}])
         self.assertEqual(dc.load_spotlight(Path("/없는/파일")), [])
         self.assertIsNone(dc.spotlight(self.closet, {}, 3, False))
+
+
+class SnowTest(unittest.TestCase):
+    """AccuWeather의 비 확률에는 눈이 들어 있지 않습니다(12-27 예보: 비 0%, 눈 60%)."""
+
+    SNOW = {"day_feel": 1, "night_feel": -5, "day_rain": 0, "night_rain": 0, "day_snow": 60, "night_snow": 60}
+
+    def test_snow_counts_as_rain_and_is_called_snow(self):
+        rules = dc.wx.load_rules()
+        self.assertEqual(dc.wx.conditions(rules, "commute", MON, self.SNOW), (-2, True))
+        self.assertIn("눈 60% 우산", dc.headline(self.SNOW))
+        self.assertIn("비 57% 우산", dc.headline(dict(self.SNOW, day_rain=57, day_snow=29, night_snow=25)))
+        self.assertIn("비·눈 60% 우산", dc.headline(dict(self.SNOW, day_rain=50)))
+        self.assertIn("비 0%", dc.headline({k: v for k, v in self.SNOW.items() if "snow" not in k}))
+
+    def test_command_takes_snow(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dc.main(["--date", "2026-12-27", "--day-feel", "1", "--night-feel", "-5", "--day-rain", "0",
+                                      "--night-rain", "0", "--day-snow", "60", "--night-snow", "60", "--out", tmp, "--no-png"]), 0)
+            self.assertIn("눈 60% 우산", (Path(tmp) / "1227_일_코디_알림.txt").read_text(encoding="utf-8"))
+            self.assertIn("<span>눈</span>", (Path(tmp) / "page" / "index.html").read_text(encoding="utf-8"))
+
+
+PAGE_JS = """
+const {chromium} = require('playwright');
+(async () => {
+  const browser = await chromium.launch(), out = {};
+  const open = async (wait) => {
+    const page = await (await browser.newContext({viewport: {width: 390, height: 844}})).newPage();
+    await page.addInitScript((wait) => {
+      window.saved = []; window.broken = false;
+      const doc = (path) => ({get: async () => ({exists: false, metadata: {fromCache: false}}), delete: async () => {},
+        set: async (d) => { if (window.broken) throw {code: 'unavailable'}; window.saved.push([path, d.items]); }});
+      window.claude = {use: () => new Promise((ok) => setTimeout(() => ok({doc}), wait))};
+    }, wait);
+    await page.goto('file://' + process.argv[1], {waitUntil: 'domcontentloaded'});
+    return page;
+  };
+  const decide = async (page) => { await page.click('.spot button'); await page.click('.choose'); };
+  let page = await open(1200);
+  await decide(page);
+  await page.waitForFunction(() => window.saved.length === 1);
+  out.late = await page.evaluate(() => window.saved[0]);
+  page = await open(0);
+  await page.evaluate(() => { window.broken = true; });
+  await decide(page);
+  await page.waitForSelector('.unsaved:not([hidden])');
+  await page.evaluate(() => { window.broken = false; });
+  await page.click('.unsaved button');
+  await page.waitForFunction(() => window.saved.length === 1);
+  out.warned_after_retry = await page.isVisible('.unsaved');
+  out.found = {};
+  for (const q of ['유니클로 화이트', '엔가', '없는옷']) {
+    await page.fill('.find input', q);
+    out.found[q] = await page.evaluate(() => [...document.querySelectorAll('.items button')].filter((b) => b.offsetParent).map((b) => b.dataset.id));
+  }
+  out.none = await page.isVisible('.none');
+  await page.fill('.find input', '');
+  await page.evaluate(() => document.querySelector('.items button').click());
+  out.swaps = [];
+  const look = () => page.evaluate(() => [...document.querySelector('.sheet').querySelectorAll('.combo')].map((c) =>
+    Object.fromEntries([...c.querySelectorAll('figure')].map((f) => [f.querySelector('.slot').textContent, f.querySelector('.name').textContent]))));
+  const n = await page.evaluate(() => document.querySelectorAll('.combo').length);
+  for (let i = 0; i < n; i++) {
+    const button = await page.$(`.combo:nth-of-type(${i + 1}) [data-swap=bottom]`);
+    if (!button) continue;
+    const before = (await look())[i]; await button.click(); out.swaps.push([before, (await look())[i]]);
+  }
+  console.log(JSON.stringify(out));
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+class PageScriptTest(unittest.TestCase):
+    """페이지를 휴대폰 크기 브라우저로 열어 누릅니다."""
+
+    def test_save_find_and_swap(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node") or subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode:
+            self.skipTest("브라우저 없음")
+        with tempfile.TemporaryDirectory() as tmp:
+            with contextlib.redirect_stdout(io.StringIO()):
+                dc.main(["--date", "2026-12-24", "--day-feel", "8", "--night-feel", "0", "--day-rain", "0", "--night-rain", "0",
+                         "--high", "6", "--low", "-1", "--morning", "0", "--out", tmp, "--no-png"])
+            run = subprocess.run(["node", "-e", PAGE_JS, str(Path(tmp) / "page" / "index.html")],
+                                 capture_output=True, text=True, timeout=120)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        got = json.loads(run.stdout)
+        self.assertEqual(got["late"][0], "picks/2026-12-24")         # db가 늦게 열려도 먼저 누른 결정이 저장됨
+        self.assertIn("bottom", got["late"][1])
+        self.assertFalse(got["warned_after_retry"])
+        self.assertIn("top-033", got["found"]["유니클로 화이트"])      # 사용자가 부르는 이름(브랜드는 jw anderson)
+        self.assertTrue(got["found"]["엔가"])
+        self.assertEqual(got["found"]["없는옷"], [])
+        self.assertTrue(got["none"])
+        self.assertTrue(got["swaps"])
+        for before, after in got["swaps"]:
+            self.assertNotEqual(before.pop("하의"), after.pop("하의"))
+            before.pop("머플러", None), after.pop("머플러", None)
+            self.assertEqual(before, after)                            # 하의 말고는 그대로
+
+
+class SearchWordsTest(unittest.TestCase):
+    def test_names_the_user_says_find_the_garment(self):
+        closet = data.load()
+        words = data._read(data.DATA_DIR, "search.yaml")
+        by_id = {it["id"]: it for it in closet.items}
+        self.assertLessEqual(set(words["items"]), set(by_id))
+        self.assertLessEqual(set(words["brands"]), set(closet.brands))
+        self.assertLessEqual(set(words["colors"]), set(closet.colors))
+        found = dc.search_words(closet, by_id["outer-025"], words)
+        for said in ("주황색워크자켓", "엔가", "베드포드", "갈색"):
+            self.assertIn(said, found)
+
+    def test_every_real_garment_has_a_color_button(self):
+        for it in data.real_only(data.load()).items:
+            self.assertTrue(dc.color_chip(it), it["id"])
 
 
 class WornTest(unittest.TestCase):

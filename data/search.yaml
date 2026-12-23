@@ -1,0 +1,86 @@
+# '오늘의 착장' 페이지의 옷 찾기에서 알아듣는 말. 등록한 이름·브랜드·종류·색 말고 따로 부르는 이름만 적습니다.
+# 추천에는 쓰지 않으므로, 고쳐도 프리셋(data/presets.json)을 다시 만들지 않습니다. 새 옷은 여기에 적지 않아도 찾아집니다.
+
+# 브랜드 키(data/brands.yaml) -> 달리 부르는 말
+brands:
+  acne_studios: [아크네, 아크네 스튜디오]
+  albam: [알밤]
+  altea: [알테아]
+  arket: [아르켓]
+  aspesi: [아스페시]
+  barbour: [바버, 바브아]
+  buzz_rickson: [버즈릭슨]
+  ciota: [시오타]
+  comme_des_garcons_shirt: [꼼데가르송, 꼼데, cdg]
+  cos: [코스]
+  engineered_garments: [엔지니어드 가먼츠, 엔가, eg]
+  espionage: [에스피오나지]
+  herno: [에르노]
+  howlin: [하울린]
+  j_press: [제이프레스]
+  jw_anderson: [jw앤더슨, 제이더블유앤더슨, jwa, 유니클로, uniqlo]
+  kapital: [캐피탈]
+  ll_bean: [엘엘빈, llbean]
+  maison_margiela: [메종 마르지엘라, 마르지엘라]
+  meanswhile: [민즈와일]
+  muji: [무인양품, 무지]
+  nanga: [난가]
+  nigel_cabourn: [나이젤카본, 나이젤 케이본]
+  orslow: [오어슬로우]
+  our_legacy: [아워레가시]
+  sedici: [세디치]
+  the_knit_company: [더니트컴퍼니]
+  the_north_face: [노스페이스]
+  thisisneverthat: [디스이즈네버댓]
+  uniqlo: [uniqlo]
+  wrangler: [랭글러]
+  ymc: [와이엠씨]
+
+# 색 키(data/colors.yaml) -> 달리 부르는 말
+colors:
+  black: [검정, 검은색, 까만]
+  white: [흰색, 하얀, 하양]
+  gray: [회색]
+  charcoal: [진회색, 먹색]
+  navy: [남색, 곤색]
+  beige: [베이지색]
+  ivory: [크림]
+  brown: [갈색, 밤색]
+  indigo: [청색, 진청]
+  khaki: [카키색]
+  olive: [국방색, 올리브색]
+  blue: [파랑, 파란색]
+  skyblue: [하늘색, 연청, 라이트블루]
+  green: [초록, 녹색]
+  red: [빨강, 빨간색]
+  burgundy: [와인색, 자주색]
+  yellow: [노랑, 노란색]
+  orange: [주황, 주황색]
+  purple: [보라색, 라일락]
+
+# 옷 칸(slot) -> 부르는 말
+slots:
+  outer: [아우터, 겉옷, 외투]
+  top: [상의, 윗옷]
+  bottom: [하의, 바지]
+
+# 옷 종류(category) -> 달리 부르는 말
+kinds:
+  denim: [청바지]
+  down: [패딩, 다운자켓, 파카]
+  shell: [고어텍스, 바람막이]
+  muffler: [목도리]
+  cardigan: [카디건]
+  jacket: [재킷, 잠바]
+  bedford: [재킷, 워크자켓]
+  loiter: [재킷]
+  sweatshirt: [스웨트셔츠]
+  knit: [스웨터]
+
+# 옷 id -> 사용자가 부르는 말
+items:
+  outer-025: [주황색 워크자켓]
+  outer-012: [후리스]
+  outer-013: [패딩, 이너다운]
+  outer-017: [청자켓]
+  outer-044: [청자켓]

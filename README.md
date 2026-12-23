@@ -9,13 +9,13 @@ python3 -m closet --tpo commute --temp 8
 
 ## 현재 상태
 
-- 옷장은 **사진으로 등록한 실제 옷**입니다. 개수는 아래 명령으로 셉니다(2026-12-10 기준 124벌: 아우터 32, 상의 47, 하의 42, 액세서리 3).
+- 옷장은 **사진으로 등록한 실제 옷**입니다. 개수는 아래 명령으로 셉니다(2026-12-24 기준 125벌: 아우터 33, 상의 47, 하의 42, 액세서리 3).
   ```
   python3 -c "from closet import data; c = data.real_only(data.load()); print(len(c.items))"
   ```
 - `data/wardrobe.yaml`에는 사진이 없는 샘플 옷이 남아 있지만 테스트용입니다. 추천·페이지·카드·CLI는 기본으로 샘플을 걸러 냅니다(CLI에서만 `--with-samples`로 포함).
 - 실제 신발이 아직 등록되지 않아 코디에 신발이 없습니다.
-- 착용 기록, 옷 한 벌 고정, 추천 거절은 아직 없습니다([docs/process.md](docs/process.md)의 "아직 없는 것").
+- 입은 옷은 오늘의 착장에서 "이 조합으로 결정"을 누른 날만 남습니다. 아직 없는 것은 [docs/process.md](docs/process.md) 끝에 있습니다.
 
 ## 화면 세 개
 
@@ -23,7 +23,7 @@ python3 -m closet --tpo commute --temp 8
 |---|---|---|
 | 옷장 페이지 | `scripts/build_page.py` | TPO·기온·비를 고르면(날씨 커넥터가 있으면 자동) 옷장이 열리고 순위대로 코디를 보여 줍니다. |
 | 착용 체크 | `scripts/build_check.py` | 옷마다 지금 몸에 맞는지(맞음/끼임/안 맞음)와 넣입 전용 셔츠를 누릅니다. 결과는 `apply_checks.py`로 옷장에 반영합니다. |
-| 오늘의 착장 | `scripts/daily_card.py` | 전날 밤 예약 작업이 내일 날씨로 하루 2안을 만들어 휴대폰용 페이지와 아침 알림을 만듭니다. |
+| 오늘의 착장 | `scripts/daily_card.py` | 전날 밤 예약 작업이 내일 날씨에 맞춘 휴대폰용 페이지(오늘의 한 벌, 옷을 찾아 고르면 나오는 조합)와 아침 알림을 만듭니다. |
 
 ## 명령
 
@@ -45,6 +45,7 @@ python3 -m closet --tpo commute --temp 8
 ## 문서
 
 - [docs/process.md](docs/process.md): 전체 과정, 새 옷 등록 체크리스트, 체크 반영, 날씨 규칙, 매일 밤 흐름
+- [docs/routines.md](docs/routines.md): 밤·아침 예약 작업이 그대로 따르는 할 일
 - [docs/data-model.md](docs/data-model.md): 옷·브랜드 데이터 구조
 - [docs/recommendation.md](docs/recommendation.md): 추천 로직과 실행 방법
 - 옷장 사진·영상: `web/assets/` (바꿀 때 규칙은 [docs/recommendation.md](docs/recommendation.md)의 "옷장 페이지")

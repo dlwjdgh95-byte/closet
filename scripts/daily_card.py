@@ -41,7 +41,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from closet import data, degrees, dress  # noqa: E402
 from closet import presets as ps  # noqa: E402
 from closet import weather as wx  # noqa: E402
-from closet.labels import DEGREE, GROUPS, OTHER_GROUP, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY, group, kind  # noqa: E402
+from closet.labels import (COLOR_CHIPS, DEGREE, GROUPS, OTHER_GROUP, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY,  # noqa: E402
+                           color_chip, group, kind)
 from closet.recommend import Context, recommend, target_warmth, warmth_range  # noqa: E402
 
 DEFAULT_OUT = Path("/mnt/project-files/daily-outfits")
@@ -455,7 +456,7 @@ def _trim_accessories(closet, rows, count=True):
 SPOTLIGHT_DAYS = 7          # 최근 이만큼 '오늘의 한 벌'로 나온 옷은 다시 고르지 않음(모자라면 오래된 것부터 돌아옴)
 SPOTLIGHT_FILE = "spotlight.json"
 # 목표 보온도별 한 줄(오늘 날씨는 이러니까). 목표 보온도는 scoring.yaml warmth_by_temp.
-SPOTLIGHT_MOOD = ((5, "가장 따뜻한 아우터를 꺼낼 추운 날"), (4.5, "두툼한 아우터가 필요한 쌀쌀한 날"),
+SPOTLIGHT_MOOD = ((5, "따뜻한 아우터가 필요한 추운 날"), (4.5, "두툼한 아우터가 필요한 쌀쌀한 날"),
                   (4, "도톰한 아우터 하나 걸치기 좋은 날"), (3, "가벼운 자켓이 어울리는 날"),
                   (2, "셔츠 한 장이면 충분한 날"), (0, "가볍게 입어도 되는 더운 날"))
 SUBZERO_MOOD = "0℃ 언저리로 떨어지는 추운 날, 내복이나 니트 안에 셔츠 한 장 받쳐 입기 좋은 날"   # scoring.yaml의 from 줄(평균 체감 3℃ 아래)
@@ -483,11 +484,11 @@ def save_spotlight(path, log, date, item_id):
     os.replace(tmp, path)
 
 
-def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
+def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None, fall="비"):
     """오늘 날씨에 맞춘 '오늘의 한 벌'(사용자 지시 12-17): 페이지 맨 위에 옷 하나만 콕 집어 제안합니다.
 
     - 후보: '이 옷으로 입기'에 든 옷(오늘 날씨에 입을 수 있고, 점수 기준 이상 조합이 있는 옷)뿐이라 누르면 바로 조합이 나옵니다.
-    - 어느 칸: 목표 보온도 3 이상(자켓이 필요한 날)이면 아우터, 그보다 따뜻하면 상의. 받쳐 입는 옷(mid_only)은 빼고,
+    - 어느 칸: 목표 보온도 3 이상(자켓이 필요한 날)이면 아우터, 그보다 따뜻하면 상의. 받쳐 입는 옷(mid_only)과 입기 어려운 옷(easy_only)은 빼고,
       조합에서 그 칸에 들어가는 옷만.
     - 순서: 오늘 기온에 맞는 조합이 있는 옷(없으면 가장 덜 어긋나는 옷) → 최근 SPOTLIGHT_DAYS일 안에 제안했거나 실제로 입은(worn: {옷 id: 며칠 전})
       옷은 뒤로(오래된 것부터 돌아옴) → 보온도가 오늘 목표에 가까운 옷 → 조합 최고 점수 → 조합 개수 → id. 매일 같은 옷이 나오지 않습니다.
@@ -512,7 +513,7 @@ def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
     cands = []
     for i, rows in picker.items():
         it = by_id.get(i)
-        if not it or it["slot"] != slot or it.get("mid_only"):
+        if not it or it["slot"] != slot or it.get("mid_only") or it.get("easy_only"):
             continue
         mine = [r for r in rows if r["outfit"].items.get(slot, {}).get("id") == i]
         if not mine:
@@ -526,7 +527,7 @@ def spotlight(closet, picker, temp, rain, log=(), date=None, worn=None):
     _, it, best, n = min(cands, key=lambda c: c[0])
     mood = SNAP_MOOD if temp < -5 else SUBZERO_MOOD if warmth_range(closet, temp)[0] > math.ceil(target) else \
         next(text for w, text in SPOTLIGHT_MOOD if target >= w)
-    reason = f"낮·밤 평균 체감 {deg(temp)}{DEGREE}, {mood}" + ("에 비 소식까지 있어요" if rain else "이에요")
+    reason = f"낮·밤 평균 체감 {deg(temp)}{DEGREE}, {mood}" + (f"에 {fall} 소식까지 있어요" if rain else "이에요")
     return {"id": it["id"], "slot": slot, "mood": mood, "reason": reason, "combos": n, "best": round(best * 100)}
 
 
@@ -601,6 +602,17 @@ def date_title(date):
     return f"{date.month}/{date.day} {WEEKDAYS[date.weekday()]}요일"
 
 
+def search_words(closet, it, words):
+    """옷 찾기에서 견줄 글: 이름·브랜드·종류·분류·색·모델명과 달리 부르는 말(data/search.yaml). 띄어쓰기 없이 소문자로, 낱말 사이는 |."""
+    color = it.get("color") or {}
+    colors = [color[k] for k in ("primary", "secondary") if color.get(k)]
+    said = [it["name"], closet.brands.get(it.get("brand"), {}).get("name", ""), kind(it), group(it),
+            (it.get("label") or {}).get("model", ""), *(closet.colors.get(c, {}).get("label", "") for c in colors),
+            *words["brands"].get(it.get("brand"), ()), *words["kinds"].get(it.get("category"), ()), *words["slots"].get(it["slot"], ()),
+            *words["items"].get(it["id"], ()), *(w for c in colors for w in words["colors"].get(c, ()))]
+    return "|".join(dict.fromkeys("".join(str(w).lower().split()) for w in said if w))
+
+
 def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused=0, planned=0, picker=None,
             source="live", spot=None, worn=None, outside=()):
     """outside: 조합과 견줄 그날 기온 [(언제, ℃), ...]. 비어 있으면 맞는다거나 춥다는 말을 하지 않습니다."""
@@ -620,7 +632,11 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
                 "tuck_label": TUCK_LABELS.get(o.tuck, ""), **feels(o),
                 "items": {s: it["id"] for s, it in o.items.items() if s not in o.loose}}
 
-    picker = picker or {}
+    picker, words = picker or {}, data._read(data.DATA_DIR, "search.yaml")
+
+    def found_by(it):
+        return {"find": search_words(closet, it, words), "chip": color_chip(it)}
+
     shown = {it["id"]: it for rs in picker.values() for r in rs for it in r["outfit"].items.values()}
     return {
         "worn": sorted(i for i, n in (worn or {}).items() if n == 1),     # 어제 입은 옷(페이지에 '어제 입음' 표시)
@@ -628,7 +644,13 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "source": source,                      # preset: 미리 만든 프리셋에서 꺼냄 / live: 그 자리에서 조합
         "min_score": round(ps.item_min_score(closet) * 100),
         "by_item": {item_id: [short(r) for r in rs] for item_id, rs in picker.items()},
-        "catalog": {i: {**item(it), "slot": it["slot"], "group": group(it)} for i, it in shown.items()},
+        "catalog": {i: {**item(it), "slot": it["slot"], "group": group(it), **found_by(it)}
+                    for i, it in shown.items()},
+        # 몸에 맞지만 오늘 날씨에 맞는 조합이 없는 옷. 찾을 때만 이름을 보여 줌("왜 없지?"가 되지 않게)
+        "resting": [{"brand": item(it)["brand"], "name": it["name"], **found_by(it)} for it in closet.items
+                    if picker and it["slot"] in BY_ITEM_SLOTS and it["id"] not in picker
+                    and it.get("fits_now") != "too_small"],
+        "fall": wx.fall_word(weather, rain_probability),
         "recommend": daily_settings(closet.scoring)["recommend_on_page"],
         "date": date.isoformat(),
         "title": date_title(date),
@@ -656,7 +678,7 @@ def headline(weather, rain_probability=50):
     hi = weather.get("high", weather["day_feel"])
     lo = weather.get("low", weather["night_feel"])
     rain = wx.rain_chance(weather)
-    return f"최고 {deg(hi)}{DEGREE} 최저 {deg(lo)}{DEGREE} 비 {rain:.0f}%" + (" 우산" if rain >= rain_probability else "")
+    return f"최고 {deg(hi)}{DEGREE} 최저 {deg(lo)}{DEGREE} {wx.fall_word(weather, rain_probability)} {rain:.0f}%" + (" 우산" if rain >= rain_probability else "")
 
 
 def notify_text(payload, weather, rain_probability=50):
@@ -705,7 +727,22 @@ details[open] summary::after{content:'\\2212'}
 .sheet.on{display:block}
 .sheet>div{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:#efe5d6;border-radius:16px 16px 0 0;padding:18px 18px 28px;max-width:720px;margin:0 auto}
 .sheet h3{font-family:'Noto Serif KR',serif;font-weight:500;font-size:19px;margin:0 40px 2px 0;word-break:keep-all}
-.sheet .close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;color:#6b5d52;padding:8px}
+.sheet .close{position:sticky;float:right;top:-6px;margin:-8px -8px 0 0;width:44px;height:44px;border:0;border-radius:50%;background:#efe5d6;font-size:26px;line-height:1;color:#6b5d52;padding:0;z-index:2;cursor:pointer}
+.find{padding:0 0 14px}
+.find input{display:block;width:100%;height:44px;border:1px solid #cdbda6;border-radius:22px;background:#f7f1e8;color:inherit;font:inherit;font-size:16px;padding:0 18px;-webkit-appearance:none;appearance:none}
+.find input::placeholder{color:#8b7d70}
+.chips{display:flex;flex-wrap:wrap;margin:8px -5px 0}
+.chips button{width:40px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.chips i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(43,36,32,.3)}
+.chips [aria-pressed=true] i{outline:2px solid #8a4a22;outline-offset:3px}
+.none{color:#6b5d52;font-size:14px;margin:16px 2px}
+.resting{padding:16px 2px 0;font-size:13px;color:#6b5d52}
+.resting ul{margin:6px 0 0;padding:0;list-style:none;line-height:1.7}
+.swap{display:flex;gap:8px;margin:0 0 10px}
+.swap button{flex:1;min-height:44px;border:1.5px solid #8a4a22;border-radius:24px;background:none;color:#8a4a22;font:inherit;font-size:14px;font-weight:700;padding:0 8px;cursor:pointer}
+.unsaved{margin:0 0 10px;font-size:13px;color:#a0522d}
+.unsaved button{border:0;background:none;padding:6px;font:inherit;font-weight:700;color:#8a4a22;text-decoration:underline;cursor:pointer}
+[hidden]{display:none!important}
 .combo{border-top:1px solid #d8cbb8;padding:14px 0 2px;margin-top:14px}
 .combo header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .combo h4{margin:0;font-size:16px;white-space:nowrap}
@@ -725,6 +762,8 @@ details[open] summary::after{content:'\\2212'}
 .back{border:0;background:none;padding:0 0 8px;font:inherit;font-size:13px;color:#8a4a22;cursor:pointer;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .choose{display:block;width:100%;border:0;border-radius:24px;background:#8a4a22;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:12px 0;margin:2px 0 12px;cursor:pointer}
 """
+
+CHIP_HEX = {name: data._read(data.DATA_DIR, "colors.yaml")["colors"][keys[0]]["hex"] for name, keys in COLOR_CHIPS}
 
 PICKER_JS = """
 (function(){
@@ -748,8 +787,39 @@ PICKER_JS = """
     box.dataset.ids.split(' ').forEach(function(id){
       var b=el('button');b.type='button';b.appendChild(ph(id));
       var s=el('span');s.appendChild(el('b',null,C[id].brand));s.appendChild(document.createTextNode(' '+C[id].name));b.appendChild(s);
-      b.onclick=function(){open(id)};box.appendChild(b)});
+      b.dataset.id=id;b.onclick=function(){open(id)};box.appendChild(b)});
   });
+  var field=document.querySelector('.find input'),chip='',was=null,none=document.querySelector('.none'),rest=document.querySelector('.resting');
+  function hit(it,words){return(!chip||it.chip===chip)&&words.every(function(w){return it.find.indexOf(w)>=0})}
+  function filter(){
+    var words=field.value.toLowerCase().split(/\\s+/).filter(Boolean),on=!!(words.length||chip),any=0;
+    var all=[].slice.call(document.querySelectorAll('.pick details'));
+    if(on&&!was)was=all.map(function(d){return d.open});
+    all.forEach(function(d,k){
+      var n=0;d.querySelectorAll('.items button').forEach(function(b){var ok=hit(C[b.dataset.id],words);b.hidden=!ok;if(ok)n++});
+      d.hidden=!n;d.querySelector('summary i').textContent=n+'벌';any+=n;
+      if(on)d.open=true;else if(was)d.open=was[k]});
+    if(!on)was=null;
+    var off=words.length?(D.resting||[]).filter(function(it){return hit(it,words)}):[],ul=rest.querySelector('ul');
+    ul.textContent='';off.forEach(function(it){ul.appendChild(el('li',null,it.brand+' '+it.name))});
+    rest.hidden=!off.length;none.hidden=!!(any||off.length);
+  }
+  field.addEventListener('input',filter);
+  field.addEventListener('keydown',function(e){if(e.key==='Enter')field.blur()});
+  document.querySelectorAll('.chips button').forEach(function(b){b.onclick=function(){
+    chip=chip===b.dataset.chip?'':b.dataset.chip;
+    document.querySelectorAll('.chips button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.chip===chip))});filter()}});
+  // 조합에서 상의나 하의만 바꾸기: 페이지에 든(오늘 날씨에 맞춘) 조합 가운데 나머지 옷이 똑같은 것끼리 돌려 봅니다
+  var looks=null,KEEP={top:['outer','mid','bottom'],bottom:['outer','mid','top','inner']},SWAP=[['top','상의 바꾸기'],['bottom','하의 바꾸기']];
+  function key(items,slots){return slots.map(function(s){return items[s]||''}).join('|')}
+  function ring(o,slot){
+    if(!looks){looks=[];var seen={};Object.keys(B).forEach(function(i){B[i].forEach(function(x){var k=key(x.items,D.slots);if(!seen[k]){seen[k]=1;looks.push(x)}})})}
+    var same=key(o.items,KEEP[slot]),mine=key(o.items,D.slots),by={};
+    looks.forEach(function(x){if(key(x.items,KEEP[slot])!==same)return;var i=x.items[slot],b=by[i];
+      if(key(x.items,D.slots)===mine)by[i]=x;
+      else if(!b||(key(b.items,D.slots)!==mine&&x.score>b.score))by[i]=x});
+    return Object.keys(by).sort().map(function(i){return by[i]});
+  }
   var trail=[];
   document.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){if(B[b.dataset.open])open(b.dataset.open)}});
   function open(id,push){
@@ -758,19 +828,28 @@ PICKER_JS = """
     if(trail.length>1){var back=el('button','back','‹ '+C[trail[trail.length-2]].name);back.type='button';
       back.onclick=function(){trail.pop();var prev=trail[trail.length-1];trail.pop();open(prev,trail.length>0)};body.appendChild(back)}
     body.appendChild(el('h3',null,C[id].brand+' '+C[id].name));
-    B[id].forEach(function(o,n){
-      var sec=el('div','combo'),h=el('header');
+    B[id].forEach(function(first,n){var sec=el('div','combo');draw(sec,first,n);body.appendChild(sec)});
+    function draw(sec,o,n,focus){
+      sec.textContent='';var h=el('header');
       h.appendChild(el('h4',null,'조합 '+(n+1)));if(o.verdict)h.appendChild(el('span','verdict',o.verdict));h.appendChild(el('span','score',o.score+'점'));
       if(o.tuck_label)h.appendChild(el('span','badge',o.tuck_label));sec.appendChild(h);
       if(o.note)sec.appendChild(el('p','note',o.note));
       sec.appendChild(grid(o.items,id));
+      var swap=el('div','swap');
+      SWAP.forEach(function(s){if(o.items[s[0]]===id)return;var r=ring(o,s[0]);if(r.length<2)return;
+        var at=r.map(function(x){return x.items[s[0]]}).indexOf(o.items[s[0]]),w=el('button',null,s[1]+' ('+(r.length-1)+'벌 더)');w.type='button';
+        w.onclick=function(){draw(sec,r[(at+1)%r.length],n,s[0])};w.dataset.swap=s[0];swap.appendChild(w)});
+      if(swap.firstChild)sec.appendChild(swap);
       var b=el('button','choose','이 조합으로 결정');b.type='button';
       b.onclick=function(){decide({items:o.items,tuck_label:o.tuck_label,score:o.score,verdict:o.verdict,note:o.note});close();mine.scrollIntoView({behavior:'smooth'})};
-      sec.appendChild(b);body.appendChild(sec)});
+      sec.appendChild(b);
+      if(focus){var f=sec.querySelector('[data-swap='+focus+']');if(f)f.focus({preventScroll:true})}
+    }
     sheet.classList.add('on');sheet.querySelector('div').scrollTop=0;document.body.style.overflow='hidden';
   }
   function close(){sheet.classList.remove('on');document.body.style.overflow='';trail=[]}
   sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.classList.contains('close'))close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('on'))close()});
   function valid(p){return p&&p.items&&p.items.top&&p.items.bottom&&Object.keys(p.items).every(function(s){return C[p.items[s]]})}
   var spot=document.querySelector('.spot');
   function show(p){
@@ -782,21 +861,34 @@ PICKER_JS = """
     box.appendChild(head);if(p.note)box.appendChild(el('p','note',p.note));
     box.appendChild(grid(p.items));mine.classList.add('on');
   }
-  function decide(p){
-    show(p);
-    try{localStorage.setItem(LS,JSON.stringify(p))}catch(e){}
-    if(store)store.doc(DOC).set({date:D.date,items:p.items,tuck_label:p.tuck_label||'',score:p.score||0,verdict:p.verdict||'',note:p.note||'',at:new Date().toISOString()}).catch(function(){});
+  // 고른 것은 바로 브라우저에 적고 페이지 db로 보냅니다. db가 늦게 열리거나 한 번 실패해도 want에 남겨 두었다가 다시 보냅니다
+  var want=null,busy=false,late=null,lost=mine.querySelector('.unsaved');
+  function local(p,sent){try{if(p)localStorage.setItem(LS,JSON.stringify({pick:p,sent:!!sent}));else localStorage.removeItem(LS)}catch(e){}}
+  function read(){try{var v=JSON.parse(localStorage.getItem(LS));return v&&(v.pick?v:v.items?{pick:v,sent:false}:null)}catch(e){return null}}
+  function keep(p){want={pick:p};lost.hidden=true;clearTimeout(late);late=setTimeout(function(){lost.hidden=!want},10000);send()}
+  function send(){
+    if(!store||!want||busy)return;
+    var w=want,p=w.pick,doc=store.doc(DOC);busy=true;
+    (p?doc.set({date:D.date,items:p.items,tuck_label:p.tuck_label||'',score:p.score||0,verdict:p.verdict||'',note:p.note||'',at:new Date().toISOString()}):doc.delete())
+      .then(function(){busy=false;if(want!==w)return send();want=null;lost.hidden=true;clearTimeout(late);if(p)local(p,true)},
+            function(){busy=false;if(want!==w)return send();lost.hidden=false});
   }
+  lost.querySelector('button').onclick=function(){if(want)keep(want.pick)};
+  function decide(p){show(p);local(p,false);keep(p)}
   mine.querySelector('.redo').onclick=function(){
-    show(null);
-    try{localStorage.removeItem(LS)}catch(e){}
-    if(store)store.doc(DOC).delete().catch(function(){});
+    show(null);local(null);keep(null);
     document.querySelector('.pick').scrollIntoView({behavior:'smooth'});
   };
-  try{var saved=localStorage.getItem(LS);if(saved)show(JSON.parse(saved))}catch(e){}
+  var saved=read();if(saved)show(saved.pick);
   if(window.claude&&window.claude.use)window.claude.use('db').then(function(db){
     if(!db)return;store=db;
-    return db.doc(DOC).get().then(function(snap){if(snap.exists)show(snap.data())});
+    if(want)return send();
+    return db.doc(DOC).get().then(function(snap){
+      if(want)return;
+      if(snap.exists)show(snap.data());
+      else if(saved&&!saved.sent&&valid(saved.pick))keep(saved.pick);
+      else if(saved&&!(snap.metadata&&snap.metadata.fromCache)){local(null);show(null)}
+    });
   }).catch(function(){});
 })();
 """
@@ -818,10 +910,11 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
         if src and src.is_file():
             mime = "webp" if src.suffix == ".webp" else "jpeg" if src.suffix in (".jpg", ".jpeg") else "png"
             img = f"data:image/{mime};base64,{base64.b64encode(src.read_bytes()).decode()}"
-        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img}
+        catalog[i] = {"brand": it["brand"], "name": it["name"], "kind": it["kind"], "slot": it["slot"], "img": img,
+                      "find": it.get("find", ""), "chip": it.get("chip", "")}
     labels = {s: SLOT_LABELS[s] + (f" · {TUCK_ONLY}" if s == "inner" else "") for s in PAGE_SLOTS}
     blob = json.dumps({"date": payload["date"], "catalog": catalog, "by_item": by_item_rows, "labels": labels,
-                       "slots": PAGE_SLOTS, "worn": payload.get("worn") or []},
+                       "slots": PAGE_SLOTS, "worn": payload.get("worn") or [], "resting": payload.get("resting") or []},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     groups = []
     for name in [g for g, _ in GROUPS] + [OTHER_GROUP]:
@@ -830,9 +923,18 @@ def render_picker(payload, assets=ROOT / "web" / "assets"):
             groups.append(f'<details><summary>{html.escape(name)} <i>{len(ids)}벌</i></summary>'
                           f'<div class="items" data-ids="{html.escape(" ".join(ids))}"></div></details>')
     mine = ('<section class="mine"><header><h2>오늘 입을 코디</h2>'
-            '<button type="button" class="redo">다시 고르기</button></header><div class="body"></div></section>')
-    pick = (f'<section class="pick"><h2>이 옷으로 입기</h2>{"".join(groups)}</section>'
-            f'<div class="sheet"><div><button type="button" class="close" aria-label="닫기">×</button>'
+            '<button type="button" class="redo">다시 고르기</button></header>'
+            '<p class="unsaved" role="status" hidden>저장하지 못했어요 <button type="button">다시 저장</button></p>'
+            '<div class="body"></div></section>')
+    have = {catalog[i]["chip"] for i in by_item_rows}
+    chips = "".join(f'<button type="button" data-chip="{name}" aria-label="{name}" aria-pressed="false">'
+                    f'<i style="background:{CHIP_HEX[name]}"></i></button>' for name, _ in COLOR_CHIPS if name in have)
+    find = ('<div class="find"><input type="search" placeholder="브랜드, 색, 이름으로 찾기" aria-label="옷 찾기" '
+            f'autocomplete="off" enterkeyhint="search"><div class="chips">{chips}</div></div>')
+    pick = (f'<section class="pick"><h2>이 옷으로 입기</h2>{find}{"".join(groups)}'
+            f'<p class="none" role="status" hidden>찾는 옷이 없어요</p>'
+            f'<div class="resting" hidden><b>오늘 날씨에 맞는 조합이 없는 옷</b><ul></ul></div></section>'
+            f'<div class="sheet" role="dialog" aria-modal="true"><div><button type="button" class="close" aria-label="닫기">×</button>'
             f'<div class="body"></div></div></div>'
             f'<script type="application/json" id="picker-data">{blob}</script><script>{PICKER_JS}</script>')
     return mine, pick
@@ -856,7 +958,7 @@ def render_spotlight(payload, assets=ROOT / "web" / "assets"):
             f'<p class="eyebrow">오늘의 한 벌</p><p class="why">{e(spot["reason"])}.</p>'
             f'<p class="brand">{e(it["kind"])} · {e(it["brand"])}</p><h2>{e(it["name"])}</h2>'
             f'<p class="ask">이 옷은 어떠세요?</p>'
-            f'<button type="button" data-open="{e(spot["id"])}">이 옷으로 짠 조합 {spot["combos"]}가지 보기</button>'
+            f'<button type="button" data-open="{e(spot["id"])}">조합 {spot["combos"]}가지 보기</button>'
             f'</div></section>')
 
 
@@ -866,7 +968,7 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
     e = html.escape
     mine, picker = render_picker(payload, assets)
     recommend = payload.get("recommend", True) or not picker     # 옷 고르기가 없으면(프리셋 없음) 추천은 늘 보여 줌
-    rain = wx.rain_chance(weather)
+    rain, fall = wx.rain_chance(weather), wx.fall_word(weather, rain_probability)
     sections = []
     for i, o in enumerate(payload["outfits"], 1):
         cells = []
@@ -883,7 +985,7 @@ def render_page(payload, weather, rain_probability=50, assets=ROOT / "web" / "as
             cells.append(f'<figure><div class="ph">{img}</div><figcaption><span class="slot">{slot_label(slot, it)}</span>'
                          f'<span class="brand">{e(it["brand"])}</span><span class="name">{e(it["name"])}</span>'
                          f'</figcaption></figure>')
-        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "") + (f' · {o["verdict"]}' if o["verdict"] else "")
+        sub = f'체감 {deg(o["temp"])}{DEGREE}' + (f" · {fall}" if o["rain"] else "") + (f' · {o["verdict"]}' if o["verdict"] else "")
         badge = f'<span class="badge">{TUCK_LABELS.get(o["tuck"], "")}</span>' if o["tuck"] else ""
         warn = f'<p class="warn">{e(o["weather_note"])}</p>' if o["weather_gap"] else ""
         warn += f'<p class="note">{e(o["note"])}</p>' if o["note"] else ""
@@ -923,12 +1025,12 @@ figure{{margin:0 0 14px;min-width:0}}
 .ph img{{max-width:92%;max-height:92%;object-fit:contain}}
 .nophoto{{color:#a99;font-size:13px}}
 figcaption span{{display:block}}
-.slot{{font-size:12px;color:#8b7d70;margin-top:8px}}
+.slot{{font-size:12px;color:#8b7d70;margin-top:8px;word-break:keep-all}}
 .brand{{font-size:12px;font-weight:700;color:#8a4a22;margin-top:2px}}
 .name{{font-size:14px;margin-top:2px;line-height:1.35;word-break:keep-all}}
 {SPOT_CSS}{PICKER_CSS}</style></head><body><main data-date="{payload["date"]}">
 <h1 class="date">{e(payload["title"])}</h1>
-<div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>비</span></div></div>
+<div class="wx"><div><b>{deg(hi)}{DEGREE}</b><span>최고</span></div><div><b>{deg(lo)}{DEGREE}</b><span>최저</span></div><div><b>{rain:.0f}%</b><span>{fall}</span></div></div>
 <p class="feel">체감 낮 {deg(weather["day_feel"])}{DEGREE} · 밤 {deg(weather["night_feel"])}{DEGREE}</p>{umbrella}
 {render_spotlight(payload, assets) if picker else ""}{mine}{"".join(sections) if recommend else ""}
 {picker}
@@ -980,7 +1082,7 @@ def render_html(payload, assets=ROOT / "web" / "assets"):
                          f'<div class="brand">{e(it["brand"])}</div><div class="name">{e(it["name"])}</div></div>')
         if "shoes" in o["loose"] or "shoes" not in o["items"]:
             no_shoes = True
-        sub = f'{o["tpo_label"]} · 체감 {deg(o["temp"])}{DEGREE}' + (" · 비" if o["rain"] else "")
+        sub = f'{o["tpo_label"]} · 체감 {deg(o["temp"])}{DEGREE}' + (f' · {payload["fall"]}' if o["rain"] else "")
         warn = f'<div class="warn">{e(o["weather_note"])}</div>' if o["weather_gap"] else ""
         badge = f'<div class="badge">{TUCK_LABELS.get(o["tuck"], "")}</div>' if o["tuck"] else ""
         rows_html.append(
@@ -1060,6 +1162,8 @@ def main(argv=None):
     p.add_argument("--night-feel", type=float, help="밤 체감기온")
     p.add_argument("--day-rain", type=float, help="낮 강수확률(%%)")
     p.add_argument("--night-rain", type=float, help="밤 강수확률(%%)")
+    p.add_argument("--day-snow", type=float, default=0, help="낮 눈 확률(%%). AccuWeather의 비 확률에는 눈이 들어 있지 않습니다")
+    p.add_argument("--night-snow", type=float, default=0, help="밤 눈 확률(%%)")
     p.add_argument("--high", type=float, default=None, help="최고 기온(알림·페이지 표시, 저녁 기온 어림)")
     p.add_argument("--low", type=float, default=None, help="최저 기온(알림·페이지 표시, 저녁과 다음 날 아침 기온 어림)")
     p.add_argument("--morning", type=float, default=None,
@@ -1092,7 +1196,7 @@ def main(argv=None):
     missing = [f"--{n.replace('_', '-')}" for n in names if getattr(args, n) is None]
     if missing:
         p.error(f"날씨 인자가 필요합니다(또는 --failed): {', '.join(missing)}")
-    weather = {n: getattr(args, n) for n in names}
+    weather = {n: getattr(args, n) for n in (*names, "day_snow", "night_snow")}
     if args.high is not None:
         weather["high"] = args.high
     if args.low is not None:
@@ -1138,7 +1242,8 @@ def main(argv=None):
         rows = pick_presets(closet, presets, todo, *recent) if presets else pick(closet, todo, *recent)
     spot_path = args.out / SPOTLIGHT_FILE
     spot_log = load_spotlight(spot_path)
-    spot = spotlight(closet, picker, *wx.conditions(wx.load_rules(), "commute", date, weather, rain_p), spot_log, date, worn)
+    spot = spotlight(closet, picker, *wx.conditions(wx.load_rules(), "commute", date, weather, rain_p), spot_log, date, worn,
+                     wx.fall_word(weather, rain_p))
     payload = to_json(closet, date, weather, rows, rain_p, pick.repeated, pick.reused, sum(r[1] for r in todo),
                       picker, "preset" if presets else "live", spot, worn, out_there)
 
