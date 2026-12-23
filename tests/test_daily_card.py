@@ -450,7 +450,8 @@ class TodayTest(unittest.TestCase):
 
     COLD = {"day_feel": 1, "night_feel": -5, "day_rain": 0, "night_rain": 4, "high": 2, "low": -6}      # 12-19 예보
     MILD = {"day_feel": 9, "night_feel": 3, "day_rain": 14, "night_rain": 5, "high": 8, "low": 0}       # 12-23 예보. 사용자가 본 날
-    GOOD, INNER_DOWN = "오늘 딱 좋아요", "outer-013"
+    SNAP = {"day_feel": -8.3, "night_feel": -12.4, "day_rain": 0, "night_rain": 0, "high": -5, "low": -12}  # 12-26 예보
+    GOOD, INNER_DOWN, DOWN = "오늘 딱 좋아요", "outer-013", "outer-032"
 
     @classmethod
     def setUpClass(cls):
@@ -523,13 +524,20 @@ class TodayTest(unittest.TestCase):
         yesterday = [{"date": (MON - dt.timedelta(days=1)).isoformat(), "id": first}]
         self.assertEqual(dc.spotlight(self.closet, picker, -2, False, yesterday, MON)["id"], first)
 
+    def test_the_down_jacket_is_the_suggestion_on_the_coldest_day(self):
+        """12-23까지 노스페이스 패딩은 격식 1로 적혀 어떤 날씨에도 나오지 않았습니다."""
+        page = self.payload(self.SNAP, ("아침", -13), ("저녁", -9))
+        self.assertEqual(page["spotlight"]["id"], self.DOWN)
+        self.assertEqual({r["verdict"] for r in page["by_item"][self.DOWN]}, {self.GOOD})
+
     def test_combos_say_how_today_feels_in_words(self):
         """사용자 12-23: "이게 뭔소린지 이해가 안되네. 직관적이지가 않네". 조합에는 기온 범위와 +℃를 적지 않습니다."""
         snap = self.payload(self.COLD, ("아침", -13), ("저녁", -9))
         rows = [r for rs in snap["by_item"].values() for r in rs]
         self.assertTrue(any(r["note"] == "내복 바지를 입으면 딱 좋아요." for r in rows))
         for r in rows:
-            self.assertIn(r["verdict"], ("오늘은 추워요", "아침엔 추워요", "아침엔 조금 추워요", "오늘은 조금 추워요"))
+            self.assertIn(r["verdict"], (self.GOOD, "오늘은 추워요", "아침엔 추워요", "아침엔 조금 추워요", "오늘은 조금 추워요"))
+            self.assertEqual(r["verdict"] == self.GOOD, r["note"] == "" and r["items"].get("outer") == self.DOWN)   # 이 추위에는 다운뿐
             self.assertNotIn("℃", r["verdict"] + r["note"])
             self.assertFalse({"plus", "until", "hot", "span_text"} & set(r))
         page = dc.render_page(snap, self.COLD)

@@ -749,9 +749,9 @@ items:
     category: down
     brand: the_north_face
     color: { primary: black, tone: dark }
-    formality: 1
+    formality: 2
     fit: relaxed
-    shape: { length: cropped }
+    shape: { length: regular }
     warmth: 5
     pattern: solid
     material: nylon
@@ -772,7 +772,7 @@ items:
       photo: online
       label: label
       unverified: [composition]
-    notes: '후드 달린 숏 다운. 충전재 다운 비율은 라벨이 일부 가려져 75%로 읽음. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.sivasdescalzo.com).'
+    notes: '후드 달린 다운 파카. 엉덩이까지 오는 기장(뒤 중심 29인치, 상품 정보). 충전재 다운 비율은 라벨이 일부 가려져 75%로 읽음. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(media.sivasdescalzo.com).'
 
   - id: outer-033
     name: 블랙 울 유틸리티 베스트
@@ -1225,7 +1225,7 @@ items:
     category: shirt
     brand: wrangler
     color: { primary: indigo, tone: medium }
-    formality: 1
+    formality: 2
     fit: regular
     shape: { length: regular, hem: curved }
     warmth: 2
@@ -1640,7 +1640,7 @@ items:
     category: vest
     brand: espionage
     color: { primary: olive, tone: dark }
-    formality: 1
+    formality: 2
     fit: relaxed
     shape: { length: regular }
     warmth: 3
@@ -1748,7 +1748,7 @@ items:
     category: shirt
     brand: buzz_rickson
     color: { primary: blue, tone: medium }
-    formality: 1
+    formality: 2
     fit: regular
     shape: { length: regular, hem: curved }
     warmth: 2
@@ -2588,7 +2588,7 @@ items:
     category: fatigue
     brand: orslow
     color: { primary: olive, tone: medium }
-    formality: 1
+    formality: 2
     fit: relaxed
     shape: { rise: high, waist: belted }
     warmth: 3
@@ -2614,7 +2614,7 @@ items:
     category: easypants
     brand: thisisneverthat
     color: { primary: navy, secondary: green, tone: dark }
-    formality: 1
+    formality: 2
     fit: relaxed
     shape: { rise: mid, waist: elastic }
     warmth: 2
@@ -3925,7 +3925,7 @@ items:
     category: muffler
     brand: uniqlo
     color: { primary: olive, tone: dark }
-    formality: 1
+    formality: 2
     warmth: 5
     pattern: solid
     material: nylon

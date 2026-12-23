@@ -687,8 +687,8 @@ details[open] summary::after{content:'\\2212'}
 .sheet .close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;color:#6b5d52;padding:8px}
 .combo{border-top:1px solid #d8cbb8;padding:14px 0 2px;margin-top:14px}
 .combo header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.combo h4{margin:0;font-size:16px}
-.combo .score{font-size:13px;color:#8b7d70}
+.combo h4{margin:0;font-size:16px;white-space:nowrap}
+.combo .score{font-size:13px;color:#8b7d70;white-space:nowrap}
 .combo .badge{margin-left:auto}
 .combo .grid,.mine .grid{grid-template-columns:repeat(3,1fr);gap:10px}
 .combo .name,.mine .name{font-size:12px}

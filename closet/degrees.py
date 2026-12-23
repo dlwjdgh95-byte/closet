@@ -17,7 +17,7 @@ def _layer(table, item):
     row = clo.get(item.get("category")) or clo.get(table["by_slot"].get(item["slot"]), {})
     steps = item.get("warmth", row["at"]) - row["at"] if "at" in row else 0
     times = max(THINNEST, 1 + row.get("step", table["step"]) * steps)
-    return {part: v * times for part, v in row.items() if part in table["area"]}
+    return {part: v * times for part, v in row.items() if part in table["feel"]}
 
 
 def _pile(*layers):
@@ -30,16 +30,18 @@ def _pile(*layers):
 
 
 def thickness(table, outfit):
-    """이 옷차림이 부위마다 덮은 두께 {부위: clo}. 속옷·티·양말·신발을 포함합니다."""
-    return _pile(table["clo"]["under"], *(_layer(table, it) for s, it in outfit.items.items() if s not in outfit.loose))
+    """이 옷차림이 부위마다 덮은 두께 {부위: clo}. 속옷·티·양말·신발을 포함합니다. front는 아우터 앞을 열면 몸통에서 빠지는 두께."""
+    worn = {s: _layer(table, it) for s, it in outfit.items.items() if s not in outfit.loose}
+    front = table["hot"]["open"] * worn.get("outer", {}).get("torso", 0)
+    return _pile(table["clo"]["under"], *worn.values(), {"front": front})
 
 
 def limits(table, clo):
-    """부위별 두께 -> (버티는 기온, 더워지기 시작하는 기온). 반올림하지 않은 값."""
-    area, c, h = table["area"], table["cold"], table["hot"]
-    leak = sum(a / (c["air"] + clo.get(part, 0)) for part, a in area.items())
-    rest = sum(a * clo.get(part, 0) for part, a in area.items() if part not in ("torso", "feet"))
-    return c["start"] - c["loss"] / leak, h["start"] - h["torso"] * clo.get("torso", 0) - h["rest"] * rest
+    """부위별 두께 -> (버티는 기온, 더워지기 시작하는 기온). 반올림하지 않은 값. 추위는 다 여민 채로, 더위는 아우터 앞을 연 채로 셉니다."""
+    c, h = table["cold"], table["hot"]
+    leak = sum(share / (c["air"] + clo.get(part, 0)) for part, share in table["feel"].items())
+    cold = c["start"] - c["loss"] / leak
+    return cold, max(cold + h["least"], h["start"] - h["torso"] * (clo.get("torso", 0) - clo.get("front", 0)))
 
 
 def _off(table, outfit, outside):
@@ -51,7 +53,7 @@ def _off(table, outfit, outside):
 
 def _off_that_counts(table, outfit, outside):
     """_off에서 벗으면 그만인 더위를 뺀 것. 속에 겹쳐 입은 것(mid·inner)은 벗기 어려우니 더울 때마다 세고,
-    아우터 한 벌은 더워지면 벗거나 열면 되니 가장 추울 때 이미 더운 만큼만 셉니다. 벗을 것이 없으면(셔츠 한 장) 더위는 세지 않습니다."""
+    아우터 한 벌은 더워지면 벗으면 되니 가장 추울 때 앞을 열어도 더운 만큼만 셉니다. 벗을 것이 없으면(셔츠 한 장) 더위는 세지 않습니다."""
     off, worn = _off(table, outfit, outside), set(outfit.items) - set(outfit.loose)
     if worn & {"mid", "inner"}:
         return off
@@ -77,12 +79,12 @@ def verdict(table, outfit, outside):
     견줄 기온이 없거나, 벗을 것이 없는데도 온종일 더운 날(여름)은 빈 글."""
     off = _off_that_counts(table, outfit, outside)
     chilly, warm = [when for when, cold, _ in off if cold], [when for when, _, hot in off if hot]
+    cold, hot = ("조금 " if most <= table["near"] else "" for most in misses(table, outfit, outside))
     if chilly and warm:
-        return f"{chilly[0]}엔 춥고 {warm[-1]}엔 더워요"
+        return f"{chilly[0]}엔 {cold}춥고 {warm[-1]}엔 {hot}더워요"
     if chilly or warm:
         times = chilly or warm
-        a_little = "조금 " if max(misses(table, outfit, outside)) <= table["near"] else ""
-        return ("오늘은 " if len(times) == len(off) else f"{times[0]}엔 ") + a_little + ("추워요" if chilly else "더워요")
+        return ("오늘은 " if len(times) == len(off) else f"{times[0]}엔 ") + (f"{cold}추워요" if chilly else f"{hot}더워요")
     return "오늘 딱 좋아요" if any(not hot for _, _, hot in _off(table, outfit, outside)) else ""
 
 
@@ -92,5 +94,7 @@ def tip(table, outfit, outside):
     coldest = min((temp for _, temp in outside), default=0)
     if not cold or hot or coldest >= 0:
         return ""
-    warmer = limits(table, _pile(thickness(table, outfit), table["clo"]["long_johns"]))[0]
-    return "내복 바지를 입으면 딱 좋아요." if warmer - coldest <= table["slack"] else "내복 바지를 입어도 추워요."
+    still = limits(table, _pile(thickness(table, outfit), table["clo"]["long_johns"]))[0] - coldest - table["slack"]
+    if still <= 0:
+        return "내복 바지를 입으면 딱 좋아요."
+    return f"내복 바지를 입어도 {'조금 ' if still <= table['near'] else ''}추워요."
