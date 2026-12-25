@@ -1,11 +1,15 @@
 """새 옷 큐레이션(closet/curate.py), 상품 찾기, 잡지 만들기."""
 import copy
+import csv
+import http.client
 import importlib.util
+import io
 import json
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -59,7 +63,8 @@ class CurateTest(unittest.TestCase):
 
     def test_bad_specs_are_refused(self):
         for bad in ({}, {**KNIT, "slot": "hat"}, {**KNIT, "warmth": 9}, {**KNIT, "color": "ivory"},
-                    {**KNIT, "fabric": {"weave": "없는짜임"}}, {**KNIT, "brand": "없는브랜드"}, "니트"):
+                    {**KNIT, "fabric": {"weave": "없는짜임"}}, {**KNIT, "brand": "없는브랜드"}, {**KNIT, "mood_override": "workwear"}, {**KNIT, "mood_override": ["없는무드"]},
+                    {**KNIT, "shape": {"length": "없는기장"}}, "니트"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 curate.new_item(self.closet, bad)
 
@@ -77,10 +82,23 @@ class FindProductsTest(unittest.TestCase):
                          [("Wool Sweater Ecru", ["L"]), ("Sweater", ["Ecru / M"])])
 
 
+    def test_a_cut_off_list_is_not_kept(self):
+        find = script("find_products")
+        first = [{"title": str(n)} for n in range(250)]
+        pages = [io.BytesIO(json.dumps({"products": first}).encode()), http.client.IncompleteRead(b"")]
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(find.urllib.request, "urlopen", side_effect=pages):
+                self.assertEqual(find.fetch("shop", Path(tmp)), (first, False))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+            (Path(tmp) / "shop.json").write_text("{깨짐", encoding="utf-8")
+            with mock.patch.object(find.urllib.request, "urlopen", side_effect=[io.BytesIO(b'{"products": []}')]):
+                self.assertEqual(find.fetch("shop", Path(tmp)), ([], True))
+
+
 class MagazineTest(unittest.TestCase):
     def setUp(self):
         self.mag = script("build_magazine")
-        self.closet = data.load()
+        self.closet = data.real_only(data.load())
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name) / "2026-12"
@@ -90,8 +108,10 @@ class MagazineTest(unittest.TestCase):
         Image.new("RGBA", (80, 100)).save(self.dir / "cut" / "knit.webp")
         top, bottom = (next(it["id"] for it in self.closet.items if it["slot"] == s and it.get("photo")) for s in ("top", "bottom"))
         card = {"id": "k1", "short": "가", "brand": "A&B", "name": "<i>니트</i>", "feel": "반듯한", "text": "글", "price": "£1",
-                "size": "L", "mat": "울", "shop": "가게", "url": "https://example.com/?a=1&b=2", "cut": "knit", "sub": "a.jpg"}
-        self.issue = {"title": "제목", "issue": "12월호", "headline": ["한 줄", "두 줄"], "desc": "설명", "cover": "표지", "intro": "글",
+                "size": "L", "mat": "울", "shop": "가게", "url": "https://example.com/?a=1&b=2", "cut": "knit", "sub": "a.jpg",
+                "buy": {"id": "2026-12-01", "type": "니트", "product_name": "Knit", "color": "Ecru", "size": ["L", "XL"],
+                        "price": 1, "currency": "GBP", "checked_on": "2026-12-25"}}
+        self.issue = {"title": "제목", "month": "2026-12", "issue": "12월호", "headline": ["한 줄", "두 줄"], "desc": "설명", "cover": "표지", "intro": "글",
                       "notes": ["알림"], "cover_items": {"knit": "knit"},
                       "sections": [{"id": "s1", "title": "니트", "verdict": "결론", "lede": "앞글", "why": "이유", "axis": ["왼", "오른"],
                                     "wall": "#000", "on": "#fff", "cards": [card], "pick": "선택",
@@ -111,12 +131,32 @@ class MagazineTest(unittest.TestCase):
         self.assertTrue(pictures)
         self.assertEqual([p for p in pictures if not (out / p).is_file()], [])
 
+        with open(self.dir / "products.csv", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([tuple(r) for r in rows], [self.mag.BUY_COLUMNS])
+        self.assertEqual((rows[0]["id"], rows[0]["issue"], rows[0]["brand"], rows[0]["size"], rows[0]["max_price"]),
+                         ("2026-12-01", "2026-12", "A&B", "L | XL", ""))
+
+    def test_photos_keep_their_background_and_direction(self):
+        exif = Image.Exif()
+        exif[0x0112] = 6
+        Image.new("RGBA", (40, 40)).save(self.dir / "photo" / "clear.png")
+        Image.new("RGB", (200, 100)).save(self.dir / "photo" / "side.jpg", exif=exif)
+        mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
+        with Image.open(mag.out / mag.photo("clear.png", "c")) as im:
+            self.assertGreater(min(im.getpixel((5, 5))), 250)
+        with Image.open(mag.out / mag.photo("side.jpg", "s")) as im:
+            self.assertEqual(im.size, (100, 200))
+
     def test_problems_are_named(self):
         card = self.issue["sections"][0]["cards"][0]
         card.update(url="javascript:alert(1)", cut="없음", sub="없음.jpg")
         self.issue["sections"][0]["looks"][0]["items"] = ["top-999"]
+        self.issue["sections"][0]["looks"][1]["items"] = ["acc-006", "outer-016", "top-053", "bottom-038"]
+        self.issue["sections"][0]["looks"][1]["scarf"] = 0
+        del card["buy"]["price"]
         errors = "\n".join(self.mag.check(self.issue, self.closet, self.dir))
-        for part in ("https", "cut/없음.webp", "photo/없음.jpg", "top-999"):
+        for part in ("https", "cut/없음.webp", "photo/없음.jpg", "top-999", "scarf", "buy.price"):
             self.assertIn(part, errors)
 
 

@@ -3,16 +3,17 @@
     python3 scripts/build_magazine.py ISSUE_DIR OUT_DIR
 
 ISSUE_DIR에는 issue.json과 거기서 부르는 사진(photo/ 사진 그대로, cut/ 배경을 지운 webp)이 있습니다. 형식은 docs/curation.md.
-OUT_DIR에 index.html과 img/가 생깁니다. ISSUE_DIR/../fonts에 글꼴(ttf)이 있으면 쓰인 글자만 담아 font/에 넣습니다.
+OUT_DIR에 index.html과 img/가, ISSUE_DIR에 쇼핑 프로젝트에 넘길 products.csv가 생깁니다. ISSUE_DIR/../fonts에 글꼴(ttf)이 있으면 쓰인 글자만 담아 font/에 넣습니다.
 """
 import argparse
+import csv
 import html
 import json
 import re
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -20,7 +21,12 @@ sys.path.insert(0, str(ROOT))
 from closet import data  # noqa: E402
 
 FONTS = {"h": "Hahmlet[wght].ttf", "r": "IBMPlexSansKR-Regular.ttf", "b": "IBMPlexSansKR-SemiBold.ttf"}
-CARD_KEYS = ("id", "short", "brand", "name", "feel", "text", "price", "size", "mat", "shop", "url", "sub")
+CARD_KEYS = ("id", "short", "brand", "name", "feel", "text", "price", "size", "mat", "shop", "url", "sub", "buy")
+# 쇼핑 프로젝트에 넘기는 상품 목록(products.csv)의 칸. 이름과 순서를 달마다 같게 둡니다. 모르는 값은 비웁니다.
+BUY_NEEDED = ("id", "type", "product_name", "color", "size", "price", "currency", "checked_on")
+BUY_COLUMNS = ("id", "issue", "watch", "priority", "type", "brand", "product_name", "color", "sku", "size", "size_in_stock",
+               "shop", "url", "other_urls", "list_price", "price", "currency", "checked_on", "need_by", "max_price",
+               "used_ok", "substitute_ok", "note")
 
 
 def esc(text):
@@ -30,6 +36,7 @@ def esc(text):
 def check(issue, closet, folder):
     """호의 문제 목록: 빠진 칸, 없는 사진, 옷장에 없는 옷, http가 아닌 링크."""
     errors, own, ids = [], {it["id"] for it in closet.items}, []
+    slot_of = {it["id"]: it["slot"] for it in closet.items}
     cuts = {p.stem for p in (folder / "cut").glob("*.webp")}
     for sec in issue["sections"]:
         ids.append(sec["id"])
@@ -38,7 +45,9 @@ def check(issue, closet, folder):
             if missing:
                 errors.append(f"{c.get('id', sec['id'])}: {', '.join(missing)} 누락")
                 continue
-            ids.append(c["id"])
+            ids += [c["id"], c["buy"].get("id")]
+            errors += [f"{c['id']}: buy.{k} 누락" for k in BUY_NEEDED if c["buy"].get(k) in (None, "", [])]
+            errors += [f"{c['id']}: buy에 알 수 없는 칸 {k}" for k in c["buy"] if k not in BUY_COLUMNS]
             if not c["url"].startswith("https://"):
                 errors.append(f"{c['id']}: 링크는 https")
             if c.get("cut") and c["cut"] not in cuts:
@@ -46,10 +55,25 @@ def check(issue, closet, folder):
             for photo in [c["sub"]] + ([] if c.get("cut") else [c.get("main", "main")]):
                 if not (folder / "photo" / photo).is_file():
                     errors.append(f"{c['id']}: photo/{photo} 없음")
+        for look in sec["looks"]:
+            pieces = len(look["items"]) - bool(look.get("scarf"))
+            slots = [slot_of[i] for i in look["items"] if i in slot_of]
+            if not 2 <= pieces <= 3 or ("accessory" in slots) > bool(look.get("scarf")):
+                errors.append(f"{sec['id']} 코디: 옷은 (아우터) 상의 하의 순서로 두세 벌, 머플러가 있으면 scarf를 1로")
         errors += [f"{sec['id']} 코디: {i} 없음" for look in sec["looks"] for i in look["items"] if i not in own | cuts]
     errors += [f"cut/{c}.webp 없음 (표지)" for c in issue["cover_items"].values() if c not in cuts]
     errors += [f"id가 겹침: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
     return errors
+
+
+def write_products(issue, path):
+    """호에 실린 상품을 한 줄에 하나씩. 쇼핑 프로젝트가 판매처를 더 찾고 최저가를 지켜볼 때 씁니다."""
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        out = csv.DictWriter(f, BUY_COLUMNS)
+        out.writeheader()
+        for c in (c for sec in issue["sections"] for c in sec["cards"]):
+            row = {"issue": issue["month"], "brand": c["brand"], "shop": c["shop"], "url": c["url"], "watch": "yes", **c["buy"]}
+            out.writerow({k: " | ".join(map(str, v)) if isinstance(v, list) else v for k, v in row.items()})
 
 
 class Magazine:
@@ -60,7 +84,8 @@ class Magazine:
         (out / "img").mkdir(parents=True, exist_ok=True)
 
     def photo(self, src, name, crop=None):
-        im = Image.open(self.folder / "photo" / src).convert("RGB")
+        im = ImageOps.exif_transpose(Image.open(self.folder / "photo" / src)).convert("RGBA")
+        im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB")   # 투명한 배경은 흰색으로
         if crop:
             im = im.crop(crop)
         im.thumbnail((760, 1140))
@@ -147,13 +172,15 @@ def main(argv=None):
     p.add_argument("out_dir", type=Path)
     args = p.parse_args(argv)
     issue = json.loads((args.issue_dir / "issue.json").read_text(encoding="utf-8"))
-    closet = data.load()
+    closet = data.real_only(data.load())
     errors = check(issue, closet, args.issue_dir)
     if errors:
         p.error("\n  " + "\n  ".join(errors))
     mag = Magazine(issue, closet, args.issue_dir, args.out_dir)
     page = mag.page()
     (args.out_dir / "index.html").write_text(page, encoding="utf-8")
+    write_products(issue, args.issue_dir / "products.csv")
+    print(f"상품 목록: {args.issue_dir / 'products.csv'}")
     print(f"만듦: {args.out_dir / 'index.html'} (글꼴 {'넣음' if mag.fonts(page) else '없음: 기기 기본 글꼴'})")
     return 0
 

@@ -64,10 +64,23 @@ items:
 7. **만들기**: `build_magazine.py`. 휴대폰 폭(390px)으로 찍어 보고 넘치거나 깨진 곳이 없는지 확인합니다.
 8. **게시**: 새 아티팩트로 만듭니다(지난 호는 그대로 둠). 게시 도구는 `/tmp` 파일을 못 올리니 OUT_DIR은 `/home/user` 아래로 합니다. 제목은 "내 옷장 큐레이션 YYYY년 M월호".
 
+9. **상품 목록 넘기기**: 7에서 `products.csv`가 함께 생깁니다. 게시 알림에 이 파일을 붙이고, `message_coordinator`로 shopping 프로젝트에 넘겨 달라고 합니다(12-25 사용자 지시: 매달 목록을 넘기면 shopping이 판매처를 더 찾고 최저가를 지켜봄).
+
+### 상품 목록(products.csv)
+
+한 줄에 상품 하나이고, 칸 이름과 순서는 달마다 같습니다(`build_magazine.py`의 `BUY_COLUMNS`). 내용은 카드의 `buy`에 적습니다.
+
+- `id`: `2026-12-01`처럼 호와 번호. 한번 정하면 바꾸지 않습니다. 다음 호에 같은 상품을 또 실어도 처음 번호를 씁니다.
+- `size`: 맞는 사이즈를 판매처 표기 그대로. `size_in_stock`은 확인한 날 재고가 있던 사이즈.
+- `sku`: 제조사 품번. 매장이 붙인 번호는 적지 않습니다.
+- `list_price`, `price`, `currency`, `checked_on`: 상품 페이지에서 확인한 값. `other_urls`는 다른 판매처.
+- `priority`: 1(지금) 2(할인 때) 3(나중). `watch: no`는 지켜볼 필요가 없는 옷.
+- `max_price`, `used_ok`, `substitute_ok`: 사용자가 말한 적 있을 때만 적습니다. 모르는 값은 비웁니다.
+
 ### issue.json
 
-`title`, `issue`(표지의 호 이름), `headline`(줄 목록), `desc`, `cover`, `intro`, `notes`(목록), `cover_items`(`coat`·`knit`·`scarf`·`pants` 가운데 있는 것 → `cut` 이름), `sections`.
+`title`, `month`(2026-12), `issue`(표지의 호 이름), `headline`(줄 목록), `desc`, `cover`, `intro`, `notes`(목록), `cover_items`(`coat`·`knit`·`scarf`·`pants` 가운데 있는 것 → `cut` 이름), `sections`.
 
 - 섹션: `id`, `title`, `verdict`, `lede`, `why`, `axis`(양 끝 두 말), `wall`(배경색), `on`(글자색), `cards`, `looks`, `pick`.
-- 카드: `id`, `short`, `brand`, `name`, `feel`, `text`, `price`, `won`(원화 어림), `size`, `mat`, `shop`, `url`, `cut`(없으면 `main` 사진), `sub`, `crop`, `flag`.
+- 카드: `id`, `short`, `brand`, `name`, `feel`, `text`, `price`, `won`(원화 어림), `size`, `mat`, `shop`, `url`, `cut`(없으면 `main` 사진), `sub`, `crop`, `flag`, `buy`(위 상품 목록).
 - 코디: `items`(가진 옷 id나 `cut` 이름. 순서는 머플러, 아우터, 상의, 하의), 머플러가 있으면 `scarf: 1`, `new`, `say`.

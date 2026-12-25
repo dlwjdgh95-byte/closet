@@ -6,7 +6,7 @@
 import copy
 from collections import Counter
 
-from .data import FITS, MATERIALS, PATTERNS, TONES
+from .data import FITS, MATERIALS, PATTERNS, TONES, _check_shape
 from .labels import KIND, group
 from .presets import ANY, any_tpo
 from .recommend import Context, Outfit, candidates, easy_ok, score_outfit, upper_units
@@ -46,6 +46,10 @@ def check(closet, spec):
     errors += [f"{k}: 1~5 정수" for k in ("formality", "warmth") if spec[k] not in (1, 2, 3, 4, 5)]
     if spec.get("brand") is not None and spec["brand"] not in closet.brands:
         errors.append(f"brand: brands.yaml에 없음 {spec['brand']} (칸을 비우면 됨)")
+    moods = spec.get("mood_override")
+    if moods is not None and (not isinstance(moods, list) or not moods or any(m not in closet.moods for m in moods)):
+        errors.append(f"mood_override: moods.yaml의 무드 목록이어야 함 {moods}")
+    errors += _check_shape(spec, set())
     return errors
 
 
