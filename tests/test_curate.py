@@ -163,11 +163,11 @@ class MagazineTest(unittest.TestCase):
         self.issue["sections"][0]["looks"][0]["items"] = ["top-999"]
         self.issue["sections"][0]["looks"][1]["items"] = ["acc-006", "outer-016", "top-053", "bottom-038"]
         self.issue["sections"][0]["looks"][1]["scarf"] = 0
-        card["buy"].update(total_krw="20만", tax="모름", 총액=1)
+        card["buy"].update(shipping_krw="20만", tax="모름", 총액=1)
         del card["buy"]["price"], card["buy"]["price_krw"], self.issue["month"]
         (self.dir / "pages.py").unlink()
         errors = "\n".join(self.mag.check_products(self.issue) + self.mag.check(self.issue, self.closet, self.dir))
-        for part in ("https", "cut/없음.webp", "top-999", "scarf", "buy.price ", "month", "buy.total_krw", "buy.tax", "총액",
+        for part in ("https", "cut/없음.webp", "top-999", "scarf", "buy.price ", "month", "buy.shipping_krw", "buy.tax", "총액",
                      "pages.py", "buy.price_krw"):
             self.assertIn(part, errors)
 
@@ -200,18 +200,45 @@ class MagazineTest(unittest.TestCase):
         self.assertEqual((row["price"], row["total_krw"], row["size_stock"], row["price_krw"], row["note"]),
                          ("90", "234000", "있음", "153000", ""))
 
-    def test_verified_currency_change_drops_old_conversions(self):
-        """현지 가격 대신 한국 판매가가 오면 옛 통화의 정가와 환산값은 버립니다."""
-        buy, verified = self.issue["sections"][0]["cards"][0]["buy"], self.dir / self.mag.VERIFIED_FILE
-        buy["list_price"] = 200
-        verified.write_text("id,price,currency,tax\n2026-12-01,184800,KRW,판매가에 포함\n", encoding="utf-8")
-        self.assertEqual(self.mag.apply_verified(self.issue, verified), [])
-        self.assertEqual((self.mag.price(buy), buy.get("price_krw")), ("184,800원", None))
+    def verify(self, *rows):
+        """rows는 {칸: 값}. 처음 값(£100, 정가 £200, 옛 총액)에서 시작해 상품과 문제 목록을 돌려줍니다."""
+        issue = json.loads(json.dumps(self.issue))
+        issue["sections"][0]["cards"][0]["buy"].update(list_price=200, total_krw=191484, shipping_krw=5000)
+        path = self.dir / self.mag.VERIFIED_FILE
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            out = csv.DictWriter(f, ["id", *self.mag.VERIFIED])
+            out.writeheader()
+            out.writerows({"id": "2026-12-01", **row} for row in rows)
+        errors = self.mag.apply_verified(issue, path)
+        return issue["sections"][0]["cards"][0]["buy"], "\n".join(errors + self.mag.check(issue, self.closet, self.dir))
+
+    def test_verified_values_never_mix_with_stale_ones(self):
+        buy, errors = self.verify({"price": 184800, "currency": "krw", "tax": "판매가에 포함"})   # 한국 판매가로 바뀜
+        self.assertEqual((errors, self.mag.price(buy), buy.get("price_krw"), buy.get("total_krw")), ("", "184,800원", None, None))
         self.assertIn("배송비 별도", self.mag.due(buy))
-        verified.write_text("id,price,tax\n2026-12-99,1,\n2026-12-01,싸다,몰라\n", encoding="utf-8")
-        errors = "\n".join(self.mag.apply_verified(self.issue, verified))
+
+        buy, errors = self.verify({"price": 110, "currency": "EUR", "total_krw": 230000})   # 다른 외화
+        self.assertEqual((errors, buy["total_krw"]), ("", 230000))
+
+        _, errors = self.verify({"currency": "KRW"})   # 통화만 바뀌고 값이 없음
+        self.assertIn("price가 없음", errors)
+
+        buy, _ = self.verify({"price": 220})   # 할인이 끝남
+        self.assertEqual((self.mag.price(buy), buy.get("total_krw"), buy.get("shipping_krw"), buy["price_krw"]), ("£220", None, None, 374000))
+        buy, _ = self.verify({"price": 150})
+        self.assertEqual(self.mag.price(buy), "£150 (정가 £200)")
+        buy, _ = self.verify({"shop": "다른 매장"})
+        self.assertEqual((buy.get("total_krw"), self.mag.price(buy)), (None, "£100"))
+        buy, _ = self.verify({"size_stock": "있음"})   # 값이 그대로면 총액도 그대로
+        self.assertEqual(buy["total_krw"], 191484)
+
+        _, errors = self.verify({"id": "2026-12-99", "price": 1}, {"price": "싸다", "tax": "몰라"})
         for part in ("2026-12-99", "숫자", "buy.tax"):
             self.assertIn(part, errors)
+
+    def test_close_crops_are_different_files(self):
+        mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
+        self.assertNotEqual(mag.photo("a", 60, (0, .28, 1, 1)), mag.photo("a", 60, (0, .285, 1, 1)))
 
 
 if __name__ == "__main__":

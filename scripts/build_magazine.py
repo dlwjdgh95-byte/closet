@@ -34,7 +34,9 @@ BUY_COLUMNS = ("id", "issue", "watch", "priority", "type", "brand", "product_nam
                "ships_to_korea")
 # 쇼핑 프로젝트가 확인해 돌려주는 표. 적힌 칸만 issue.json의 값을 대신합니다. size와 note는 쇼핑의 메모라 옮기지 않습니다.
 VERIFIED_FILE = "shopping_확인.csv"
-VERIFIED = ("shop", "url", "price", "currency", "shipping_krw", "tax", "duty_krw", "vat_krw", "total_krw", "size_stock", "ships_to_korea")
+VERIFIED = ("shop", "url", "list_price", "price", "currency", "price_krw", "shipping_krw", "tax", "duty_krw", "vat_krw", "total_krw", "size_stock",
+            "ships_to_korea")
+COSTS = ("shipping_krw", "duty_krw", "vat_krw", "total_krw")
 NUMBERS = ("list_price", "price", "price_krw", "shipping_krw", "duty_krw", "vat_krw", "total_krw")
 TAX = ("면세", "한도 초과", "판매가에 포함", "해당 없음")   # 해당 없음은 국내 상품
 SIGNS = {"GBP": "£", "EUR": "€", "USD": "$", "JPY": "¥"}
@@ -125,8 +127,8 @@ def check(issue, closet, folder):
             errors += [f"{c['id']}: {k} 누락" for k in CARD_KEYS if not c.get(k)]
             if c.get("cut") and c["cut"] not in cuts:
                 errors.append(f"{c['id']}: cut/{c['cut']}.webp 없음")
-            if c["buy"].get("currency") != "KRW" and not c["buy"].get("price_krw"):
-                errors.append(f"{c['id']}: buy.price_krw 누락 (해외 상품은 원화 값이 필요)")
+            if c["buy"].get("currency") != "KRW" and not (c["buy"].get("price_krw") or cost(c["buy"])):
+                errors.append(f"{c['id']}: buy.price_krw 누락 (해외 상품은 원화 값이나 총액이 필요)")
         for look in sec.get("looks", []):
             pieces = len(look["items"]) - bool(look.get("scarf"))
             slots = [slot_of[i] for i in look["items"] if i in slot_of]
@@ -156,14 +158,22 @@ def apply_verified(issue, path):
                         continue
                 if v != "":
                     new[k] = v
-            buy, old = c["buy"], dict(c["buy"])
+            if "currency" in new:
+                new["currency"] = new["currency"].upper()
+            buy = c["buy"]
+            moved = new.get("currency", buy["currency"]) != buy["currency"]
+            if moved and "price" not in new:
+                errors.append(f"{path.name}: {row['id']}의 통화가 {new['currency']}로 바뀌었는데 price가 없음")
+                continue
+            if moved or new.get("price", buy["price"]) != buy["price"] or new.get("shop", c["shop"]) != c["shop"]:
+                # 값이나 매장이 달라지면 옛 총액, 옛 통화로 셈한 값, 새 값보다 높지 않은 정가는 맞지 않습니다
+                old, buy = buy, {k: v for k, v in buy.items() if k not in COSTS + ("price_krw", "list_price")}
+                if not moved and old.get("price_krw"):
+                    buy["price_krw"] = round(old["price_krw"] * new.get("price", old["price"]) / old["price"])
+                if not moved and (old.get("list_price") or 0) > new.get("price", old["price"]) and "shop" not in new:
+                    buy["list_price"] = old["list_price"]
             c.update({k: new.pop(k) for k in ("shop", "url") if k in new})
-            buy.update(new)
-            if buy["currency"] != old["currency"]:   # 통화가 바뀌면 옛 통화의 정가와 환산한 값은 맞지 않습니다
-                buy.pop("list_price", None)
-                buy.pop("price_krw", None)
-            elif old.get("price_krw") and buy["price"] != old["price"]:
-                buy["price_krw"] = round(old["price_krw"] * buy["price"] / old["price"])
+            c["buy"] = {**buy, **new}
     return errors + check_products(issue)
 
 
@@ -199,7 +209,7 @@ class Magazine:
 
     def photo(self, name, width=1000, crop=None, alt="", cls="", eager=False):
         """raw/(큰 사진)이나 photo/의 사진 한 장. crop은 (왼, 위, 오른, 아래) 비율입니다."""
-        file = f"{name}{'_' + '_'.join(str(int(v * 100)) for v in crop) if crop else ''}_{width}.jpg"
+        file = f"{name}{'_' + '_'.join(str(round(v * 1000)) for v in crop) if crop else ''}_{width}.jpg"
         if file not in self.saved:
             im = ImageOps.exif_transpose(Image.open(find_photo(self.folder, name))).convert("RGBA")
             im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB")   # 투명한 배경은 흰색으로
@@ -248,7 +258,7 @@ class Magazine:
         """여러 벌을 받아 보기까지 드는 돈과, 모두 확인된 총액인지. 하나라도 모르면 상품값만 더합니다."""
         buys = [self.cards[i]["buy"] for i in ids]
         known = all(cost(b) for b in buys)
-        return man(sum(won(b) if known else won({**b, "total_krw": None}) for b in buys)), known
+        return man(sum(won(b) if known or not b.get("price_krw") else b["price_krw"] for b in buys)), known
 
     def rail(self, ids, pics, name):
         """옆으로 넘기는 상품 목록. pics는 {카드 id: 사진}."""
