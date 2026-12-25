@@ -110,16 +110,18 @@ class MagazineTest(unittest.TestCase):
         Image.new("RGB", (80, 100)).save(self.dir / "photo" / "a.jpg")
         Image.new("RGBA", (80, 100)).save(self.dir / "cut" / "knit.webp")
         top, bottom = (next(it["id"] for it in self.closet.items if it["slot"] == s and it.get("photo")) for s in ("top", "bottom"))
-        card = {"id": "k1", "short": "가", "brand": "A&B", "name": "<i>니트</i>", "feel": "반듯한", "text": "글", "price": "£1",
-                "size": "L", "mat": "울", "shop": "가게", "url": "https://example.com/?a=1&b=2", "cut": "knit", "sub": "a.jpg",
+        card = {"id": "k1", "brand": "A&B", "name": "<i>니트</i>", "feel": "반듯한", "text": "글", "size": "L", "mat": "울",
+                "shop": "가게", "url": "https://example.com/?a=1&b=2", "cut": "knit",
                 "buy": {"id": "2026-12-01", "type": "니트", "product_name": "Knit", "color": "Ecru", "size": ["L", "XL"],
-                        "price": 1, "currency": "GBP", "checked_on": "2026-12-25"}}
-        self.issue = {"title": "제목", "month": "2026-12", "issue": "12월호", "headline": ["한 줄", "두 줄"], "desc": "설명", "cover": "표지", "intro": "글",
-                      "notes": ["알림"], "cover_items": {"knit": "knit"},
-                      "sections": [{"id": "s1", "title": "니트", "verdict": "결론", "lede": "앞글", "why": "이유", "axis": ["왼", "오른"],
-                                    "wall": "#000", "on": "#fff", "cards": [card], "pick": "선택",
+                        "price": 100, "currency": "GBP", "checked_on": "2026-12-25", "price_krw": 170000, "tax": "한도 초과"}}
+        self.issue = {"title": "제목", "month": "2026-12", "desc": "설명", "notes": ["알림"],
+                      "sections": [{"id": "s1", "title": "니트", "cards": [card],
                                     "looks": [{"items": [top, bottom], "scarf": 0, "new": "새", "say": "말"},
                                               {"items": ["knit", top, bottom], "scarf": 1, "new": "새", "say": "말"}]}]}
+        (self.dir / "pages.py").write_text(
+            "def pages(m):\n"
+            "    return ['<h2>지면</h2>', m.rail(['k1'], {'k1': m.photo('a', 60, (0, 0, 1, .5), '사진')}, '니트'),\n"
+            "            m.looks('s1'), m.shots([('a', 'full', '설명')]), m.catalog(), m.total('k1')[0]]\n", encoding="utf-8")
 
     def test_builds_a_page_with_every_picture(self):
         (self.dir / "issue.json").write_text(json.dumps(self.issue), encoding="utf-8")
@@ -130,6 +132,7 @@ class MagazineTest(unittest.TestCase):
         self.assertNotIn("<i>니트</i>", page)
         self.assertIn('href="https://example.com/?a=1&amp;b=2"', page)
         self.assertIn('class="s"', page)
+        self.assertIn("면세 한도 초과", page)
         pictures = set(re.findall(r'src="(img/[^"]+)"', page))
         self.assertTrue(pictures)
         self.assertEqual([p for p in pictures if not (out / p).is_file()], [])
@@ -146,21 +149,104 @@ class MagazineTest(unittest.TestCase):
         Image.new("RGBA", (40, 40)).save(self.dir / "photo" / "clear.png")
         Image.new("RGB", (200, 100)).save(self.dir / "photo" / "side.jpg", exif=exif)
         mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
-        with Image.open(mag.out / mag.photo("clear.png", "c")) as im:
+
+        def saved(name):
+            return Image.open(mag.out / re.search(r'src="([^"]+)"', mag.photo(name)).group(1))
+        with saved("clear") as im:
             self.assertGreater(min(im.getpixel((5, 5))), 250)
-        with Image.open(mag.out / mag.photo("side.jpg", "s")) as im:
+        with saved("side") as im:
             self.assertEqual(im.size, (100, 200))
 
     def test_problems_are_named(self):
         card = self.issue["sections"][0]["cards"][0]
-        card.update(url="javascript:alert(1)", cut="없음", sub="없음.jpg")
+        card.update(url="javascript:alert(1)", cut="없음")
         self.issue["sections"][0]["looks"][0]["items"] = ["top-999"]
         self.issue["sections"][0]["looks"][1]["items"] = ["acc-006", "outer-016", "top-053", "bottom-038"]
         self.issue["sections"][0]["looks"][1]["scarf"] = 0
-        del card["buy"]["price"], self.issue["month"]
-        errors = "\n".join(self.mag.check(self.issue, self.closet, self.dir))
-        for part in ("https", "cut/없음.webp", "photo/없음.jpg", "top-999", "scarf", "buy.price", "month"):
+        card["buy"].update(shipping_krw="20만", tax="모름", 총액=1)
+        del card["buy"]["price"], card["buy"]["price_krw"], self.issue["month"]
+        (self.dir / "pages.py").unlink()
+        errors = "\n".join(self.mag.check_products(self.issue) + self.mag.check(self.issue, self.closet, self.dir))
+        for part in ("https", "cut/없음.webp", "top-999", "scarf", "buy.price ", "month", "buy.shipping_krw", "buy.tax", "총액",
+                     "pages.py", "buy.price_krw"):
             self.assertIn(part, errors)
+
+    def test_candidates_need_no_photos_or_prose(self):
+        """쇼핑에 먼저 보내는 후보 목록은 글과 사진이 없어도 만들어집니다."""
+        card = self.issue["sections"][0]["cards"][0]
+        for k in ("feel", "text", "size", "mat", "cut"):
+            del card[k]
+        del card["buy"]["price_krw"]
+        (self.dir / "pages.py").unlink()
+        (self.dir / "issue.json").write_text(json.dumps(self.issue), encoding="utf-8")
+        self.assertEqual(self.mag.main([str(self.dir), "--candidates"]), 0)
+        with open(self.dir / "products.csv", encoding="utf-8-sig", newline="") as f:
+            self.assertEqual([r["id"] for r in csv.DictReader(f)], ["2026-12-01"])
+
+    def test_verified_values_replace_ours(self):
+        """쇼핑이 확인한 값이 가격과 총액을 대신하고, 빈칸은 우리 값을 지우지 않습니다."""
+        (self.dir / "issue.json").write_text(json.dumps(self.issue), encoding="utf-8")
+        verified = self.dir / self.mag.VERIFIED_FILE
+        verified.write_text("id,price,currency,tax,total_krw,size_stock,note,url\n"
+                            "2026-12-01,90,GBP,한도 초과,\"234,000\",있음,쇼핑 메모,\n", encoding="utf-8")
+        out = self.dir.parent / "out"
+        self.assertEqual(self.mag.main([str(self.dir), str(out)]), 0)
+        page = (out / "index.html").read_text(encoding="utf-8")
+        for part in ("£90", "받아 보기까지 약 23만 원", "배송비와 예상 세금 포함", "https://example.com/"):
+            self.assertIn(part, page)
+        self.assertNotIn("면세 한도 초과", page)
+        with open(self.dir / "products.csv", encoding="utf-8-sig", newline="") as f:
+            row = next(csv.DictReader(f))
+        self.assertEqual((row["price"], row["total_krw"], row["size_stock"], row["price_krw"], row["note"]),
+                         ("90", "234000", "있음", "153000", ""))
+
+    def verify(self, *rows):
+        """rows는 {칸: 값}. 처음 값(£100, 정가 £200, 옛 총액)에서 시작해 상품과 문제 목록을 돌려줍니다."""
+        issue = json.loads(json.dumps(self.issue))
+        issue["sections"][0]["cards"][0]["buy"].update(list_price=200, total_krw=191484, shipping_krw=5000)
+        path = self.dir / self.mag.VERIFIED_FILE
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            out = csv.DictWriter(f, ["id", *self.mag.VERIFIED])
+            out.writeheader()
+            out.writerows({"id": "2026-12-01", **row} for row in rows)
+        errors = self.mag.apply_verified(issue, path)
+        return issue["sections"][0]["cards"][0]["buy"], "\n".join(errors + self.mag.check(issue, self.closet, self.dir))
+
+    def test_verified_values_never_mix_with_stale_ones(self):
+        buy, errors = self.verify({"price": 184800, "currency": "krw", "tax": "판매가에 포함"})   # 한국 판매가로 바뀜
+        self.assertEqual((errors, self.mag.price(buy), buy.get("price_krw"), buy.get("total_krw")), ("", "184,800원", None, None))
+        self.assertIn("배송비 별도", self.mag.due(buy))
+
+        buy, errors = self.verify({"price": 110, "currency": "EUR", "total_krw": 230000})   # 다른 외화
+        self.assertEqual((errors, buy["total_krw"]), ("", 230000))
+
+        _, errors = self.verify({"currency": "KRW"})   # 통화만 바뀌고 값이 없음
+        self.assertIn("price가 없음", errors)
+
+        buy, _ = self.verify({"price": 220})   # 할인이 끝남
+        self.assertEqual((self.mag.price(buy), buy.get("total_krw"), buy.get("shipping_krw"), buy["price_krw"]), ("£220", None, None, 374000))
+        buy, _ = self.verify({"price": 150, "shop": "가게"})   # 같은 매장 이름을 다시 적어도 정가는 남음
+        self.assertEqual(self.mag.price(buy), "£150 (정가 £200)")
+        buy, _ = self.verify({"shop": "다른 매장"})
+        self.assertEqual((buy.get("total_krw"), buy.get("tax"), self.mag.price(buy)), (None, None, "£100"))
+        buy, _ = self.verify({"size_stock": "있음"})   # 값이 그대로면 총액도 그대로
+        self.assertEqual(buy["total_krw"], 191484)
+
+        _, errors = self.verify({"id": "2026-12-99", "price": 1}, {"price": "싸다", "tax": "몰라"})
+        for part in ("2026-12-99", "숫자", "buy.tax"):
+            self.assertIn(part, errors)
+
+    def test_total_never_mixes_goods_and_delivered_prices(self):
+        card = self.issue["sections"][0]["cards"][0]
+        self.issue["sections"][0]["cards"].append({**card, "id": "k2", "buy": {
+            **card["buy"], "id": "2026-12-02", "price": 184800, "currency": "KRW", "total_krw": 250000}})
+        mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
+        self.assertEqual(mag.total("k1", "k2"), ("약 35만 원", False))
+        self.assertEqual(mag.total("k2"), ("약 25만 원", True))
+
+    def test_close_crops_are_different_files(self):
+        mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
+        self.assertNotEqual(mag.photo("a", 60, (0, .28, 1, 1)), mag.photo("a", 60, (0, .285, 1, 1)))
 
 
 if __name__ == "__main__":
