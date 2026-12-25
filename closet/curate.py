@@ -49,7 +49,7 @@ def check(closet, spec):
     moods = spec.get("mood_override")
     if moods is not None and (not isinstance(moods, list) or not moods or any(m not in closet.moods for m in moods)):
         errors.append(f"mood_override: moods.yaml의 무드 목록이어야 함 {moods}")
-    errors += _check_shape(spec, set())
+    errors += _check_shape(spec, {})
     return errors
 
 

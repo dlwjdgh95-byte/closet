@@ -63,7 +63,7 @@ class CurateTest(unittest.TestCase):
 
     def test_bad_specs_are_refused(self):
         for bad in ({}, {**KNIT, "slot": "hat"}, {**KNIT, "warmth": 9}, {**KNIT, "color": "ivory"},
-                    {**KNIT, "fabric": {"weave": "없는짜임"}}, {**KNIT, "brand": "없는브랜드"}, {**KNIT, "mood_override": "workwear"}, {**KNIT, "mood_override": ["없는무드"]},
+                    {**KNIT, "fabric": {"weave": "없는짜임"}}, {**KNIT, "brand": "없는브랜드"}, {**KNIT, "mood_override": "workwear"}, {**KNIT, "setup_with": "outer-001"}, {**KNIT, "mood_override": ["없는무드"]},
                     {**KNIT, "shape": {"length": "없는기장"}}, "니트"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 curate.new_item(self.closet, bad)
@@ -90,6 +90,9 @@ class FindProductsTest(unittest.TestCase):
             with mock.patch.object(find.urllib.request, "urlopen", side_effect=pages):
                 self.assertEqual(find.fetch("shop", Path(tmp)), (first, False))
             self.assertEqual(list(Path(tmp).iterdir()), [])
+            full = [io.BytesIO(json.dumps({"products": first}).encode()) for _ in range(find.PAGES)]
+            with mock.patch.object(find.urllib.request, "urlopen", side_effect=full):
+                self.assertFalse(find.fetch("shop", Path(tmp))[1])
             (Path(tmp) / "shop.json").write_text("{깨짐", encoding="utf-8")
             with mock.patch.object(find.urllib.request, "urlopen", side_effect=[io.BytesIO(b'{"products": []}')]):
                 self.assertEqual(find.fetch("shop", Path(tmp)), ([], True))
@@ -154,9 +157,9 @@ class MagazineTest(unittest.TestCase):
         self.issue["sections"][0]["looks"][0]["items"] = ["top-999"]
         self.issue["sections"][0]["looks"][1]["items"] = ["acc-006", "outer-016", "top-053", "bottom-038"]
         self.issue["sections"][0]["looks"][1]["scarf"] = 0
-        del card["buy"]["price"]
+        del card["buy"]["price"], self.issue["month"]
         errors = "\n".join(self.mag.check(self.issue, self.closet, self.dir))
-        for part in ("https", "cut/없음.webp", "photo/없음.jpg", "top-999", "scarf", "buy.price"):
+        for part in ("https", "cut/없음.webp", "photo/없음.jpg", "top-999", "scarf", "buy.price", "month"):
             self.assertIn(part, errors)
 
 

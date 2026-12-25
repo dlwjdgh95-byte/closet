@@ -38,6 +38,8 @@ def check(issue, closet, folder):
     errors, own, ids = [], {it["id"] for it in closet.items}, []
     slot_of = {it["id"]: it["slot"] for it in closet.items}
     cuts = {p.stem for p in (folder / "cut").glob("*.webp")}
+    if not issue.get("month"):
+        errors.append("month 누락")
     for sec in issue["sections"]:
         ids.append(sec["id"])
         for c in sec["cards"]:

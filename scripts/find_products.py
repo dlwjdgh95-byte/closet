@@ -42,6 +42,8 @@ def fetch(shop, cache):
         products += got
         if len(got) < 250:
             break
+    else:
+        return products, False    # 상품이 더 남았음
     part = saved.with_suffix(".part")
     part.write_text(json.dumps(products, ensure_ascii=False), encoding="utf-8")
     part.replace(saved)
@@ -70,6 +72,7 @@ def main(argv=None):
     p.add_argument("--shops", nargs="*", default=SHOPS, help="매장 주소. 생략하면 이 파일의 목록")
     p.add_argument("--cache", type=Path, default=Path("/tmp/shops"))
     args = p.parse_args(argv)
+    args.shops = list(dict.fromkeys(args.shops))
     args.cache.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(8) as pool:
         lists = dict(zip(args.shops, pool.map(lambda s: fetch(s, args.cache), args.shops)))
