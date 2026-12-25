@@ -62,9 +62,9 @@ def cost(buy):
     return buy.get("total_krw") or None
 
 
-def won(buy):
-    """아는 것 가운데 가장 정확한 원화 값: 총액, 없으면 상품값."""
-    return cost(buy) or (buy["price"] if buy["currency"] == "KRW" else buy["price_krw"])
+def goods(buy):
+    """원화 상품값. 원화로 셈한 값이 없는 외화 상품은 총액밖에 모릅니다."""
+    return buy["price"] if buy["currency"] == "KRW" else buy.get("price_krw") or cost(buy)
 
 
 def due(buy):
@@ -165,13 +165,17 @@ def apply_verified(issue, path):
             if moved and "price" not in new:
                 errors.append(f"{path.name}: {row['id']}의 통화가 {new['currency']}로 바뀌었는데 price가 없음")
                 continue
-            if moved or new.get("price", buy["price"]) != buy["price"] or new.get("shop", c["shop"]) != c["shop"]:
+            other_shop = new.get("shop", c["shop"]) != c["shop"]
+            if moved or other_shop or new.get("price", buy["price"]) != buy["price"]:
                 # 값이나 매장이 달라지면 옛 총액, 옛 통화로 셈한 값, 새 값보다 높지 않은 정가는 맞지 않습니다
-                old, buy = buy, {k: v for k, v in buy.items() if k not in COSTS + ("price_krw", "list_price")}
+                old, buy = buy, {k: v for k, v in buy.items() if k not in COSTS + ("price_krw", "list_price", "tax")}
                 if not moved and old.get("price_krw"):
                     buy["price_krw"] = round(old["price_krw"] * new.get("price", old["price"]) / old["price"])
-                if not moved and (old.get("list_price") or 0) > new.get("price", old["price"]) and "shop" not in new:
+                if not moved and (old.get("list_price") or 0) > new.get("price", old["price"]) and not other_shop:
                     buy["list_price"] = old["list_price"]
+                if other_shop:
+                    for k in ("size_stock", "size_in_stock", "ships_to_korea"):
+                        buy.pop(k, None)
             c.update({k: new.pop(k) for k in ("shop", "url") if k in new})
             c["buy"] = {**buy, **new}
     return errors + check_products(issue)
@@ -258,7 +262,7 @@ class Magazine:
         """여러 벌을 받아 보기까지 드는 돈과, 모두 확인된 총액인지. 하나라도 모르면 상품값만 더합니다."""
         buys = [self.cards[i]["buy"] for i in ids]
         known = all(cost(b) for b in buys)
-        return man(sum(won(b) if known or not b.get("price_krw") else b["price_krw"] for b in buys)), known
+        return man(sum(cost(b) if known else goods(b) for b in buys)), known
 
     def rail(self, ids, pics, name):
         """옆으로 넘기는 상품 목록. pics는 {카드 id: 사진}."""

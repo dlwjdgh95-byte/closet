@@ -225,16 +225,24 @@ class MagazineTest(unittest.TestCase):
 
         buy, _ = self.verify({"price": 220})   # 할인이 끝남
         self.assertEqual((self.mag.price(buy), buy.get("total_krw"), buy.get("shipping_krw"), buy["price_krw"]), ("£220", None, None, 374000))
-        buy, _ = self.verify({"price": 150})
+        buy, _ = self.verify({"price": 150, "shop": "가게"})   # 같은 매장 이름을 다시 적어도 정가는 남음
         self.assertEqual(self.mag.price(buy), "£150 (정가 £200)")
         buy, _ = self.verify({"shop": "다른 매장"})
-        self.assertEqual((buy.get("total_krw"), self.mag.price(buy)), (None, "£100"))
+        self.assertEqual((buy.get("total_krw"), buy.get("tax"), self.mag.price(buy)), (None, None, "£100"))
         buy, _ = self.verify({"size_stock": "있음"})   # 값이 그대로면 총액도 그대로
         self.assertEqual(buy["total_krw"], 191484)
 
         _, errors = self.verify({"id": "2026-12-99", "price": 1}, {"price": "싸다", "tax": "몰라"})
         for part in ("2026-12-99", "숫자", "buy.tax"):
             self.assertIn(part, errors)
+
+    def test_total_never_mixes_goods_and_delivered_prices(self):
+        card = self.issue["sections"][0]["cards"][0]
+        self.issue["sections"][0]["cards"].append({**card, "id": "k2", "buy": {
+            **card["buy"], "id": "2026-12-02", "price": 184800, "currency": "KRW", "total_krw": 250000}})
+        mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
+        self.assertEqual(mag.total("k1", "k2"), ("약 35만 원", False))
+        self.assertEqual(mag.total("k2"), ("약 25만 원", True))
 
     def test_close_crops_are_different_files(self):
         mag = self.mag.Magazine(self.issue, self.closet, self.dir, self.dir.parent / "out")
