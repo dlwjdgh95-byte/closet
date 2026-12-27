@@ -63,6 +63,13 @@ class RecommendTest(unittest.TestCase):
                 picked = {it["id"] for items in cands.values() for it in items}
                 self.assertFalse(picked & set(small))
 
+    def test_items_on_hold_are_never_candidates(self):
+        held = dict(self.by_id["bottom-049"], on_hold="수선 전")
+        closet = replace(self.closet, items=[held if it["id"] == "bottom-049" else it for it in self.closet.items])
+        for before, after in ((self.closet, False), (closet, True)):
+            ids = {it["id"] for it in candidates(before, Context("commute", 6))["bottom"]}
+            self.assertEqual("bottom-049" not in ids, after)
+
     def test_tight_items_stay_candidates(self):
         closet = self.with_fits_now(**{"bottom-049": "tight"})
         cands = candidates(closet, Context("commute", 6))

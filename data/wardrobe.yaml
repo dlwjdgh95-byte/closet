@@ -3056,6 +3056,7 @@ items:
     color: { primary: black, tone: dark }
     formality: 3
     fit: relaxed
+    on_hold: 주머니 리벳 수선 전 (사용자 12-27, 달고 나면 이 칸을 지움)
     shape: { rise: mid, waist: belted }
     warmth: 4
     pattern: solid

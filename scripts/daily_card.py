@@ -682,7 +682,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         # 몸에 맞지만 오늘 날씨에 맞는 조합이 없는 옷. 찾을 때만 이름을 보여 줌("왜 없지?"가 되지 않게)
         "resting": [{"brand": item(it)["brand"], "name": it["name"], **found_by(it)} for it in closet.items
                     if picker and it["slot"] in BY_ITEM_SLOTS and it["id"] not in picker
-                    and it.get("fits_now") != "too_small"],
+                    and not data.out_of_use(it)],
         "fall": wx.fall_word(weather, rain_probability),
         "recommend": daily_settings(closet.scoring)["recommend_on_page"],
         "date": date.isoformat(),
