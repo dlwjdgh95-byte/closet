@@ -101,7 +101,7 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(self.by_id["acc-001"]["moods"], ["minimal"])            # 브랜드 없음
 
     def test_shape_defaults_by_category(self):
-        knit = next(it for it in self.closet.items if it["category"] == "knit")
+        knit = next(it for it in self.closet.items if it["category"] == "knit" and not it.get("shape"))
         self.assertEqual(data.shape(knit)["hem"], "rib")
         self.assertEqual(data.shape(self.by_id["bottom-018"])["waist"], "elastic")   # ymc 알바
         self.assertEqual(data.shape(self.by_id["top-023"])["length"], "long")        # 사진으로 정한 값

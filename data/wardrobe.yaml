@@ -1769,6 +1769,35 @@ items:
       unverified: [made_in]
     notes: '생산국 라벨 미확인. 포멀·핏·보온도는 사진 기준 추정. 사진은 온라인 상품 사진(sonofastag.com).'
 
+  - id: top-064
+    name: 네이비 스트라이프 럭비 니트
+    slot: top
+    category: knit
+    brand: ymc
+    color: { primary: navy, secondary: ivory, tone: medium }
+    formality: 3
+    fit: oversized
+    fits_now: unchecked
+    shape: { neck: collar }
+    warmth: 2
+    pattern: stripe
+    material: wool
+    fabric: { weave: knit_fine, weight: 1 }
+    photo: clothes/top-064.webp
+    label:
+      size: L
+      model: Up And Under
+      code: P8UAF10
+      composition:
+        shell: { wool: 100 }
+      made_in: 중국
+      care: [찬물 손세탁, 단독 세탁·단독 건조, 뒤집어서 세탁·건조, 표백 금지, 건조기 금지, 저온 다림질, 드라이클리닝 P, 뉘어서 건조, 젖은 상태에서 형태 잡기]
+    source:
+      photo: online
+      label: label
+      unverified: [model, code]
+    notes: '네이비·에크루 넓은 가로줄에 흰 면 포플린 카라, 숨은 단추 여밈, 옆트임. 모델명과 품번은 라벨에 없어 같은 디자인의 온라인 상품(YMC Up And Under Merino Wool Shirt, Ecru/Navy) 기준. 핏 oversized도 상품 설명 기준. 포멀·보온도는 추정. 사진은 온라인 상품 사진(garmentory.com).'
+
   - id: top-063
     name: 수그덴 하프집 스웨트셔츠
     slot: top
