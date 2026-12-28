@@ -37,7 +37,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 from closet import data, degrees, dress  # noqa: E402
 from closet import presets as ps  # noqa: E402
@@ -66,8 +65,6 @@ def daily_settings(scoring):
 _DAILY = daily_settings(data._read(data.DATA_DIR, "scoring.yaml"))
 HISTORY_DAYS = _DAILY["history_days"]        # 최근 며칠 추천한 옷을 미룰지 (가까운 날일수록 더 미룸)
 SKIP_DAYS = _DAILY["skip_days"]              # 어제 카드에 나온 옷은 아예 빼고 고름 (옷이 모자랄 때만 풂)
-LAYERED_SHARE = _DAILY["layered_share"]      # 겹쳐 입는 코디(아우터 안 한 겹·니트 안 셔츠)는 카드의 이 비율까지(최소 1개)
-ACC_MAX = _DAILY["accessory_max"]            # 같은 머플러는 하루 카드에 이만큼까지
 KEEP_DAYS = _DAILY["keep_days"]
 PRUNE_DAYS = _DAILY["prune_days"]          # 이보다 오래된 날짜별 파일(코디 JSON·알림·카드)은 지움. 0이면 안 지움
 VARIED_SLOTS = ("outer", "mid", "top", "inner", "bottom")
@@ -654,7 +651,7 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
     def item(it):
         brand = closet.brands.get(it.get("brand"), {}).get("name", it.get("brand", ""))
         return {"id": it["id"], "brand": brand, "name": it["name"], "photo": it.get("photo"),
-                "kind": kind(it), "sample": not it.get("photo")}
+                "kind": kind(it)}
 
     def feels(o):
         return {"verdict": degrees.verdict(table, o, outside), "note": degrees.tip(table, o, outside)}
@@ -675,7 +672,6 @@ def to_json(closet, date, weather, rows, rain_probability=50, repeated=0, reused
         "worn": sorted(i for i, n in (worn or {}).items() if n == 1),     # 어제 입은 옷(페이지에 '어제 입음' 표시)
         "spotlight": spot,                     # 오늘의 한 벌(페이지 맨 위에 하나만 제안). 없으면 None
         "source": source,                      # preset: 미리 만든 프리셋에서 꺼냄 / live: 그 자리에서 조합
-        "min_score": round(ps.item_min_score(closet) * 100),
         "by_item": {item_id: [short(r) for r in rs] for item_id, rs in picker.items()},
         "catalog": {i: {**item(it), "slot": it["slot"], "group": group(it), **found_by(it)}
                     for i, it in shown.items()},
@@ -898,7 +894,7 @@ PICKER_JS = """
   // 고른 것은 바로 브라우저에 적고 페이지 db로 보냅니다. db가 늦게 열리거나 한 번 실패해도 want에 남겨 두었다가 다시 보냅니다
   var want=null,busy=false,late=null,lost=mine.querySelector('.unsaved');
   function local(p,sent){try{if(p)localStorage.setItem(LS,JSON.stringify({pick:p,sent:!!sent}));else localStorage.removeItem(LS)}catch(e){}}
-  function read(){try{var v=JSON.parse(localStorage.getItem(LS));return v&&(v.pick?v:v.items?{pick:v,sent:false}:null)}catch(e){return null}}
+  function read(){try{var v=JSON.parse(localStorage.getItem(LS));return v&&v.pick?v:null}catch(e){return null}}
   function keep(p){want={pick:p};lost.hidden=true;clearTimeout(late);late=setTimeout(function(){lost.hidden=!want},10000);send()}
   function send(){
     if(!store||!want||busy)return;

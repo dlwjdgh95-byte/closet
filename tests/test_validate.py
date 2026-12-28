@@ -224,13 +224,10 @@ class LabelsTest(unittest.TestCase):
                     for word in ("넣어 입기", "빼서 입기", "넣어서만 입어요"):
                         self.assertNotIn(word, text, f"{path}: {word}")
 
-    def test_kind_and_tag(self):
+    def test_kind(self):
         from closet import labels
-        brands = {"aspesi": {"name": "aspesi"}}
         self.assertEqual(labels.kind({"category": "jacket"}), "자켓")
         self.assertEqual(labels.kind({"category": "unknown"}), "unknown")
-        self.assertEqual(labels.tag({"category": "jacket", "brand": "aspesi"}, brands), "자켓: aspesi")
-        self.assertEqual(labels.tag({"category": "cap"}, brands), "모자")
 
 
 class CliAndSyncTest(unittest.TestCase):

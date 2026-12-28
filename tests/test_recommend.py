@@ -2,7 +2,7 @@
 import unittest
 from dataclasses import replace
 
-from closet import data, llm, weather
+from closet import data, llm
 from closet.recommend import (BULKY_MIDS, CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates, easy_ok,
                               layered_warmth, mood_relation, pick_varied, recommend, score_color,
                               score_fabric, score_fit, score_formality, score_outfit, target_warmth, tuck_style,

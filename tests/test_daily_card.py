@@ -44,9 +44,8 @@ class PlanTest(unittest.TestCase):
 
     def test_daily_constants_come_from_scoring_yaml(self):
         daily = data.load().scoring["daily"]
-        self.assertEqual((dc.HISTORY_DAYS, dc.SKIP_DAYS, dc.LAYERED_SHARE, dc.ACC_MAX, dc.KEEP_DAYS),
-                         (daily["history_days"], daily["skip_days"], daily["layered_share"],
-                          daily["accessory_max"], daily["keep_days"]))
+        self.assertEqual((dc.HISTORY_DAYS, dc.SKIP_DAYS, dc.KEEP_DAYS),
+                         (daily["history_days"], daily["skip_days"], daily["keep_days"]))
         self.assertEqual(dc.TODAY_WEIGHT, dc.HISTORY_DAYS + 2)
         closet = data.load()
         closet.scoring["daily"]["layered_share"] = 0.2
@@ -145,7 +144,7 @@ class PickTest(unittest.TestCase):
                    {"day_feel": 1, "night_feel": -6, "day_rain": 0, "night_rain": 0}):
             rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
             self.assertEqual(len(rows), 5)
-            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), max(1, int(5 * dc.LAYERED_SHARE)))
+            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), dc.max_layered(self.closet, 5))
 
     def test_yesterdays_clothes_are_skipped(self):
         history, wx = [], {"day_feel": 8, "night_feel": 3, "day_rain": 0, "night_rain": 0}

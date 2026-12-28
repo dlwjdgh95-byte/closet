@@ -65,11 +65,3 @@ DEGREE = "℃"
 def kind(item):
     """옷 종류의 한글 이름. 사전에 없으면 category 그대로."""
     return KIND.get(item.get("category"), item.get("category", ""))
-
-
-def tag(item, brands):
-    """옷 꼬리표: "종류: 브랜드" (브랜드 이름은 brands.yaml의 name 그대로). 브랜드가 없으면 종류만."""
-    brand = item.get("brand")
-    if not brand:
-        return kind(item)
-    return f"{kind(item)}: {brands.get(brand, {}).get('name', brand)}"

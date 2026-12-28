@@ -53,11 +53,10 @@ def build():
                     "items": {slot: it["id"] for slot, it in o.items.items()},
                 } for o in outfits]
                 used |= {it["id"] for o in outfits for it in o.items.values()}
-    keep = ("name", "slot", "category", "brand", "color", "pattern", "fit", "material", "photo")
+    keep = ("name", "category", "brand", "photo")
     payload = {
         "tpo": {k: v["label"] for k, v in closet.tpo.items()},
         "warmth_by_temp": closet.scoring["warmth_by_temp"],
-        "colors": {k: {"label": v["label"], "hex": v["hex"]} for k, v in closet.colors.items()},
         "labels": {"kind": KIND},          # 낱말은 closet/labels.py 한 곳에서만 정의합니다
         "brands": {k: v["name"] for k, v in closet.brands.items()},
         "items": {it["id"]: {k: it[k] for k in keep if k in it}
