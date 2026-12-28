@@ -5,9 +5,7 @@ from dataclasses import dataclass, field
 from itertools import combinations, product
 
 from .data import _LONG_OUTERS, fabric, is_mid, is_sample, shape
-from .labels import TUCK_LABELS
 
-CORE_SLOTS = ("outer", "top", "bottom", "shoes")
 # 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·이너 다운·블레이저), inner는 니트 안 셔츠
 SCORED_SLOTS = ("outer", "mid", "top", "bottom", "shoes")
 SHOWN_SLOTS = ("outer", "mid", "top", "inner", "bottom", "shoes", "accessory")
@@ -151,7 +149,7 @@ def layered_warmth(closet, layers, mid=None):
     thick = cfg.get("thick")
     extra = max(0, sum(1 for w in layers if w >= thick) - 1) if thick else 0
     if thick and mid is not None and mid < thick:    # 아우터 안에 받쳐 입은 얇은 겉옷(나일론 자켓·얇은 베스트)도 한 겹
-        extra += cfg.get("thin_mid", 0)
+        extra += cfg["thin_mid"]
     return max(layers) + extra
 
 
@@ -203,7 +201,7 @@ def upper_units(closet, ctx):
     out_lo, out_hi = target + tol["outer"][0], target + tol["outer"][1]
 
     tops = [(t, False, t["warmth"]) for t in pool.get("top", []) if t["warmth"] <= top_hi]
-    if cfg.get("inner_shirt") and target >= cfg.get("inner_from", 3):
+    if cfg.get("inner_shirt") and target >= cfg["inner_from"]:
         for t in pool.get("top", []):
             w = min(5, t["warmth"] + 1)
             if top_lo <= w <= top_hi and any(can_take_inner(t, s) for s in pool.get("top", [])):
@@ -212,7 +210,7 @@ def upper_units(closet, ctx):
     need_sleeves = target >= closet.scoring["outer"]["required_from"]   # 추운 날 베스트만 걸치는 조합은 뺌
     outers = [(o, None) for o in outer_options(closet, ctx, cands.get("outer", []))
               if not (o and need_sleeves and o["category"] == "vest") and not (o and o.get("mid_only"))]
-    if cfg.get("mid") and target >= cfg.get("mid_from", 4):
+    if cfg.get("mid") and target >= cfg["mid_from"]:
         for o in pool.get("outer", []):
             for m in pool.get("outer", []):
                 if can_go_under(closet, o, m) and not o.get("mid_only") and \
@@ -221,7 +219,7 @@ def upper_units(closet, ctx):
                     outers.append((o, m))
 
     groups = {}
-    four = cfg.get("four_layers", False)
+    four = cfg.get("four_layers")
     top_from = _warmth_row(closet, ctx.temp).get("top_from", 0)   # 추운 날 셔츠 한 장만 입는 조합은 뺌
     for (o, m), (t, inner, tw) in product(outers, tops):
         if max(tw, m["warmth"] if m else 0) < top_lo:    # 아우터 안이 너무 얇음
@@ -252,7 +250,7 @@ def pick_inner(closet, outfit, shirts, used):
         pattern = 1.0 if s["pattern"] == "solid" else 0.9 if patterned == 0 else 0.3
         formality = max(0.0, 1 - abs(s["formality"] - top["formality"]) / 2)
         score = 0.4 * contrast + 0.3 * harmony + 0.15 * pattern + 0.15 * formality
-        score -= 0.15 * min(used[s["id"]], 3) + (closet.scoring.get("tight_penalty", 0.05) if s.get("fits_now") == "tight" else 0)
+        score -= 0.15 * min(used[s["id"]], 3) + (closet.scoring["tight_penalty"] if s.get("fits_now") == "tight" else 0)
         if best_score is None or score > best_score:
             best, best_score = s, score
     return best
@@ -287,16 +285,16 @@ def score_color(closet, core):
             c = it["color"].get(key)
             if c and not closet.colors[c]["neutral"]:
                 families.setdefault(closet.colors[c].get("family", c), c)
-    cfg = closet.scoring.get("color") or {}
+    cfg = closet.scoring["color"]
     n = len(families)
     points = ", ".join(_label(closet, c) for c in families.values())
-    palette = _step(cfg.get("palette", (1.0, 1.0, 0.5, 0.2)), n)
+    palette = _step(cfg["palette"], n)
     why = ("기본색으로만 구성" if n == 0 else f"기본색 바탕에 포인트 색 하나({points})" if n == 1
            else f"유채색이 두 계열({points})" if n == 2 else f"유채색이 너무 많음({points})")
 
     by_slot = _roles(core)
     top, bottom, outer = by_slot["top"], by_slot["bottom"], by_slot.get("outer")
-    levels = cfg.get("contrast", (1.0, 0.9, 0.8))
+    levels = cfg["contrast"]
     if top["color"]["tone"] != bottom["color"]["tone"]:
         contrast = levels[0]
         why += ", 위아래 명암 대비"
@@ -307,31 +305,31 @@ def score_color(closet, core):
         why += ", 톤온톤"
 
     patterned = sum(1 for it in core if it["pattern"] != "solid")
-    pattern = _step(cfg.get("pattern", (1.0, 1.0, 0.4, 0.1)), patterned)
+    pattern = _step(cfg["pattern"], patterned)
     if patterned >= 2:
         why += f", 패턴 {patterned}개가 겹침"
     return 0.5 * palette + 0.3 * contrast + 0.2 * pattern, why
 
 
 def score_formality(closet, core, tpo):
-    cfg = closet.scoring.get("formality") or {}
+    cfg = closet.scoring["formality"]
     levels = [it["formality"] for it in core]
     spread = max(levels) - min(levels)
     bottom_item = _roles(core)["bottom"]
     bottom = bottom_item["formality"]
     upper = max(it["formality"] for it in core if it is not bottom_item)
     if spread <= 1:
-        consistency, why = _step(cfg.get("even", (1.0, 0.95)), spread), "격식이 고름"
+        consistency, why = _step(cfg["even"], spread), "격식이 고름"
     elif spread == 2 and bottom < max(levels):
         # 윗옷이 더 차려입은 쪽(자켓에 편한 바지). 격식을 일부러 섞는 드레스 다운으로 봅니다.
-        consistency, why = cfg.get("dress_down", 0.85), f"격식을 섞음({min(levels)}~{max(levels)}, 윗옷이 단정)"
+        consistency, why = cfg["dress_down"], f"격식을 섞음({min(levels)}~{max(levels)}, 윗옷이 단정)"
     elif spread == 2 and upper == max(levels):
         # 바지와 윗옷 한 벌이 함께 단정하고 나머지만 편한 옷(코트·블레이저에 슬랙스, 안에 캐주얼 셔츠). 이것도 드레스 다운입니다.
-        consistency, why = cfg.get("dress_down", 0.85), f"격식을 섞음({min(levels)}~{max(levels)}, 윗옷과 바지가 함께 단정)"
+        consistency, why = cfg["dress_down"], f"격식을 섞음({min(levels)}~{max(levels)}, 윗옷과 바지가 함께 단정)"
     elif spread == 2:
-        consistency, why = cfg.get("dressy_bottom", 0.8), f"격식을 섞음({min(levels)}~{max(levels)}, 바지만 단정)"
+        consistency, why = cfg["dressy_bottom"], f"격식을 섞음({min(levels)}~{max(levels)}, 바지만 단정)"
     else:
-        consistency, why = cfg.get("far", 0.0), f"격식 차이가 큼({min(levels)}~{max(levels)})"
+        consistency, why = cfg["far"], f"격식 차이가 큼({min(levels)}~{max(levels)})"
     mean = sum(levels) / len(levels)
     spec = closet.tpo[tpo]
     target = spec.get("target", sum(spec["formality"]) / 2)
@@ -339,8 +337,8 @@ def score_formality(closet, core, tpo):
     return 0.7 * consistency + 0.3 * closeness, f"{why}, 평균 {mean:.1f}"
 
 
-SAME_FIT = {"slim": (0.6, "위아래 모두 슬림"), "regular": (0.9, "위아래 모두 레귤러"),
-            "relaxed": (1.0, "위아래 모두 여유 있는 핏"), "oversized": (0.6, "위아래 모두 오버핏")}
+SAME_FIT = {"slim": "위아래 모두 슬림", "regular": "위아래 모두 레귤러",
+            "relaxed": "위아래 모두 여유 있는 핏", "oversized": "위아래 모두 오버핏"}
 
 
 def proportion(by_slot, tuck, cfg):
@@ -352,32 +350,32 @@ def proportion(by_slot, tuck, cfg):
         outer = None
     t, b = shape(top), shape(bottom)
     if tuck == "tucked" and b["waist"] != "belted":
-        return cfg.get("tucked_elastic", 0.4), "밴딩 허리에 넣입"
+        return cfg["tucked_elastic"], "밴딩 허리에 넣입"
     if tuck == "untucked" and t["length"] == "long" and t["hem"] != "rib" \
             and not (outer and shape(outer)["length"] == "long"):   # 립 밑단 니트·맨투맨은 길어도 빼입는 옷
-        return cfg.get("long_untucked", 0.4), "긴 상의를 빼입"
+        return cfg["long_untucked"], "긴 상의를 빼입"
     waist_shown = tuck == "tucked" or t["length"] == "short" or (outer and shape(outer)["length"] == "cropped")
     if b["rise"] == "high" and waist_shown:
-        return cfg.get("high_waist", 1.0), "허리선이 높아 비율이 좋음"
-    return cfg.get("plain", 0.9), ""
+        return cfg["high_waist"], "허리선이 높아 비율이 좋음"
+    return cfg["plain"], ""
 
 
-def score_fit(core, tuck=None, cfg=None):
+def score_fit(closet, core, tuck=None):
     """위아래 품의 균형에, 넣입/빼입이 정해져 있으면(tuck) 기장·밑위가 만드는 비율을 더합니다."""
-    cfg = cfg or {}
+    cfg = closet.scoring["fit"]
     by_slot = _roles(core)
     top, bottom = FIT_WIDTH[by_slot["top"]["fit"]], FIT_WIDTH[by_slot["bottom"]["fit"]]
     diff = abs(top - bottom)
     if diff:
-        score = _step(cfg.get("apart", (1.0, 0.9, 0.7)), diff - 1)
+        score = _step(cfg["apart"], diff - 1)
         why = "위아래 실루엣 차이가 큼" if diff == 3 else \
             "상의가 여유 있고 하의가 정돈됨" if top > bottom else "상의가 단정하고 하의가 여유 있음"
     else:
         name = by_slot["top"]["fit"]
-        score, why = (cfg.get("same") or {}).get(name, SAME_FIT[name][0]), SAME_FIT[name][1]
+        score, why = cfg["same"][name], SAME_FIT[name]
     ratio = proportion(by_slot, tuck, cfg)
     if ratio:
-        w = cfg.get("proportion_weight", 0.4)
+        w = cfg["proportion_weight"]
         score = (1 - w) * score + w * ratio[0]
         why += f", {ratio[1]}" if ratio[1] else ""
     over = [FIT_WIDTH[by_slot[s]["fit"]] for s in ("outer", "mid") if s in by_slot]
@@ -399,17 +397,17 @@ def fabric_pairs(by_slot):
 
 def score_fabric(closet, core):
     """소재: 맞닿는 옷끼리 표면과 조직 크기가 다르면 좋고, 셋업이 아닌데 위아래가 같은 소재면 유니폼처럼 보여 깎습니다."""
-    cfg = closet.scoring.get("fabric") or {}
+    cfg = closet.scoring["fabric"]
     by_slot = _roles(core)
     seen = [(by_slot[s], fabric(by_slot[s], closet.fabrics)) for s in ("outer", "mid", "top", "bottom") if s in by_slot]
     known = {it["id"]: f for it, f in seen if f}
     pairs = [(known[a["id"]], known[b["id"]]) for a, b in fabric_pairs(by_slot) if a["id"] in known and b["id"] in known]
     if len(known) < 2:
-        return cfg.get("unknown", 0.85), "소재 정보 없음"
+        return cfg["unknown"], "소재 정보 없음"
     if not pairs:                                      # 셋업 위아래만 입은 경우
         return 1.0, "셋업"
     # 한 쌍마다 표면·조직 크기 중 다른 것의 수(0~2)로 단계를 정하고, 모든 쌍을 평균합니다.
-    steps = cfg.get("contrast", (0.85, 0.95, 1.0))
+    steps = cfg["contrast"]
     levels = [(a["surface"] != b["surface"]) + (a["scale"] != b["scale"]) for a, b in pairs]
     score = sum(_step(steps, n) for n in levels) / len(levels)
     flat = levels.count(0)
@@ -422,9 +420,9 @@ def score_fabric(closet, core):
         if it.get("setup_with") == bottom["id"] or bottom.get("setup_with") == it["id"]:
             continue                                   # 셋업은 같은 소재가 의도
         if it["color"]["primary"] == bottom["color"]["primary"]:
-            return min(score, cfg.get("same_weave_same_colour", 0.3)), f"셋업이 아닌데 위아래가 같은 색 {fb['label']}"
+            return min(score, cfg["same_weave_same_colour"]), f"셋업이 아닌데 위아래가 같은 색 {fb['label']}"
         if f["surface"] != "smooth":
-            score, why = min(score, cfg.get("same_weave", 0.6)), f"위아래가 같은 소재({fb['label']})"
+            score, why = min(score, cfg["same_weave"]), f"위아래가 같은 소재({fb['label']})"
     return score, why
 
 
@@ -492,7 +490,7 @@ def score_outfit(closet, ctx, outfit, cache=None):
     parts = {
         "color": score_color(closet, core),
         "formality": score_formality(closet, core, ctx.tpo),
-        "fit": score_fit(core, tuck[0], closet.scoring.get("fit")),
+        "fit": score_fit(closet, core, tuck[0]),
         "fabric": score_fabric(closet, core),
         "mood": score_mood(closet, core, cache),
     }
@@ -504,7 +502,7 @@ def score_outfit(closet, ctx, outfit, cache=None):
     # 끼는 옷(fits_now: tight)은 한 벌마다 점수를 조금 깎습니다. 편한 옷이 먼저 나오고, 대안이 없을 때만 올라옵니다.
     tight = [it for it in core if it.get("fits_now") == "tight"]
     if tight:
-        total -= closet.scoring.get("tight_penalty", 0.05) * len(tight)
+        total -= closet.scoring["tight_penalty"] * len(tight)
         outfit.reasons["fits_now"] = "끼는 옷: " + ", ".join(it["name"] for it in tight)
     outfit.total = round(max(total, 0.0), 4)
     outfit.weather_gap, outfit.reasons["weather"] = weather_fit(closet, outfit, ctx.temp)
@@ -646,11 +644,11 @@ def recommend(closet, ctx, n=3, avoid=(), must=None):
                       if (kept := [u for u in units if any(x and x["id"] == must for x in u[:3])])}
         else:
             return []
-    margin = closet.scoring.get("variety_margin", 0.03)
+    margin = closet.scoring["variety_margin"]
     # 샘플 신발은 실제 신발이 아니라서 점수에 넣지 않습니다. 실제 신발이 없으면 코디를 고른 뒤 어울리는 것을 붙입니다.
     # 신발이 하나도 없으면(실제 옷만 쓸 때) 신발 없는 코디를 만듭니다.
     shoes_all = cands.get("shoes", [])
-    if not closet.scoring.get("score_sample_shoes", False):
+    if not closet.scoring["score_sample_shoes"]:
         shoes_all = [s for s in shoes_all if not is_sample(s)]
     spare = [] if shoes_all else cands.get("shoes", [])
     outfits, picked, cache = [], [], {}

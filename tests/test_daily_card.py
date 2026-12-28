@@ -10,7 +10,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from closet import data
+from closet import choose, data, labels, records, today, weather
+from closet import presets as ps
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("daily_card", ROOT / "scripts" / "daily_card.py")
@@ -24,33 +25,33 @@ WX = {"day_feel": 11, "night_feel": 4, "day_rain": 49, "night_rain": 50}
 
 class PlanTest(unittest.TestCase):
     def test_weekday_split_and_temps(self):
-        rows = dc.plan(MON, WX, split=FIVE)
+        rows = choose.plan(MON, WX, split=FIVE)
         self.assertEqual(rows[0][2:], (7.5, True))       # 출퇴근: 낮·밤 평균, 낮 49%·밤 50% → 하나라도 50%면 비
         self.assertEqual(rows[1][2:], (4, True))         # 평일 저녁 모임: 밤 체감, 밤 50%는 비
 
     def test_two_outfits_a_day(self):
-        mon, tue = dc.plan(MON, WX), dc.plan(MON + dt.timedelta(days=1), WX)
+        mon, tue = choose.plan(MON, WX), choose.plan(MON + dt.timedelta(days=1), WX)
         self.assertEqual([n for _, n, *_ in mon], [1, 1])
         self.assertEqual(mon[0][0], "commute")
         self.assertEqual({mon[1][0], tue[1][0]}, {"social", "date"})      # 저녁 약속은 하루씩 번갈아
-        sat = dc.plan(SAT, WX)
+        sat = choose.plan(SAT, WX)
         self.assertEqual([(t, n) for t, n, *_ in sat], [("social", 1), ("date", 1)])
         self.assertEqual(sat[0][2:], (7.5, True))
 
     def test_weekday_commute_rains_when_only_the_night_does(self):
         wx = {"day_feel": 11, "night_feel": 4, "day_rain": 30, "night_rain": 80}
-        self.assertEqual(dc.plan(MON, wx, split=FIVE)[0][2:], (7.5, True))
-        self.assertEqual(dc.plan(MON, dict(wx, night_rain=20), split=FIVE)[0][2:], (7.5, False))
+        self.assertEqual(choose.plan(MON, wx, split=FIVE)[0][2:], (7.5, True))
+        self.assertEqual(choose.plan(MON, dict(wx, night_rain=20), split=FIVE)[0][2:], (7.5, False))
 
     def test_daily_constants_come_from_scoring_yaml(self):
         daily = data.load().scoring["daily"]
-        self.assertEqual((dc.HISTORY_DAYS, dc.SKIP_DAYS, dc.KEEP_DAYS),
+        self.assertEqual((records.HISTORY_DAYS, records.SKIP_DAYS, records.KEEP_DAYS),
                          (daily["history_days"], daily["skip_days"], daily["keep_days"]))
-        self.assertEqual(dc.TODAY_WEIGHT, dc.HISTORY_DAYS + 2)
+        self.assertEqual(choose.TODAY_WEIGHT, records.HISTORY_DAYS + 2)
         closet = data.load()
         closet.scoring["daily"]["layered_share"] = 0.2
-        self.assertEqual(dc.max_layered(closet, 5), 1)
-        self.assertEqual(dc.max_layered(closet, 10), 2)
+        self.assertEqual(choose.max_layered(closet, 5), 1)
+        self.assertEqual(choose.max_layered(closet, 10), 2)
 
     def test_split_override(self):
         self.assertEqual(dc.parse_split("commute=2,date=3"), (("commute", 2), ("date", 3)))
@@ -62,9 +63,9 @@ class PickTest(unittest.TestCase):
         cls.closet = data.real_only(data.load())
 
     def test_five_real_outfits_without_duplicates(self):
-        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+        rows = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
         self.assertEqual(len(rows), 5)
-        self.assertEqual(len({dc._key(r["outfit"]) for r in rows}), 5)
+        self.assertEqual(len({choose._key(r["outfit"]) for r in rows}), 5)
         for r in rows:
             lo, hi = self.closet.tpo[r["tpo"]]["formality"]
             self.assertNotIn("shoes", r["outfit"].items)         # 실제 신발이 없으면 신발 없는 코디
@@ -73,49 +74,49 @@ class PickTest(unittest.TestCase):
                 self.assertTrue(lo <= it["formality"] <= hi)
 
     def test_history_pushes_back_recent_clothes(self):
-        first = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+        first = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
         history = [{"date": "2026-12-06", "outfits": [
             {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in first]}]
-        avoid = dc.recent_avoid(history, MON)
+        avoid = records.recent_avoid(history, MON)
         self.assertTrue(avoid)
-        self.assertTrue(all(v == dc.HISTORY_DAYS for v in avoid.values()))   # 어제 옷을 가장 세게 미룸
-        self.assertTrue(all(v == 1 for v in dc.recent_avoid(history, MON + dt.timedelta(days=6)).values()))
-        self.assertFalse(dc.recent_avoid(history, MON + dt.timedelta(days=7)))
-        again = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE), avoid)
-        self.assertNotEqual([dc._key(r["outfit"]) for r in again], [dc._key(r["outfit"]) for r in first])
+        self.assertTrue(all(v == records.HISTORY_DAYS for v in avoid.values()))   # 어제 옷을 가장 세게 미룸
+        self.assertTrue(all(v == 1 for v in records.recent_avoid(history, MON + dt.timedelta(days=6)).values()))
+        self.assertFalse(records.recent_avoid(history, MON + dt.timedelta(days=7)))
+        again = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE), avoid)
+        self.assertNotEqual([choose._key(r["outfit"]) for r in again], [choose._key(r["outfit"]) for r in first])
 
     def test_short_tpo_spills_over(self):
-        real = dc._pick_tpo
-        dc._pick_tpo = lambda closet, ctx, n, state: [] if ctx.tpo == "social" else real(closet, ctx, n, state)
+        real = choose._pick_tpo
+        choose._pick_tpo = lambda closet, ctx, n, state: [] if ctx.tpo == "social" else real(closet, ctx, n, state)
         try:
-            rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+            rows = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
         finally:
-            dc._pick_tpo = real
+            choose._pick_tpo = real
         self.assertEqual(len(rows), 5)                     # 모임 1칸이 출퇴근으로 넘어감
         self.assertEqual(Counter(r["tpo"] for r in rows), Counter(commute=4, date=1))
 
     def test_save_history_replaces_same_day(self):
-        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+        rows = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "h.json"
-            dc.save_history(path, [], MON, rows)
-            dc.save_history(path, dc.load_history(path), MON, rows)
+            records.save_history(path, [], MON, rows)
+            records.save_history(path, records.load_history(path), MON, rows)
             saved = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual([d["date"] for d in saved], ["2026-12-07"])
-            self.assertEqual(dc.load_history(Path(tmp) / "없음.json"), [])
+            self.assertEqual(records.load_history(Path(tmp) / "없음.json"), [])
 
     def test_html_hides_sample_shoes(self):
-        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
-        html = dc.render_html(dc.to_json(self.closet, MON, WX, rows))
+        rows = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
+        html = dc.render_html(today.to_json(self.closet, MON, WX, rows))
         self.assertIn("신발은 아직 옷장에 없음", html)
         self.assertNotIn("사진 없음", html)
         self.assertEqual(html.count('class="n"'), 5)
 
     def test_card_and_page_use_shared_words(self):
-        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
-        payload = dc.to_json(self.closet, MON, WX, rows)
+        rows = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
+        payload = today.to_json(self.closet, MON, WX, rows)
         brands = {it["brand"] for o in payload["outfits"] for it in o["items"].values()}
-        for html in (dc.render_html(payload), dc.render_page(payload, WX)):
+        for html in (dc.render_html(payload), today.render_page(payload, WX)):
             for old in ("넣어 입기", "빼서 입기"):
                 self.assertNotIn(old, html)
             self.assertNotIn("text-transform", html)
@@ -128,32 +129,32 @@ class PickTest(unittest.TestCase):
 
     def test_same_day_outfits_do_not_share_outer_and_top(self):
         for wx in (WX, {"day_feel": 5, "night_feel": -1, "day_rain": 0, "night_rain": 0}):
-            rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
-            pairs = [dc._pair(r["outfit"]) for r in rows]
+            rows = choose.pick(self.closet, choose.plan(MON, wx, split=FIVE))
+            pairs = [choose._pair(r["outfit"]) for r in rows]
             self.assertEqual(len(pairs), len(set(pairs)))
 
     def test_recent_outfits_are_not_repeated(self):
-        first = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE))
+        first = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE))
         history = [{"date": "2026-12-06", "outfits": [
             {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in first]}]
-        again = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE), dc.recent_avoid(history, MON), dc.recent_keys(history, MON))
-        self.assertFalse({dc._key(r["outfit"]) for r in again} & {dc._key(r["outfit"]) for r in first})
+        again = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE), records.recent_avoid(history, MON), records.recent_keys(history, MON))
+        self.assertFalse({choose._key(r["outfit"]) for r in again} & {choose._key(r["outfit"]) for r in first})
 
     def test_layered_outfits_are_capped_by_layered_share(self):
         for wx in (WX, {"day_feel": 8, "night_feel": 2.5, "day_rain": 0, "night_rain": 0},
                    {"day_feel": 1, "night_feel": -6, "day_rain": 0, "night_rain": 0}):
-            rows = dc.pick(self.closet, dc.plan(MON, wx, split=FIVE))
+            rows = choose.pick(self.closet, choose.plan(MON, wx, split=FIVE))
             self.assertEqual(len(rows), 5)
-            self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), dc.max_layered(self.closet, 5))
+            self.assertLessEqual(sum(choose.is_layered(r["outfit"]) for r in rows), choose.max_layered(self.closet, 5))
 
     def test_yesterdays_clothes_are_skipped(self):
         history, wx = [], {"day_feel": 8, "night_feel": 3, "day_rain": 0, "night_rain": 0}
         seen = {}
         for i in range(4):
             day = MON + dt.timedelta(days=i)
-            rows = dc.pick(self.closet, dc.plan(day, wx, split=FIVE), dc.recent_avoid(history, day),
-                           dc.recent_keys(history, day), dc.recent_items(history, day))
-            ids = {it["id"] for r in rows for s, it in r["outfit"].items.items() if s in dc.VARIED_SLOTS}
+            rows = choose.pick(self.closet, choose.plan(day, wx, split=FIVE), records.recent_avoid(history, day),
+                           records.recent_keys(history, day), records.recent_items(history, day))
+            ids = {it["id"] for r in rows for s, it in r["outfit"].items.items() if s in ps.CLOTHES}
             self.assertFalse(ids & seen.get(i - 1, set()), i)           # 어제 옷은 안 나옴
             self.assertFalse(any(r["outfit"].weather_gap for r in rows), i)
             seen[i] = ids
@@ -162,26 +163,26 @@ class PickTest(unittest.TestCase):
 
     def test_skipped_clothes_come_back_when_closet_runs_short(self):
         tops = {it["id"] for it in self.closet.items if it["slot"] == "top"}
-        rows = dc.pick(self.closet, dc.plan(MON, WX, split=FIVE), skip={1: tops})
+        rows = choose.pick(self.closet, choose.plan(MON, WX, split=FIVE), skip={1: tops})
         self.assertEqual(len(rows), 5)
-        self.assertTrue(dc.pick.reused)
+        self.assertTrue(choose.pick.reused)
 
     def test_default_card_has_two_outfits_and_one_layered_at_most(self):
-        rows = dc.pick(self.closet, dc.plan(MON, WX))
+        rows = choose.pick(self.closet, choose.plan(MON, WX))
         self.assertEqual(len(rows), 2)
-        self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), 1)
-        html = dc.render_html(dc.to_json(self.closet, MON, WX, rows, planned=2))
+        self.assertLessEqual(sum(choose.is_layered(r["outfit"]) for r in rows), 1)
+        html = dc.render_html(today.to_json(self.closet, MON, WX, rows, planned=2))
         self.assertIn("오늘의 2안", html)
         self.assertNotIn("안만 가능", html)
 
 
     def test_notify_text_is_weather_only_and_page_shows_outfits(self):
-        rows = dc.pick(self.closet, dc.plan(MON, WX))
-        payload = dc.to_json(self.closet, MON, WX, rows)
+        rows = choose.pick(self.closet, choose.plan(MON, WX))
+        payload = today.to_json(self.closet, MON, WX, rows)
         wx = dict(WX, high=12.3, low=6.2)
-        self.assertEqual(dc.notify_text(MON, wx), "12/7 월요일 · 최고 12℃ 최저 6℃ 비 50% 우산 · 오늘 착장 확인")
-        self.assertIn("최고 11℃ 최저 4℃", dc.notify_text(MON, WX))      # 최고·최저가 없으면 체감기온
-        page = dc.render_page(payload, wx)
+        self.assertEqual(today.notify_text(MON, wx), "12/7 월요일 · 최고 12℃ 최저 6℃ 비 50% 우산 · 오늘 착장 확인")
+        self.assertIn("최고 11℃ 최저 4℃", today.notify_text(MON, WX))      # 최고·최저가 없으면 체감기온
+        page = today.render_page(payload, wx)
         self.assertTrue(page.startswith("<!DOCTYPE html>"))
         self.assertIn("<b>12℃</b><span>최고</span>", page)
         self.assertEqual(page.count("<section>"), 2)
@@ -193,22 +194,22 @@ class PageTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.closet = data.real_only(data.load())
-        cls.rows = dc.pick(cls.closet, dc.plan(MON, WX))
-        cls.payload = dc.to_json(cls.closet, MON, WX, cls.rows)
+        cls.rows = choose.pick(cls.closet, choose.plan(MON, WX))
+        cls.payload = today.to_json(cls.closet, MON, WX, cls.rows)
 
     def test_headline_then_feel_with_degree_sign(self):
         wx = dict(WX, high=7, low=3, day_rain=91)
-        line = dc.to_json(self.closet, MON, wx, self.rows)["weather"]
+        line = today.to_json(self.closet, MON, wx, self.rows)["weather"]
         self.assertTrue(line.startswith("최고 7℃ 최저 3℃ 비 91% 우산 · "), line)
         self.assertIn("체감 낮 11℃ · 밤 4℃", line)
         self.assertNotIn("°C", line)
         card = dc.render_html(self.payload)
         self.assertNotIn("°", card.replace("℃", ""))
-        page = dc.render_page(self.payload, wx)
+        page = today.render_page(self.payload, wx)
         self.assertNotIn("°", page.replace("℃", ""))
 
     def test_page_title_date_attribute_and_keep_all(self):
-        page = dc.render_page(self.payload, WX)
+        page = today.render_page(self.payload, WX)
         self.assertIn("<title>오늘의 착장 · 12/7 월요일</title>", page)
         self.assertIn('<main data-date="2026-12-07">', page)
         self.assertNotIn("data-failed", page)
@@ -216,13 +217,13 @@ class PageTest(unittest.TestCase):
         self.assertIn("word-break:keep-all", dc.render_html(self.payload))
 
     def test_failure_page_and_notice(self):
-        page = dc.render_failure_page(dt.date(2026, 12, 10), "날씨를 받지 못했습니다 <b>")
+        page = today.render_failure_page(dt.date(2026, 12, 10), "날씨를 받지 못했습니다 <b>")
         self.assertIn("오늘 코디를 만들지 못했습니다", page)
         self.assertIn("날씨를 받지 못했습니다 &lt;b&gt;", page)
         self.assertIn('data-date="2026-12-10"', page)
         self.assertIn('data-failed="1"', page)
         self.assertIn("<title>오늘의 착장 · 12/10 목요일</title>", page)
-        self.assertEqual(dc.failure_notice(dt.date(2026, 12, 10), "날씨를 받지 못했습니다"),
+        self.assertEqual(today.failure_notice(dt.date(2026, 12, 10), "날씨를 받지 못했습니다"),
                          "12/10 목요일 · 코디를 만들지 못했습니다 · 날씨를 받지 못했습니다")
 
 
@@ -304,11 +305,11 @@ class RobustTest(unittest.TestCase):
             path = Path(tmp) / "h.json"
             for text in ("{}", "[1]", '[{"date": null}]', '[{"date": "2026-12-06", "outfits": null}]', "깨짐"):
                 path.write_text(text, encoding="utf-8")
-                history = dc.load_history(path)
-                self.assertFalse(dc.recent_avoid(history, MON))
+                history = records.load_history(path)
+                self.assertFalse(records.recent_avoid(history, MON))
 
     def test_degrees(self):
-        self.assertEqual([dc.deg(x) for x in (-0.4, 7.5, 2.5, -2.5, 11.1)], [0, 8, 3, -3, 11])
+        self.assertEqual([labels.deg(x) for x in (-0.4, 7.5, 2.5, -2.5, 11.1)], [0, 8, 3, -3, 11])
 
 
 if __name__ == "__main__":
@@ -321,13 +322,13 @@ class SpotlightTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.closet = data.real_only(data.load())
-        cls.presets = dc.ps.load(dc.ps.PATH)
+        cls.presets = ps.load(ps.PATH)
 
     def pick(self, date, day, night, log=()):
         wx = {"day_feel": day, "night_feel": night, "day_rain": 10, "night_rain": 10}
-        picker = dc.by_item(self.closet, self.presets, date, wx)
-        temp, rain = dc.wx.conditions(dc.wx.load_rules(), "commute", date, wx, 50)
-        return dc.spotlight(self.closet, picker, temp, rain, log, date), picker, wx
+        picker = choose.by_item(self.closet, self.presets, date, wx)
+        temp, rain = weather.conditions(weather.load_rules(), "commute", date, wx, 50)
+        return choose.spotlight(self.closet, picker, temp, rain, log, date), picker, wx
 
     def test_cold_day_suggests_one_outer_and_warm_day_a_top(self):
         if self.presets is None:
@@ -373,8 +374,8 @@ class SpotlightTest(unittest.TestCase):
         if self.presets is None:
             self.skipTest("프리셋 없음")
         spot, picker, wx = self.pick(MON, 3, 0)
-        payload = dc.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot)
-        page = dc.render_page(payload, wx)
+        payload = today.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot)
+        page = today.render_page(payload, wx)
         self.assertEqual(page.count('<section class="spot">'), 1)
         self.assertIn(f'data-open="{spot["id"]}"', page)
         self.assertIn("이 옷은 어떠세요?", page)
@@ -384,10 +385,10 @@ class SpotlightTest(unittest.TestCase):
         self.assertIn("document.body.style.overflow='';trail=[]", page)   # 창을 닫으면 뒤로 가기 길도 비움
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "spotlight.json"
-            dc.save_spotlight(path, [], MON, spot["id"])
-            self.assertEqual(dc.load_spotlight(path), [{"date": MON.isoformat(), "id": spot["id"]}])
-        self.assertEqual(dc.load_spotlight(Path("/없는/파일")), [])
-        self.assertIsNone(dc.spotlight(self.closet, {}, 3, False))
+            records.save_spotlight(path, [], MON, spot["id"])
+            self.assertEqual(records.load_spotlight(path), [{"date": MON.isoformat(), "id": spot["id"]}])
+        self.assertEqual(records.load_spotlight(Path("/없는/파일")), [])
+        self.assertIsNone(choose.spotlight(self.closet, {}, 3, False))
 
 
 class SnowTest(unittest.TestCase):
@@ -396,12 +397,12 @@ class SnowTest(unittest.TestCase):
     SNOW = {"day_feel": 1, "night_feel": -5, "day_rain": 0, "night_rain": 0, "day_snow": 60, "night_snow": 60}
 
     def test_snow_counts_as_rain_and_is_called_snow(self):
-        rules = dc.wx.load_rules()
-        self.assertEqual(dc.wx.conditions(rules, "commute", MON, self.SNOW), (-2, True))
-        self.assertIn("눈 60% 우산", dc.headline(self.SNOW))
-        self.assertIn("비 57% 우산", dc.headline(dict(self.SNOW, day_rain=57, day_snow=29, night_snow=25)))
-        self.assertIn("비·눈 60% 우산", dc.headline(dict(self.SNOW, day_rain=50)))
-        self.assertIn("비 0%", dc.headline({k: v for k, v in self.SNOW.items() if "snow" not in k}))
+        rules = weather.load_rules()
+        self.assertEqual(weather.conditions(rules, "commute", MON, self.SNOW), (-2, True))
+        self.assertIn("눈 60% 우산", today.headline(self.SNOW))
+        self.assertIn("비 57% 우산", today.headline(dict(self.SNOW, day_rain=57, day_snow=29, night_snow=25)))
+        self.assertIn("비·눈 60% 우산", today.headline(dict(self.SNOW, day_rain=50)))
+        self.assertIn("비 0%", today.headline({k: v for k, v in self.SNOW.items() if "snow" not in k}))
 
     def test_command_takes_snow(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
@@ -418,7 +419,7 @@ class MorningTest(unittest.TestCase):
 
     def test_what_counts_as_a_big_change(self):
         def change(**kw):
-            return dc.big_change(self.NIGHT, {**self.NIGHT, **kw})
+            return weather.big_change(self.NIGHT, {**self.NIGHT, **kw})
         self.assertEqual(change(), "")
         self.assertEqual(change(high=5.9, low=-6.9, day_snow=49), "")
         self.assertIn("비·눈", change(day_snow=50))
@@ -426,9 +427,9 @@ class MorningTest(unittest.TestCase):
         self.assertIn("최고", change(high=0))
         self.assertIn("밤 체감", change(night_feel=-8))
         rainy = {**self.NIGHT, "day_rain": 60}
-        self.assertEqual(dc.big_change(rainy, {**rainy, "day_rain": 90}), "")
-        self.assertIn("비·눈", dc.big_change(rainy, {**rainy, "day_rain": 0, "day_snow": 60}))
-        self.assertTrue(dc.big_change({}, self.NIGHT))
+        self.assertEqual(weather.big_change(rainy, {**rainy, "day_rain": 90}), "")
+        self.assertIn("비·눈", weather.big_change(rainy, {**rainy, "day_rain": 0, "day_snow": 60}))
+        self.assertTrue(weather.big_change({}, self.NIGHT))
 
     def run_day(self, tmp, *extra, **kw):
         argv = [x for k, v in {**self.NIGHT, **kw}.items() for x in (f"--{k.replace('_', '-')}", str(v))]
@@ -548,13 +549,13 @@ class SearchWordsTest(unittest.TestCase):
         self.assertLessEqual(set(words["items"]), set(by_id))
         self.assertLessEqual(set(words["brands"]), set(closet.brands))
         self.assertLessEqual(set(words["colors"]), set(closet.colors))
-        found = dc.search_words(closet, by_id["outer-025"], words)
+        found = today.search_words(closet, by_id["outer-025"], words)
         for said in ("주황색워크자켓", "엔가", "베드포드", "갈색"):
             self.assertIn(said, found)
 
     def test_every_real_garment_has_a_color_button(self):
         for it in data.real_only(data.load()).items:
-            self.assertTrue(dc.color_chip(it), it["id"])
+            self.assertTrue(labels.color_chip(it), it["id"])
 
 
 class WornTest(unittest.TestCase):
@@ -563,7 +564,7 @@ class WornTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.closet = data.real_only(data.load())
-        cls.presets = dc.ps.load(dc.ps.PATH)
+        cls.presets = ps.load(ps.PATH)
 
     def setUp(self):
         if self.presets is None:
@@ -577,7 +578,7 @@ class WornTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(dc.main(["--date", date, "--out", tmp, *self.ARGS, *extra]), 0)
         day = dt.date.fromisoformat(date)
-        stem = f"{day:%m%d}_{dc.WEEKDAYS[day.weekday()]}_코디"
+        stem = f"{day:%m%d}_{labels.WEEKDAYS[day.weekday()]}_코디"
         return json.loads((Path(tmp) / f"{stem}.json").read_text(encoding="utf-8"))
 
     def test_worn_outfit_is_logged_and_kept_out_of_the_next_spotlight(self):
@@ -585,9 +586,9 @@ class WornTest(unittest.TestCase):
             first = self.run_day(tmp, "2026-12-07")
             spot = first["spotlight"]["id"]
             combo = first["by_item"][spot][0]["items"]
-            (Path(tmp) / dc.SPOTLIGHT_FILE).unlink()          # 제안 기록 없이도 입은 옷만으로 미뤄지는지
+            (Path(tmp) / records.SPOTLIGHT_FILE).unlink()          # 제안 기록 없이도 입은 옷만으로 미뤄지는지
             second = self.run_day(tmp, "2026-12-08", "--worn", ",".join(list(combo.values()) + ["없는-옷"]))
-            log = dc.load_worn(Path(tmp) / dc.WORN_FILE)
+            log = records.load_worn(Path(tmp) / records.WORN_FILE)
             self.assertEqual(log, [{"date": "2026-12-07", "items": sorted(combo.values())}])
             self.assertEqual(second["worn"], sorted(combo.values()))
             self.assertNotIn(second["spotlight"]["id"], combo.values())
@@ -597,10 +598,10 @@ class WornTest(unittest.TestCase):
 
     def test_combos_with_yesterdays_other_clothes_go_last(self):
         wx = {"day_feel": 3, "night_feel": 0, "day_rain": 10, "night_rain": 10}
-        plain = dc.by_item(self.closet, self.presets, MON, wx)
+        plain = choose.by_item(self.closet, self.presets, MON, wx)
         item_id, rows = next((i, rs) for i, rs in plain.items() if len(rs) >= 3)
-        other = next(it["id"] for s, it in rows[0]["outfit"].items.items() if s in dc.VARIED_SLOTS and it["id"] != item_id)
-        moved = dc.by_item(self.closet, self.presets, MON, wx, worn={other: 1, item_id: 1})[item_id]
+        other = next(it["id"] for s, it in rows[0]["outfit"].items.items() if s in ps.CLOTHES and it["id"] != item_id)
+        moved = choose.by_item(self.closet, self.presets, MON, wx, worn={other: 1, item_id: 1})[item_id]
         flags = [any(it["id"] == other for it in r["outfit"].items.values()) for r in moved]
         self.assertEqual(flags, sorted(flags))               # 어제 입은 다른 옷이 든 조합은 모두 뒤쪽
         self.assertEqual(len(moved), len(rows))
@@ -636,22 +637,22 @@ class TodayTest(unittest.TestCase):
     def setUpClass(cls):
         cls.closet = data.real_only(data.load())
         cls.by_id = {it["id"]: it for it in cls.closet.items}
-        cls.presets = dc.ps.load(dc.ps.PATH)
+        cls.presets = ps.load(ps.PATH)
 
     def setUp(self):
         if self.presets is None:
             self.skipTest("프리셋 없음")
 
     def payload(self, wx, *outside):
-        picker = dc.by_item(self.closet, self.presets, MON, wx, outside=outside)
-        temp, rain = dc.wx.conditions(dc.wx.load_rules(), "commute", MON, wx, 50)
-        spot = dc.spotlight(self.closet, picker, temp, rain, date=MON)
-        return dc.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot, outside=outside)
+        picker = choose.by_item(self.closet, self.presets, MON, wx, outside=outside)
+        temp, rain = weather.conditions(weather.load_rules(), "commute", MON, wx, 50)
+        spot = choose.spotlight(self.closet, picker, temp, rain, date=MON)
+        return today.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot, outside=outside)
 
     def test_morning_is_the_low_of_the_night_before_and_evening_the_middle_of_the_day(self):
-        self.assertEqual(dc.outside(self.COLD, -4), [("아침", -4), ("저녁", -2)])
-        self.assertEqual(dc.outside(self.COLD), [("저녁", -2)])
-        self.assertEqual(dc.outside(WX), [])                    # 최고·최저를 못 받은 날
+        self.assertEqual(weather.outside(self.COLD, -4), [("아침", -4), ("저녁", -2)])
+        self.assertEqual(weather.outside(self.COLD), [("저녁", -2)])
+        self.assertEqual(weather.outside(WX), [])                    # 최고·최저를 못 받은 날
 
     def test_an_inner_down_nobody_needs_is_not_recommended(self):
         """사용자 12-23(아침 2℃, 저녁 4℃)의 부클 자켓: "그럼 왜나왔지? 이너다운이 빠져야하잖아 추천에서"."""
@@ -675,12 +676,12 @@ class TodayTest(unittest.TestCase):
                                                      (3, -13, 1, -7, 0, -1), (-5, -12, -6, -12, 0, -13), (20, 10, 21, 10, 0, 9),
                                                      (27, 18, 27, 18, 0, 18), (32, 24, 33, 26, 0, 24)):
             wx = {"day_feel": day, "night_feel": night, "day_rain": rain, "night_rain": rain, "high": high, "low": low}
-            plain = dc.by_item(self.closet, self.presets, MON, wx)
-            today = dc.by_item(self.closet, self.presets, MON, wx, outside=dc.outside(wx, morning))
-            self.assertLessEqual(set(today), set(plain), wx)
-            self.assertLessEqual(len(plain) - len(today), .06 * len(plain), wx)
-            self.assertTrue(all(1 <= len(rows) <= dc.ps.ITEM_EACH for rows in today.values()), wx)
-            for item_id, rows in today.items():
+            plain = choose.by_item(self.closet, self.presets, MON, wx)
+            fitted = choose.by_item(self.closet, self.presets, MON, wx, outside=weather.outside(wx, morning))
+            self.assertLessEqual(set(fitted), set(plain), wx)
+            self.assertLessEqual(len(plain) - len(fitted), .06 * len(plain), wx)
+            self.assertTrue(all(1 <= len(rows) <= ps.ITEM_EACH for rows in fitted.values()), wx)
+            for item_id, rows in fitted.items():
                 self.assertTrue(all(item_id in {it["id"] for it in r["outfit"].items.values()} for r in rows), item_id)
 
     def test_nothing_hot_all_day_is_recommended(self):
@@ -691,17 +692,17 @@ class TodayTest(unittest.TestCase):
 
     def test_spotlight_fits_the_day(self):
         """'오늘의 한 벌'은 오늘 기온에 맞는 조합이 있는 옷부터. 최근에 나온 옷을 미루는 것보다 날씨가 먼저입니다."""
-        picker = dc.by_item(self.closet, self.presets, MON, self.COLD, outside=(("아침", -4), ("저녁", -2)))
-        first = dc.spotlight(self.closet, picker, -2, False, date=MON)["id"]
+        picker = choose.by_item(self.closet, self.presets, MON, self.COLD, outside=(("아침", -4), ("저녁", -2)))
+        first = choose.spotlight(self.closet, picker, -2, False, date=MON)["id"]
         self.assertEqual(min(r["outfit"].weather_gap for r in picker[first]), 0)
         for r in picker[first]:
             r["outfit"].weather_gap = 5
-        self.assertNotEqual(dc.spotlight(self.closet, picker, -2, False, date=MON)["id"], first)
+        self.assertNotEqual(choose.spotlight(self.closet, picker, -2, False, date=MON)["id"], first)
         for rows in picker.values():
             for r in rows:
                 r["outfit"].weather_gap = 0 if r in picker[first] else 5
         yesterday = [{"date": (MON - dt.timedelta(days=1)).isoformat(), "id": first}]
-        self.assertEqual(dc.spotlight(self.closet, picker, -2, False, yesterday, MON)["id"], first)
+        self.assertEqual(choose.spotlight(self.closet, picker, -2, False, yesterday, MON)["id"], first)
 
     def test_the_down_jacket_is_the_suggestion_on_the_coldest_day(self):
         """12-23까지 노스페이스 패딩은 격식 1로 적혀 어떤 날씨에도 나오지 않았습니다."""
@@ -719,7 +720,7 @@ class TodayTest(unittest.TestCase):
             self.assertEqual(r["verdict"] == self.GOOD, r["note"] == "" and r["items"].get("outer") == self.DOWN)   # 이 추위에는 다운뿐
             self.assertNotIn("℃", r["verdict"] + r["note"])
             self.assertFalse({"plus", "until", "hot", "span_text"} & set(r))
-        page = dc.render_page(snap, self.COLD)
+        page = today.render_page(snap, self.COLD)
         for code in ("o.verdict", "o.note", "p.verdict", "p.note"):                          # 조합 창과 정한 코디
             self.assertIn(code, page)
         self.assertNotIn("'+'+", page)
@@ -735,41 +736,41 @@ class TodayTest(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(dc.main(["--date", day.isoformat(), "--out", tmp, "--no-png", "--day-feel", "7", "--night-feel", "1",
                                               "--day-rain", "0", "--night-rain", "0", "--high", "6", "--low", "-1", "--morning", "-1"]), 0)
-                saved = json.loads((Path(tmp) / f"{dc.file_stem(day)}.json").read_text(encoding="utf-8"))["by_item"]
-                shown.append({i: [dc.ps.look(r["items"]) for r in rows] for i, rows in saved.items()})
-            again = dc.shown_before(tmp, days[1])                    # 같은 날을 다시 만들어도 그날 것은 세지 않음
+                saved = json.loads((Path(tmp) / f"{records.file_stem(day)}.json").read_text(encoding="utf-8"))["by_item"]
+                shown.append({i: [ps.look(r["items"]) for r in rows] for i, rows in saved.items()})
+            again = records.shown_before(tmp, days[1])                    # 같은 날을 다시 만들어도 그날 것은 세지 않음
             self.assertEqual({n for looks in again.values() for n in looks.values()}, {1})
-            self.assertEqual(dc.shown_before(Path(tmp) / "없음", days[1]), {})
-        for before, today in zip(shown, shown[1:]):
-            self.assertEqual(set(today), set(before))
-            repeated = sum(look in before[i] for i in today for look in today[i])
-            self.assertLess(repeated, .15 * sum(map(len, today.values())))      # 어울리는 짝이 몇 벌뿐인 옷은 되풀이됨
-            self.assertGreater(sum(map(len, today.values())), 5 * len(today))
-            self.assertLess(sum(today[i][0] == before[i][0] for i in today), .2 * len(today))
+            self.assertEqual(records.shown_before(Path(tmp) / "없음", days[1]), {})
+        for before, after in zip(shown, shown[1:]):
+            self.assertEqual(set(after), set(before))
+            repeated = sum(look in before[i] for i in after for look in after[i])
+            self.assertLess(repeated, .15 * sum(map(len, after.values())))      # 어울리는 짝이 몇 벌뿐인 옷은 되풀이됨
+            self.assertGreater(sum(map(len, after.values())), 5 * len(after))
+            self.assertLess(sum(after[i][0] == before[i][0] for i in after), .2 * len(after))
 
     def test_garment_photos_carry_no_temperature(self):
         """사용자 12-23: "근데 쾌적 4도 이게 옷마다 나오는건 뭐지.. 잘 이해가안되네". 옷 한 벌의 기온은 무엇과 입느냐에 따라 달라집니다."""
         payload = self.payload(self.COLD, ("아침", -4), ("저녁", -2))
         self.assertFalse(any("comfort_text" in it for it in payload["catalog"].values()))
-        page = dc.render_page(payload, self.COLD)
+        page = today.render_page(payload, self.COLD)
         self.assertIn('class="spot"', page)
         self.assertNotIn("쾌적", page)
 
     def test_pages_carry_no_explanations(self):
         """사용자 12-23: "설명은 다 빼줘". 쓰는 법, 계산법, 기준을 적은 글을 두지 않습니다."""
-        rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
-        pages = (dc.render_page(self.payload(self.COLD, ("아침", -4), ("저녁", -2)), self.COLD),
-                 dc.render_page(dc.to_json(self.closet, MON, self.COLD, rows), self.COLD),      # 옷 고르기가 없는 날
-                 dc.render_failure_page(MON, "날씨를 받지 못했습니다"))
+        rows = choose.pick(self.closet, choose.plan(MON, self.COLD))
+        pages = (today.render_page(self.payload(self.COLD, ("아침", -4), ("저녁", -2)), self.COLD),
+                 today.render_page(today.to_json(self.closet, MON, self.COLD, rows), self.COLD),      # 옷 고르기가 없는 날
+                 today.render_failure_page(MON, "날씨를 받지 못했습니다"))
         for page in pages:
             page = page[page.index("<body"):]                    # 머리말의 검색용 소개는 화면에 안 나옴
             for words in ("누르면", "넘어갑니다", "정하세요", "걸을 때", "틀릴 수", "점 이상", "예보 기준", "옷장에 없음", "<footer"):
                 self.assertNotIn(words, page)
 
     def test_outfits_shown_without_the_picker_have_them_too(self):
-        rows = dc.pick(self.closet, dc.plan(MON, self.COLD))
-        payload = dc.to_json(self.closet, MON, self.COLD, rows, outside=[("아침", -20)])
-        page = dc.render_page(payload, self.COLD)
+        rows = choose.pick(self.closet, choose.plan(MON, self.COLD))
+        payload = today.to_json(self.closet, MON, self.COLD, rows, outside=[("아침", -20)])
+        page = today.render_page(payload, self.COLD)
         for o in payload["outfits"]:
             self.assertEqual((o["verdict"], o["note"]), ("오늘은 추워요", "내복 바지를 입어도 추워요."))
             self.assertIn(o["verdict"], page)
@@ -781,7 +782,7 @@ class TodayTest(unittest.TestCase):
                 self.assertEqual(dc.main(["--date", date, "--out", tmp, "--day-feel", "1", "--night-feel", "-5", "--day-rain", "0",
                                           "--night-rain", "0", "--no-png", *extra]), 0)
             day = dt.date.fromisoformat(date)
-            saved = json.loads((Path(tmp) / f"{day:%m%d}_{dc.WEEKDAYS[day.weekday()]}_코디.json").read_text(encoding="utf-8"))
+            saved = json.loads((Path(tmp) / f"{day:%m%d}_{labels.WEEKDAYS[day.weekday()]}_코디.json").read_text(encoding="utf-8"))
             self.assertTrue(any(r["verdict"] for rs in saved["by_item"].values() for r in rs))
             return saved["outside"]
         with tempfile.TemporaryDirectory() as tmp:

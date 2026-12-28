@@ -574,7 +574,7 @@ function wxWeekday(v) {
   return d.getDay();
 }
 
-/* data/weather.yaml의 규칙(DATA.weather.rules)으로 고른 TPO와 요일에 맞는 체감기온·비. closet/weather.py의 conditions와 같은 규칙입니다 */
+/* data/weather.yaml의 규칙(DATA.weather.rules)으로 고른 TPO와 요일에 맞는 체감기온·비. closet/weather.py의 conditions와 같은 규칙입니다(tests/test_weather.py가 맞댐) */
 function wxConditions(v, tpo) {
   const rules = DATA.weather.rules || {};
   const weekend = [0, 6].includes(wxWeekday(v));
@@ -587,12 +587,17 @@ function wxConditions(v, tpo) {
   return { feel: Math.floor(feel), rain };
 }
 
+/* 그 확률이 비인지 눈인지. closet/weather.py의 fall_word와 같은 규칙입니다 */
+function wxFall(v) {
+  return Math.min(v.rain, v.snow) >= DATA.weather.rain_probability ? "비·눈" : v.snow > v.rain ? "눈" : "비";
+}
+
 function wxStatus() {
   const v = wx.value;
   if (!v) return;
   const at = new Date(v.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   const feel = v.hasNight ? `낮 체감 ${Math.round(v.dayFeel)}℃ · 밤 ${Math.round(v.nightFeel)}℃` : `낮 체감 ${Math.round(v.dayFeel)}℃`;
-  const fall = Math.min(v.rain, v.snow) >= DATA.weather.rain_probability ? "비·눈" : v.snow > v.rain ? "눈" : "비";
+  const fall = wxFall(v);
   const text = `AccuWeather · ${DATA.weather.name} ${v.when} ${feel} · ${fall} ${Math.round(Math.max(v.dayRain, v.nightRain))}% · ${at} 기준`;
   wxShow(text, wx.manual ? { label: "날씨대로", run: wxApply } : null);
 }

@@ -6,7 +6,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from closet import data, presets as ps
+from closet import choose, data, records, weather
+from closet import presets as ps
 from closet.recommend import Context, band_of, bands, recommend
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,7 +82,7 @@ class StoredTest(unittest.TestCase):
         live = recommend(self.closet, Context("commute", 5), ps.DAILY_EACH)
         stored = [ps.key(r) for r in ps.daily(self.presets, self.closet, "commute", 5)]
         for o in live:
-            self.assertIn(dc._key(o), stored)
+            self.assertIn(choose._key(o), stored)
 
     def test_item_presets_contain_the_item_and_rain_skips_wet_ones(self):
         least = ps.item_min_score(self.closet)
@@ -116,33 +117,33 @@ class PickPresetsTest(unittest.TestCase):
         cls.presets = ps.load()
 
     def pick(self, date=MON, **kw):
-        return dc.pick_presets(self.closet, self.presets, dc.plan(date, WX), **kw)
+        return choose.pick_presets(self.closet, self.presets, choose.plan(date, WX), **kw)
 
     def test_two_outfits_from_the_presets_one_layered_at_most(self):
         rows = self.pick()
         self.assertEqual(len(rows), 2)
-        self.assertLessEqual(sum(dc.is_layered(r["outfit"]) for r in rows), 1)
+        self.assertLessEqual(sum(choose.is_layered(r["outfit"]) for r in rows), 1)
         for r in rows:
-            self.assertIn(dc._key(r["outfit"]),
+            self.assertIn(choose._key(r["outfit"]),
                           [ps.key(x) for x in ps.daily(self.presets, self.closet, r["tpo"], r["temp"], r["rain"])])
-        clothes = [i for r in rows for i in dc._key(r["outfit"])]
+        clothes = [i for r in rows for i in choose._key(r["outfit"])]
         self.assertEqual(len(clothes), len(set(clothes)))                 # 같은 날 같은 옷 없음
 
     def test_yesterdays_clothes_and_outfits_are_avoided(self):
         first = self.pick()
-        worn = set().union(*(dc._key(r["outfit"]) for r in first))
-        again = self.pick(avoid=Counter({i: 7 for i in worn}), recent={dc._key(r["outfit"]) for r in first},
+        worn = set().union(*(choose._key(r["outfit"]) for r in first))
+        again = self.pick(avoid=Counter({i: 7 for i in worn}), recent={choose._key(r["outfit"]) for r in first},
                           skip={1: worn})
-        self.assertFalse(worn & set().union(*(dc._key(r["outfit"]) for r in again)))
+        self.assertFalse(worn & set().union(*(choose._key(r["outfit"]) for r in again)))
 
     def test_a_week_of_cards_keeps_changing(self):
         history, seen = [], []
         for n in range(7):
             date = MON + dt.timedelta(days=n)
-            rows = dc.pick_presets(self.closet, self.presets, dc.plan(date, WX), dc.recent_avoid(history, date),
-                                   dc.recent_keys(history, date), dc.recent_items(history, date))
+            rows = choose.pick_presets(self.closet, self.presets, choose.plan(date, WX), records.recent_avoid(history, date),
+                                   records.recent_keys(history, date), records.recent_items(history, date))
             self.assertEqual(len(rows), 2)
-            seen += [dc._key(r["outfit"]) for r in rows]
+            seen += [choose._key(r["outfit"]) for r in rows]
             history.append({"date": date.isoformat(), "outfits": [
                 {"tpo": r["tpo"], "items": {s: it["id"] for s, it in r["outfit"].items.items()}} for r in rows]})
         self.assertEqual(len(set(seen)), len(seen))                       # 일주일 동안 같은 코디 없음
@@ -155,7 +156,7 @@ class ByItemTest(unittest.TestCase):
         cls.presets = ps.load()
 
     def test_each_item_gets_outfits_that_contain_it(self):
-        got = dc.by_item(self.closet, self.presets, MON, WX)
+        got = choose.by_item(self.closet, self.presets, MON, WX)
         self.assertGreater(len(got), 30)
         for item_id, rows in got.items():
             self.assertLessEqual(len(rows), ps.ITEM_EACH)
@@ -183,13 +184,13 @@ class ByItemTest(unittest.TestCase):
         days = {"12-24": (5.8, -.8, 7.9, .1, -.8), "12-25": (3.3, -12.6, 2.3, -14, -.8), "12-28": (1.9, -11.4, 2.8, -10.6, -5.6),
                 "12-26": (-5.1, -12.1, -8.3, -12.4, -12.6)}
         for day, (high, low, day_feel, night_feel, morning) in days.items():
-            weather = dict(high=high, low=low, day_feel=day_feel, night_feel=night_feel, day_rain=0, night_rain=0)
-            got = dc.by_item(self.closet, self.presets, dt.date.fromisoformat(f"2026-{day}"), weather, outside=dc.outside(weather, morning))
+            forecast = dict(high=high, low=low, day_feel=day_feel, night_feel=night_feel, day_rain=0, night_rain=0)
+            got = choose.by_item(self.closet, self.presets, dt.date.fromisoformat(f"2026-{day}"), forecast, outside=weather.outside(forecast, morning))
             self.assertIn("outer-032", got, day)
             self.assertLessEqual(got["outer-032"][0]["outfit"].weather_gap, 1 if day == "12-26" else 0, day)
 
     def test_hot_day_has_no_coats(self):
-        hot = dc.by_item(self.closet, self.presets, MON, dict(WX, day_feel=31, night_feel=27))
+        hot = choose.by_item(self.closet, self.presets, MON, dict(WX, day_feel=31, night_feel=27))
         by_id = {it["id"]: it for it in self.closet.items}
         self.assertFalse(any(by_id[i]["slot"] == "outer" for i in hot))
 

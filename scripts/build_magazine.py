@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from closet import data  # noqa: E402
+from closet.labels import brand_name  # noqa: E402
 
 FONTS = {"l": "NotoSerifKR-300.ttf", "m": "NotoSerifKR-600.ttf", "k": "NotoSerifKR-900.ttf",
          "r": "IBMPlexSansKR-Regular.ttf", "b": "IBMPlexSansKR-SemiBold.ttf"}
@@ -247,7 +248,7 @@ class Magazine:
 
     def label(self, item):
         it = self.own[item]
-        return f"{self.brands[it['brand']].get('name', it['brand'])} {it['name']}" if it.get("brand") else it["name"]
+        return f"{brand_name(it, self.brands)} {it['name']}" if it.get("brand") else it["name"]
 
     # 상품
     def facts(self, c):

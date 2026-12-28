@@ -3,7 +3,7 @@ import unittest
 from dataclasses import replace
 
 from closet import data, llm
-from closet.recommend import (BULKY_MIDS, CORE_SLOTS, Context, Outfit, can_go_under, can_take_inner, candidates, easy_ok,
+from closet.recommend import (BULKY_MIDS, Context, Outfit, can_go_under, can_take_inner, candidates, easy_ok,
                               layered_warmth, mood_relation, pick_varied, recommend, score_color,
                               score_fabric, score_fit, score_formality, score_outfit, target_warmth, tuck_style,
                               upper_units, warmth_gap, warmth_range)
@@ -20,10 +20,6 @@ class RecommendTest(unittest.TestCase):
 
     def test_sample_data_is_valid(self):
         self.assertEqual(data.validate(), [])
-
-    def test_tuck_labels_come_from_labels_module(self):
-        from closet import labels, recommend
-        self.assertIs(recommend.TUCK_LABELS, labels.TUCK_LABELS)
 
     def test_label_composition_must_sum_to_100(self):
         self.assertEqual(data._check_label({"composition": {"shell": {"cotton": 65, "wool": 30, "nylon": 5}}}), [])
@@ -359,11 +355,11 @@ class RecommendTest(unittest.TestCase):
         self.assertGreater(tailored, only_bottom)
 
     def test_fit_prefers_balance(self):
-        balanced, _ = score_fit(self.core("top-003", "bottom-001"))   # relaxed + regular
-        all_slim, _ = score_fit([self.by_id["top-007"], self.by_id["bottom-009"]])
+        balanced, _ = score_fit(self.closet, self.core("top-003", "bottom-001"))   # relaxed + regular
+        all_slim, _ = score_fit(self.closet, [self.by_id["top-007"], self.by_id["bottom-009"]])
         self.assertGreater(balanced, all_slim)
-        tight_outer, _ = score_fit(self.core("top-004", "bottom-002", "outer-005"))  # 오버 맨투맨 + 블레이저
-        no_outer, _ = score_fit(self.core("top-004", "bottom-002"))
+        tight_outer, _ = score_fit(self.closet, self.core("top-004", "bottom-002", "outer-005"))  # 오버 맨투맨 + 블레이저
+        no_outer, _ = score_fit(self.closet, self.core("top-004", "bottom-002"))
         self.assertGreater(no_outer, tight_outer)
 
     def test_all_neutral_scores_like_one_accent(self):
@@ -372,23 +368,21 @@ class RecommendTest(unittest.TestCase):
         self.assertEqual(neutral, accent)
 
     def test_relaxed_top_and_bottom_is_not_penalised(self):
-        cfg = self.closet.scoring["fit"]
-        both, _ = score_fit(self.core("top-029", "bottom-033"), cfg=cfg)      # 릴랙스드 셔츠 + 릴랙스드 데님
-        mixed, _ = score_fit(self.core("top-033", "bottom-033"), cfg=cfg)     # 레귤러 셔츠 + 릴랙스드 데님
+        both, _ = score_fit(self.closet, self.core("top-029", "bottom-033"))      # 릴랙스드 셔츠 + 릴랙스드 데님
+        mixed, _ = score_fit(self.closet, self.core("top-033", "bottom-033"))     # 레귤러 셔츠 + 릴랙스드 데님
         self.assertEqual(both, mixed)
 
     def test_proportion_uses_length_rise_and_tuck(self):
-        cfg = self.closet.scoring["fit"]
-        fit = lambda top, bottom: score_fit(self.core(top, bottom), tuck_style(*self.core(top, bottom))[0], cfg)[0]
+        fit = lambda top, bottom: score_fit(self.closet, self.core(top, bottom), tuck_style(*self.core(top, bottom))[0])[0]
         self.assertGreater(fit("top-029", "bottom-033"), fit("top-029", "bottom-018"))   # 긴 셔츠: 벨트 허리 > 밴딩 허리
         self.assertGreater(fit("top-033", "bottom-045"), fit("top-033", "bottom-033"))   # 넣입 + 하이웨이스트
         loose = dict(self.by_id["top-029"], fit="oversized")                              # 긴 오버핏 셔츠는 빼입
         self.assertEqual(tuck_style(loose, self.by_id["bottom-033"])[0], "untucked")
-        self.assertIn("긴 상의를 빼입", score_fit([loose, self.by_id["bottom-033"]], "untucked", cfg)[1])
+        self.assertIn("긴 상의를 빼입", score_fit(self.closet, [loose, self.by_id["bottom-033"]], "untucked")[1])
         knit = self.by_id["top-052"]                                                      # 립 밑단 니트는 길어도 깎지 않음
         long_knit = dict(knit, shape=dict(knit.get("shape") or {}, length="long"))
-        self.assertEqual(score_fit([long_knit, self.by_id["bottom-033"]], "untucked", cfg),
-                         score_fit([knit, self.by_id["bottom-033"]], "untucked", cfg))
+        self.assertEqual(score_fit(self.closet, [long_knit, self.by_id["bottom-033"]], "untucked"),
+                         score_fit(self.closet, [knit, self.by_id["bottom-033"]], "untucked"))
 
     def test_fabric_rewards_mixed_texture_and_flags_same_cloth(self):
         fab = lambda *ids: score_fabric(self.closet, self.core(*ids))
@@ -436,7 +430,7 @@ class RecommendTest(unittest.TestCase):
         outfits = recommend(self.closet, ctx, n=2)
         prompt = llm.build_prompt(self.closet, ctx, outfits)
         for o in outfits:
-            for slot in CORE_SLOTS:
+            for slot in ("outer", "top", "bottom", "shoes"):
                 self.assertIn(o.items[slot]["name"], prompt)
 
 

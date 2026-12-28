@@ -60,8 +60,21 @@ SLOT_LABELS = {"outer": "아우터", "mid": "아우터 안에", "top": "상의",
 TUCK_LABELS = {"tucked": "넣입", "untucked": "빼입"}   # 반넣입은 쓰지 않음(사용자 지시)
 TUCK_ONLY = "넣입 전용"
 DEGREE = "℃"
+WEEKDAYS = "월화수목금토일"
 
 
 def kind(item):
     """옷 종류의 한글 이름. 사전에 없으면 category 그대로."""
     return KIND.get(item.get("category"), item.get("category", ""))
+
+
+def brand_name(item, brands):
+    """브랜드의 화면 이름. brands(brands.yaml)에 없으면 적힌 그대로, 브랜드가 없는 옷은 빈 글."""
+    key = item.get("brand") or ""
+    return brands.get(key, {}).get("name", key)
+
+
+def deg(x):
+    """반올림(0.5는 올림)하고 -0은 0으로."""
+    n = int(abs(x) + 0.5)
+    return n if x >= 0 or n == 0 else -n

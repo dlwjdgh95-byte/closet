@@ -5,7 +5,6 @@
 옷장 데이터를 바꾸면 다시 실행합니다.
 --standalone 을 붙이면 브라우저에서 바로 열 수 있게 문서 틀을 씌웁니다.
 """
-import json
 import shutil
 import sys
 from pathlib import Path
@@ -17,6 +16,7 @@ from closet import data  # noqa: E402
 from closet import weather as wx  # noqa: E402
 from closet.labels import KIND  # noqa: E402
 from closet.recommend import Context, recommend  # noqa: E402
+from closet.web import fill_template  # noqa: E402
 
 PER_SCENARIO = 10
 
@@ -40,7 +40,7 @@ def weather_payload(closet):
 def build():
     closet = data.real_only(data.load())
     scenarios, rotate, used = {}, {}, set()
-    margin = closet.scoring.get("variety_margin", 0.03)
+    margin = closet.scoring["variety_margin"]
     for tpo in closet.tpo:
         for band, temp in representative_temps(closet).items():
             for rain in (False, True):
@@ -65,9 +65,7 @@ def build():
         "rotate": rotate,
         "weather": weather_payload(closet),
     }
-    template = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
-    blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return template.replace("/*__DATA__*/null", blob)
+    return fill_template("template.html", payload)
 
 
 if __name__ == "__main__":

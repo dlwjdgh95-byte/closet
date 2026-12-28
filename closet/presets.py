@@ -57,7 +57,8 @@ def key(rec):
     return frozenset(i for s, i in rec["items"].items() if s in CLOTHES)
 
 
-def _single_layer(closet):
+def single_layer(closet):
+    """겹쳐 입기(아우터 안 한 겹, 니트 안 셔츠)를 끈 옷장 사본."""
     view = copy.copy(closet)
     view.scoring = dict(closet.scoring, layering=dict(closet.scoring.get("layering") or {},
                                                       mid=False, inner_shirt=False))
@@ -68,7 +69,7 @@ def _daily_bucket(args):
     closet, tpo, temp, each = args
     ctx = Context(tpo, temp, False)
     out, seen = [], set()
-    for view in (closet, _single_layer(closet)):
+    for view in (closet, single_layer(closet)):
         for o in recommend(view, ctx, each):
             rec = _record(closet, o)
             if key(rec) not in seen:
@@ -87,7 +88,7 @@ def any_tpo(closet):
 
 
 def item_min_score(closet):
-    return ((closet.scoring.get("daily") or {}).get("item_min_score", 0.9))
+    return closet.scoring["daily"]["item_min_score"]
 
 
 def _item_bucket(args):
@@ -169,7 +170,7 @@ def new_first(closet, outfits, n, item_id=None, shown=None):
     """좋은 순으로 줄 세운 코디에서 n개. 요 며칠 보여 준 적 없는 것부터, 그다음은 보여 준 지 오래된 것부터입니다.
     어제 보여 준 것은 그것 없이 FEWEST개가 안 될 때만 채웁니다. 비슷하게 좋으면 item_id와 요즘 덜 짝지은 옷이 먼저입니다.
     shown: 이 옷에 보여 준 조합 {look: 며칠 전}."""
-    shown, often, margin = shown or {}, Counter(), closet.scoring.get("variety_margin", 0.03)
+    shown, often, margin = shown or {}, Counter(), closet.scoring["variety_margin"]
     for clothes, ago in shown.items():
         for i in clothes - {item_id}:
             often[i] += .1 / ago                 # 오늘 안에서 겹치지 않는 것(1벌에 1)이 먼저

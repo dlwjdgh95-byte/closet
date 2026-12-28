@@ -2,7 +2,8 @@
 
 아직 API 호출은 붙이지 않았습니다. 프롬프트만 만들어 두고, 연결은 써 보면서 결정합니다.
 """
-from .recommend import AXIS_LABELS, SHOWN_SLOTS, TUCK_LABELS
+from .labels import TUCK_LABELS
+from .recommend import AXIS_LABELS, SHOWN_SLOTS
 
 
 def build_prompt(closet, ctx, outfits):
