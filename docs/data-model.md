@@ -59,7 +59,7 @@
 | `formality` | 1~5 (아래 척도) | TPO 필터, 격식 일관성 |
 | `fit` | `slim` / `regular` / `relaxed` / `oversized` (액세서리는 생략) | 실루엣 균형 |
 | `fits_now` | 선택, `tight` 끼지만 입을 수 있음 / `too_small` 지금 안 맞음 / `unchecked` 아직 착용 체크를 안 한 새 옷. 맞는 옷은 칸을 비움 | 착용 체크 결과. `too_small`은 추천에서 제외, `tight`는 점수 감점, `unchecked`는 추천에서 맞는 옷과 같게 다룸 |
-| `on_hold` | 선택, 쉬는 까닭(글). 예: `주머니 리벳 수선 전` | 있으면 추천에서만 뺌. 옷장과 착용 체크에는 그대로 있고, 칸을 지우면 다시 추천에 나옴 |
+| `on_hold` | 선택, 쉬는 까닭(글). 예: `주머니 리벳 수선 전` | 있으면 추천에서만 뺌. 옷장 데이터와 착용 체크에는 그대로 있고, 칸을 지우면 다시 추천에 나옴 |
 | `warmth` | 1~5 (아래 척도). 가방·모자처럼 계절을 타지 않는 액세서리는 생략 | 날씨·계절 |
 | `pattern` | `solid` / `stripe` / `check` / `dot` / `graphic` / `other` | 패턴 충돌 방지 |
 | `material` | `cotton`, `wool`, `denim` 등 | 계절감, 격식 보정 |

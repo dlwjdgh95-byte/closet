@@ -649,6 +649,14 @@ class TodayTest(unittest.TestCase):
         spot = dc.spotlight(self.closet, picker, temp, rain, date=MON)
         return dc.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot, outside=outside)
 
+    def test_clothes_on_hold_are_not_named_as_resting(self):
+        """수선을 기다리는 옷은 날씨 때문에 빠진 것이 아니므로 찾아도 '오늘 맞는 조합 없음'으로 나오지 않습니다."""
+        coat = dict(self.by_id["outer-021"])
+        names = lambda it: [r["name"] for r in dc.to_json(data.replace(self.closet, items=[it]), MON, self.COLD, [],
+                                                         picker={"top-001": []}, source="preset")["resting"]]
+        self.assertEqual(names(coat), [coat["name"]])
+        self.assertEqual(names(dict(coat, on_hold="수선 전")), [])
+
     def test_morning_is_the_low_of_the_night_before_and_evening_the_middle_of_the_day(self):
         self.assertEqual(dc.outside(self.COLD, -4), [("아침", -4), ("저녁", -2)])
         self.assertEqual(dc.outside(self.COLD), [("저녁", -2)])
