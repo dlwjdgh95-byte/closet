@@ -649,6 +649,14 @@ class TodayTest(unittest.TestCase):
         spot = dc.spotlight(self.closet, picker, temp, rain, date=MON)
         return dc.to_json(self.closet, MON, wx, [], picker=picker, source="preset", spot=spot, outside=outside)
 
+    def test_clothes_on_hold_are_not_named_as_resting(self):
+        """수선을 기다리는 옷은 날씨 때문에 빠진 것이 아니므로 찾아도 '오늘 맞는 조합 없음'으로 나오지 않습니다."""
+        coat = dict(self.by_id["outer-021"])
+        names = lambda it: [r["name"] for r in dc.to_json(data.replace(self.closet, items=[it]), MON, self.COLD, [],
+                                                         picker={"top-001": []}, source="preset")["resting"]]
+        self.assertEqual(names(coat), [coat["name"]])
+        self.assertEqual(names(dict(coat, on_hold="수선 전")), [])
+
     def test_morning_is_the_low_of_the_night_before_and_evening_the_middle_of_the_day(self):
         self.assertEqual(dc.outside(self.COLD, -4), [("아침", -4), ("저녁", -2)])
         self.assertEqual(dc.outside(self.COLD), [("저녁", -2)])
@@ -743,10 +751,12 @@ class TodayTest(unittest.TestCase):
             self.assertEqual(dc.shown_before(Path(tmp) / "없음", days[1]), {})
         for before, today in zip(shown, shown[1:]):
             self.assertEqual(set(today), set(before))
-            repeated = sum(look in before[i] for i in today for look in today[i])
-            self.assertLess(repeated, .15 * sum(map(len, today.values())))      # 어울리는 짝이 몇 벌뿐인 옷은 되풀이됨
+            plenty = [i for i in today if len(today[i]) > dc.ps.FEWEST]         # 짝이 몇 벌뿐인 옷은 어제 것으로 채우므로 빼고 셈
+            self.assertGreater(len(plenty), len(today) / 2)
+            repeated = sum(look in before[i] for i in plenty for look in today[i])
+            self.assertLess(repeated, .05 * sum(len(today[i]) for i in plenty))
             self.assertGreater(sum(map(len, today.values())), 5 * len(today))
-            self.assertLess(sum(today[i][0] == before[i][0] for i in today), .2 * len(today))
+            self.assertLess(sum(today[i][0] == before[i][0] for i in plenty), .2 * len(plenty))
 
     def test_garment_photos_carry_no_temperature(self):
         """사용자 12-23: "근데 쾌적 4도 이게 옷마다 나오는건 뭐지.. 잘 이해가안되네". 옷 한 벌의 기온은 무엇과 입느냐에 따라 달라집니다."""

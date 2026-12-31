@@ -34,7 +34,7 @@ def print_try(closet, item, result, base):
     print("  느는 좋은 조합: " + (", ".join(f"{name} {base['good'][name]}→{base['good'][name] + n}"
                                      for name, n in result["added"].items() if n) or "없음"))
     print(f"  어울리는 가진 옷: {result['partners']}벌")
-    names = [it["name"] + FITS_NOTE.get(it.get("fits_now"), "") for it in result["stand_ins"]]
+    names = [it["name"] + FITS_NOTE.get(it.get("fits_now"), "") + (" (쉬는 중)" if "on_hold" in it else "") for it in result["stand_ins"]]
     print("  대신할 만한 가진 옷: " + (", ".join(names) or "없음"))
     for n, o in enumerate(result["looks"], 1):
         print(f"  코디 {n}: " + " + ".join(f"{it['name']}({it['id']})" for it in o.items.values()))

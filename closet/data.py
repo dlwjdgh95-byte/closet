@@ -40,7 +40,7 @@ SOURCE_KEYS = ("photo", "label", "unverified")
 FIBER_ALIASES = {"polyamide": "nylon", "spandex": "polyurethane", "elastane": "polyurethane", "viscose": "rayon"}
 COMPOSITION_PARTS = ("shell", "lining", "sleeve_lining", "pocket_lining", "knee_lining", "fill", "rib",
                      "trim", "cuffs", "patch", "contrasting_detail", "button", "attached_fabric")
-ITEM_KEYS = ("id", "name", "slot", "category", "brand", "color", "formality", "warmth", "fit", "fits_now",
+ITEM_KEYS = ("id", "name", "slot", "category", "brand", "color", "formality", "warmth", "fit", "fits_now", "on_hold",
              "pattern", "material", "fabric", "shape", "tuck", "mid", "mid_only", "easy_only", "setup_with",
              "mood_override", "photo", "label", "source", "notes")
 ID_PREFIX = {"outer": "outer", "top": "top", "bottom": "bottom", "shoes": "shoes", "accessory": "acc"}
@@ -132,6 +132,11 @@ def load(data_dir=DATA_DIR):
     )
 
 
+def out_of_use(it):
+    """추천에 내지 않는 옷: 지금 안 맞거나(too_small), 수선 등으로 쉬는 옷(on_hold)."""
+    return it.get("fits_now") == "too_small" or "on_hold" in it
+
+
 def real_only(closet):
     """사진이 없는 샘플 옷을 전부 뺀 새 Closet. 원본은 그대로입니다."""
     return replace(closet, items=[it for it in closet.items if not is_sample(it)])
@@ -215,6 +220,8 @@ def _check_shape(it, ids):
         errors.append("mid_only는 true 또는 false")
     if "easy_only" in it and not isinstance(it["easy_only"], bool):
         errors.append("easy_only는 true 또는 false")
+    if "on_hold" in it and not (isinstance(it["on_hold"], str) and it["on_hold"].strip()):
+        errors.append("on_hold는 추천에서 쉬는 까닭(글)")
     if "setup_with" in it:
         mate = ids.get(it["setup_with"]) if isinstance(it["setup_with"], str) else None
         if not mate or mate.get("setup_with") != it.get("id"):
