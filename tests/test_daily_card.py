@@ -743,10 +743,12 @@ class TodayTest(unittest.TestCase):
             self.assertEqual(records.shown_before(Path(tmp) / "없음", days[1]), {})
         for before, after in zip(shown, shown[1:]):
             self.assertEqual(set(after), set(before))
-            repeated = sum(look in before[i] for i in after for look in after[i])
-            self.assertLess(repeated, .15 * sum(map(len, after.values())))      # 어울리는 짝이 몇 벌뿐인 옷은 되풀이됨
+            plenty = [i for i in after if len(after[i]) > ps.FEWEST]            # 짝이 몇 벌뿐인 옷은 어제 것으로 채우므로 빼고 셈
+            self.assertGreater(len(plenty), len(after) / 2)
+            repeated = sum(look in before[i] for i in plenty for look in after[i])
+            self.assertLess(repeated, .05 * sum(len(after[i]) for i in plenty))
             self.assertGreater(sum(map(len, after.values())), 5 * len(after))
-            self.assertLess(sum(after[i][0] == before[i][0] for i in after), .2 * len(after))
+            self.assertLess(sum(after[i][0] == before[i][0] for i in plenty), .2 * len(plenty))
 
     def test_garment_photos_carry_no_temperature(self):
         """사용자 12-23: "근데 쾌적 4도 이게 옷마다 나오는건 뭐지.. 잘 이해가안되네". 옷 한 벌의 기온은 무엇과 입느냐에 따라 달라집니다."""

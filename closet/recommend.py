@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from itertools import combinations, product
 
-from .data import _LONG_OUTERS, fabric, is_mid, is_sample, shape
+from .data import _LONG_OUTERS, fabric, is_mid, is_sample, out_of_use, shape
 
 # 겹쳐 입기: mid는 아우터 안에 받쳐 입는 겉옷(가디건·베스트·이너 다운·블레이저), inner는 니트 안 셔츠
 SCORED_SLOTS = ("outer", "mid", "top", "bottom", "shoes")
@@ -98,8 +98,8 @@ def wearable(closet, ctx):
     avoid = set(closet.scoring["rain_avoid_materials"]) if ctx.rain else set()
     out = {}
     for it in closet.items:
-        # 지금 안 맞는 옷(too_small)은 후보에서 뺌. unchecked(아직 체크 안 한 새 옷)는 맞는 옷과 같게 다룸
-        if it.get("fits_now") == "too_small":
+        # 지금 안 맞는 옷(too_small)과 쉬는 옷(on_hold)은 후보에서 뺌. unchecked(아직 체크 안 한 새 옷)는 맞는 옷과 같게 다룸
+        if out_of_use(it):
             continue
         if not lo <= it["formality"] <= hi:
             continue

@@ -4,7 +4,7 @@ import html
 from . import degrees
 from . import presets as ps
 from . import weather as wx
-from .data import DATA_DIR, _read
+from .data import DATA_DIR, _read, out_of_use
 from .labels import (COLOR_CHIPS, DEGREE, GROUPS, OTHER_GROUP, SLOT_LABELS, TUCK_LABELS, TUCK_ONLY, WEEKDAYS,
                      brand_name, color_chip, deg, group, kind)
 from .web import ASSETS, WEB, data_uri, embed_json, photo_file, photo_html
@@ -91,7 +91,7 @@ def to_json(closet, date, weather, rows, rain_probability=wx.RAIN_PROBABILITY, r
         # 몸에 맞지만 오늘 날씨에 맞는 조합이 없는 옷. 찾을 때만 이름을 보여 줌("왜 없지?"가 되지 않게)
         "resting": [{"brand": brand_name(it, closet.brands), "name": it["name"], **found_by(it)} for it in closet.items
                     if picker and it["slot"] in ps.ITEM_SLOTS and it["id"] not in picker
-                    and it.get("fits_now") != "too_small"],
+                    and not out_of_use(it)],
         "fall": wx.fall_word(weather, rain_probability),
         "recommend": closet.scoring["daily"]["recommend_on_page"],
         "date": date.isoformat(),

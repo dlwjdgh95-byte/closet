@@ -41,6 +41,11 @@ class CurateTest(unittest.TestCase):
         used = {it["id"] for outfits in self.base["combos"].values() for o in outfits for it in o.items.values()}
         self.assertFalse(tight & used)
 
+    def test_clothes_on_hold_are_not_counted_as_wearable(self):
+        first = next(it for it in self.closet.items if not it.get("fits_now") and "on_hold" not in it)
+        held = data.replace(self.closet, items=[dict(first, on_hold="수선 전")])
+        self.assertEqual(curate.fitting(held).items, [])
+
     def test_try_on_leaves_the_closet_alone(self):
         before = copy.deepcopy(self.closet.items)
         item = curate.new_item(self.closet, KNIT)

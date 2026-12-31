@@ -103,7 +103,7 @@ class StoredTest(unittest.TestCase):
         shown = {i for by_band in self.presets["items"].values() for recs in by_band.values()
                  for r in recs for i in r["items"].values()}
         self.assertEqual([f'{it["id"]} {it["name"]}' for it in self.closet.items
-                          if it["id"] not in shown and it.get("fits_now") != "too_small"], [])
+                          if it["id"] not in shown and not data.out_of_use(it)], [])
 
     def test_thumbnails_exist_for_every_real_item(self):
         for it in self.closet.items:

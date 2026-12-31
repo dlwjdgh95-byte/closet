@@ -177,6 +177,11 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual(self.check(self.top(fits_now="unchecked")), [])
         self.assertError(self.check(self.top(fits_now="huge")), "fits_now")
 
+    def test_on_hold_needs_a_reason(self):
+        self.assertEqual(self.check(self.top(on_hold="수선 전")), [])
+        for bad in ("", True):
+            self.assertError(self.check(self.top(on_hold=bad)), "on_hold")
+
 
 class RealOnlyTest(unittest.TestCase):
     def test_real_only_drops_samples_and_keeps_original(self):

@@ -6,7 +6,7 @@
 import copy
 from collections import Counter
 
-from .data import FITS, MATERIALS, PATTERNS, TONES, _check_shape
+from .data import FITS, MATERIALS, PATTERNS, TONES, _check_shape, out_of_use
 from .labels import KIND, group
 from .presets import ANY, any_tpo
 from .presets import ITEM_SLOTS as SLOTS
@@ -20,9 +20,9 @@ NEEDED = ("name", "slot", "category", "color", "formality", "fit", "warmth", "ma
 
 
 def fitting(closet):
-    """지금 편히 맞는 옷만 남긴 옷장 사본."""
+    """지금 편히 맞고 입을 수 있는 옷만 남긴 옷장 사본."""
     view = copy.copy(closet)
-    view.items = [it for it in closet.items if it.get("fits_now") not in ("tight", "too_small")]
+    view.items = [it for it in closet.items if it.get("fits_now") != "tight" and not out_of_use(it)]
     return view
 
 
