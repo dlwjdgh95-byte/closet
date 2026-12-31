@@ -9,9 +9,9 @@ from collections import Counter
 from .data import FITS, MATERIALS, PATTERNS, TONES, _check_shape, out_of_use
 from .labels import KIND, group
 from .presets import ANY, any_tpo
+from .presets import ITEM_SLOTS as SLOTS
 from .recommend import Context, Outfit, candidates, easy_ok, score_outfit, upper_units
 
-SLOTS = ("outer", "top", "bottom")
 # 계절 이름 -> 그 계절을 대표하는 체감기온(℃, 낮·밤 평균). scoring.yaml의 warmth_by_temp 구간에 듭니다.
 SEASONS = {"한겨울": 0, "초겨울": 5, "늦가을·초봄": 8, "봄가을": 12, "초여름·초가을": 19, "한여름": 27}
 GOOD_SHARE = .2         # 지금 옷장의 조합 가운데 점수가 이 안에 들면 "좋은 조합"

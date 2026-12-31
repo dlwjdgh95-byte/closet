@@ -7,8 +7,6 @@
 :root {
   color-scheme: dark;
   --ground: #0e0a07;        /* 사진 속 마룻바닥 그늘 */
-  --lamp: #ffd596;          /* 옷장 안 조명 */
-  --shade: #0b0705;
   --wood-3: #1f1008;
   --brass-hi: #f3dc9c;
   --brass: #c9a55d;
@@ -104,7 +102,6 @@ body {
 .set .top { grid-area: b; }
 .set .bottom { grid-area: p; }
 .side { grid-area: s; justify-self: stretch; display: flex; flex-direction: column; align-items: center; }
-.piece.hung { width: var(--g); transform-origin: 50% 0; }
 .piece.bottom { --pw: calc(var(--g) * .9); --px: 53%; --py: calc(var(--pw) * .033); width: var(--pw); }
 .piece.drape { --pw: calc(var(--g) * .55); --px: 50%; --py: calc(var(--pw) * .17); width: var(--pw); }
 .set.no-outer .piece.drape { margin-top: calc(var(--pw) * -.135); }   /* 겉옷이 없으면 봉에 걸침 */
@@ -116,21 +113,17 @@ body {
   background: radial-gradient(circle at 35% 35%, var(--brass-hi), var(--brass) 45%, var(--brass-dim));
   box-shadow: 1px 2px 3px rgba(0,0,0,.6), 0 0 0 calc(var(--pw) * .012) rgba(31,16,8,.55);
 }
-.floor { margin-top: auto; display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--sw) * .02); }
-.floor .piece { width: calc(var(--g) * .62); flex-direction: column-reverse; }
-.floor .piece figcaption { width: max-content; max-width: calc(var(--g) * 1.2); }
-.set.no-outer .floor { flex-direction: column-reverse; align-items: center; gap: calc(var(--sw) * .012); }   /* 칸이 높으니 가방을 신발 위로 */
-.piece { width: var(--g); min-width: 0; transform-origin: 50% 0; }
-.floor { bottom: 3.5%; align-items: flex-end; gap: calc(var(--sw) * .03); }
+.floor { margin-top: auto; display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--sw) * .03); }
 .floor .piece { width: calc(var(--g) * .72); flex-direction: column-reverse; }
 .floor .piece figcaption { width: max-content; max-width: calc(var(--g) * 1.35); }
+.set.no-outer .floor { flex-direction: column-reverse; align-items: center; gap: calc(var(--sw) * .012); }   /* 칸이 높으니 가방을 신발 위로 */
 .piece {
-  min-width: 0; margin: 0; position: relative;
+  width: var(--g); min-width: 0; max-height: 100%;   /* 누끼 사진은 칸 높이를 넘지 않게 */
+  margin: 0; position: relative; transform-origin: 50% 0;
   display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0;
 }
-.piece svg, .piece .photo { width: 100%; height: auto; overflow: visible; filter: drop-shadow(6px 12px 10px rgba(0,0,0,.6)); }
+.piece .photo { width: 100%; height: auto; overflow: visible; filter: drop-shadow(6px 12px 10px rgba(0,0,0,.6)); }
 .piece .photo { display: block; min-height: 0; flex: 0 1 auto; object-fit: contain; }
-.piece.has-photo { max-height: 100%; }   /* 누끼 사진은 칸 높이를 넘지 않게 */
 /* 겹쳐 입는 옷: 안에 입는 옷(받쳐 입는 겉옷, 니트 안 셔츠)을 겉옷 뒤에 반쯤 보이게 겁니다 */
 .stack { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 0; flex: 0 1 auto; }
 .piece .photo.under {
@@ -256,28 +249,6 @@ body {
 }
 </style>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f6e2a6"/><stop offset=".45" stop-color="#c9a55d"/><stop offset="1" stop-color="#6d5527"/>
-    </linearGradient>
-    <linearGradient id="vol" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".2" stop-color="#000" stop-opacity=".06"/>
-      <stop offset=".42" stop-color="#fff" stop-opacity=".13"/><stop offset=".62" stop-color="#000" stop-opacity=".04"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".46"/>
-    </linearGradient>
-    <linearGradient id="fall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".30"/>
-    </linearGradient>
-    <filter id="weave" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency="1.1 0.7" numOctaves="2" seed="3" result="n"/>
-      <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 -0.17" result="g"/>
-      <feComposite in="g" in2="SourceAlpha" operator="in" result="t"/>
-      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge>
-    </filter>
-  </defs>
-</svg>
-
 <!-- 닫힌 사진(영상 첫 장면) 위로 여는 영상이 지나가고, 영상 마지막 장면(inside)에서 멈춘 채 옷이 걸립니다. -->
 <div class="stagewrap">
 <div class="stage" id="stage" role="button" tabindex="0" aria-label="옷장 열기">
@@ -316,121 +287,8 @@ body {
 const DATA = /*__DATA__*/null;
 
 const KIND = DATA.labels.kind;   // 종류 낱말은 closet/labels.py에서 빌드할 때 넣습니다
-const FIT_W = { slim: 0.9, regular: 1, relaxed: 1.09, oversized: 1.18 };
 const $ = (id) => document.getElementById(id);
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/* ---------- 옷 그림 ---------- */
-const LONG = "M45,16 L28,22 L7,98 L21,103 L35,54 L35,124 L85,124 L85,54 L99,103 L113,98 L92,22 L75,16 Q60,26 45,16 Z";
-const SHORT = "M45,16 L27,23 L9,48 L23,59 L35,48 L35,124 L85,124 L85,48 L97,59 L111,48 L93,23 L75,16 Q60,26 45,16 Z";
-const COAT = "M45,14 L28,20 L8,100 L22,105 L34,56 L31,146 L89,146 L86,56 L98,105 L112,100 L92,20 L75,14 Q60,22 45,14 Z";
-const PANTS = "M36,8 L84,8 L90,142 L64,142 L60,52 L56,142 L30,142 Z";
-const SHORTS = "M36,8 L84,8 L91,76 L63,76 L60,48 L57,76 L29,76 Z";
-const LOW = "M8,52 Q8,34 28,32 L50,30 Q60,30 68,38 Q86,46 104,50 Q114,52 114,60 L114,66 L8,66 Z";
-const BOOT = "M14,6 L48,6 L50,36 Q70,44 102,50 Q114,52 114,60 L114,66 L14,66 Z";
-const HOOD = '<path d="M41,19 Q60,-6 79,19 Q60,31 41,19 Z"/>';
-const COLLAR = '<path d="M45,16 L60,31 L51,38 Z"/><path d="M75,16 L60,31 L69,38 Z"/>';
-const dots = (x, ys, r = 1.6) => ys.map((y) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
-const lines = (list) => list.map(([a, b, c, d]) => `<path d="M${a},${b} L${c},${d}"/>`).join("");
-
-function garment(item) {
-  const hex = DATA.colors[item.color.primary].hex;
-  const second = item.color.secondary ? DATA.colors[item.color.secondary].hex : null;
-  const dark = item.color.tone === "dark";
-  const ink = dark ? "rgba(255,255,255,.34)" : "rgba(0,0,0,.34)";
-  const mark = dark ? "#efe6d2" : "#2c190e";
-  const pid = "p-" + item.id;
-  let defs = "", fill = hex;
-  if (item.pattern === "stripe") {
-    defs = `<pattern id="${pid}" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="${hex}"/><rect width="3" height="9" fill="${second || mark}" opacity=".85"/></pattern>`;
-    fill = `url(#${pid})`;
-  } else if (item.pattern === "check") {
-    defs = `<pattern id="${pid}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${hex}"/><rect width="5" height="16" fill="${second || mark}" opacity=".6"/><rect width="16" height="5" fill="${second || mark}" opacity=".6"/></pattern>`;
-    fill = `url(#${pid})`;
-  } else if (item.pattern === "dot") {
-    defs = `<pattern id="${pid}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${hex}"/><circle cx="5" cy="5" r="1.6" fill="${second || mark}"/></pattern>`;
-    fill = `url(#${pid})`;
-  }
-  const emblem = item.pattern === "graphic" ? `<circle cx="60" cy="64" r="10" fill="none" stroke="${mark}" stroke-width="3"/><path d="M54,64 L66,64" stroke="${mark}" stroke-width="3"/>` : "";
-  const hook = (y) => `<path d="M60,${y} L60,${y - 9} Q60,${y - 17} 67.5,${y - 13.5}" fill="none" stroke="#3d2f14" stroke-width="3.4" stroke-linecap="round"/><path d="M60,${y} L60,${y - 9} Q60,${y - 17} 67.5,${y - 13.5}" fill="none" stroke="url(#brass)" stroke-width="2.2" stroke-linecap="round"/>`;
-  const hanger = `<path d="M33,27 Q60,9 87,27" fill="none" stroke="#3a2412" stroke-width="6" stroke-linecap="round"/><path d="M33,26 Q60,8 87,26" fill="none" stroke="#b9895a" stroke-width="3.6" stroke-linecap="round"/>` + hook(17);
-  const clip = `<path d="M36,7 L84,7" stroke="#3d2f14" stroke-width="5" stroke-linecap="round"/><path d="M36,6.5 L84,6.5" stroke="url(#brass)" stroke-width="3" stroke-linecap="round"/>` + hook(6);
-  const rim = 'stroke="rgba(255,236,200,.26)" stroke-width="1" stroke-linejoin="round"';
-  const body = (d, shade = "vol") => `<path d="${d}" fill="${fill}" ${rim} filter="url(#weave)"/><path d="${d}" fill="url(#${shade})"/><path d="${d}" fill="url(#fall)"/>`;
-  const solid = (inner) => `<g fill="${hex}" ${rim} filter="url(#weave)">${inner}</g><g fill="url(#fall)">${inner}</g>`;
-  const detail = (inner) => `<g fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round">${inner}</g>`;
-  const btn = (inner) => `<g fill="${ink}">${inner}</g>`;
-  const c = item.category;
-  let box = "0 0 120 150", art = "", scale = true;
-
-  if (item.slot === "top") {
-    const short = c === "tshirt" || c === "polo";
-    art = (c === "hoodie" ? solid(HOOD) : "") + hanger + body(short ? SHORT : LONG);
-    if (c === "shirt") art += solid(COLLAR) + detail(lines([[60, 31, 60, 124]])) + btn(dots(60, [46, 64, 82, 100, 116]));
-    else if (c === "polo") art += solid(COLLAR) + detail(lines([[60, 31, 60, 58]])) + btn(dots(60, [40, 51]));
-    else if (c === "knit") art += detail('<path d="M45,16 Q60,29 75,16"/><path d="M47,20 Q60,32 73,20"/>' + lines([[35, 116, 85, 116], [42, 116, 42, 124], [51, 116, 51, 124], [60, 116, 60, 124], [69, 116, 69, 124], [78, 116, 78, 124]]));
-    else if (c === "hoodie") art += detail('<path d="M46,96 L74,96 L78,116 L42,116 Z"/>' + lines([[55, 26, 54, 44], [65, 26, 66, 44], [35, 117, 85, 117]]));
-    else art += detail('<path d="M45,16 Q60,29 75,16"/>' + (c === "sweatshirt" ? lines([[35, 117, 85, 117]]) : ""));
-    art += emblem;
-    box = "0 0 120 130";
-  } else if (item.slot === "outer") {
-    if (c === "coat") {
-      art = hanger + body(COAT) + detail(lines([[45, 14, 60, 50], [75, 14, 60, 50], [60, 50, 60, 146], [38, 96, 50, 96], [70, 96, 82, 96]])) + btn(dots(65, [64, 84, 104], 2));
-    } else {
-      art = (c === "shell" ? solid(HOOD) : "") + hanger + body(LONG);
-      if (c === "blazer") art += detail(lines([[45, 16, 60, 74], [75, 16, 60, 74], [60, 74, 60, 124], [70, 60, 80, 60], [38, 100, 50, 100], [70, 100, 82, 100]])) + btn(dots(64, [84, 100], 2));
-      else if (c === "padding") art += solid('<path d="M46,9 L74,9 L75,18 Q60,26 45,18 Z"/>') + detail(lines([[60, 22, 60, 124], [35, 58, 85, 58], [35, 76, 85, 76], [35, 94, 85, 94], [35, 110, 85, 110], [24, 44, 34, 47], [96, 44, 86, 47], [17, 70, 30, 74], [103, 70, 90, 74]]));
-      else if (c === "shell") art += detail(lines([[60, 26, 60, 124], [42, 62, 52, 70], [78, 62, 68, 70]]));
-      else if (c === "cardigan") art += detail(lines([[45, 16, 60, 62], [75, 16, 60, 62], [60, 62, 60, 124], [35, 117, 85, 117]])) + btn(dots(64, [74, 90, 106], 2));
-      else art += solid(COLLAR) + detail(lines([[60, 31, 60, 124]]) + '<rect x="40" y="52" width="13" height="13"/><rect x="67" y="52" width="13" height="13"/>') + btn(dots(64, [44, 62, 80, 98, 114], 1.8));
-      box = "0 0 120 130";
-    }
-  } else if (item.slot === "bottom") {
-    const short = c === "shorts";
-    art = clip + body(short ? SHORTS : PANTS) + detail(lines([[36, 17, 84, 17], [60, 17, 60, 40]]));
-    if (c === "slacks") art += detail(lines([[47, 20, 43, 142], [73, 20, 77, 142]]));
-    else if (c === "denim") art += detail('<path d="M38,18 Q43,31 51,18"/><path d="M69,18 Q77,31 82,18"/>');
-    else if (c === "cargo" || c === "workpants") art += detail('<rect x="32" y="64" width="13" height="20"/><rect x="75" y="64" width="13" height="20"/>');
-    else if (c === "corduroy") art += detail(lines([[41, 20, 37, 142], [47, 20, 44, 142], [53, 20, 51, 142], [67, 20, 69, 142], [73, 20, 76, 142], [79, 20, 83, 142]]));
-    else if (c === "sweatpants") art += detail(lines([[31, 134, 56, 134], [64, 134, 89, 134]]));
-    else if (!short) art += detail(lines([[40, 20, 46, 32], [80, 20, 74, 32]]));
-    box = short ? "0 -9 120 93" : "0 -9 120 159";   // 고리 끝 높이를 윗옷과 맞춤
-  } else if (item.slot === "shoes") {
-    scale = false; box = c === "boots" ? "0 0 122 72" : c === "sandals" ? "0 18 122 54" : "0 26 122 46";   // 신발 위 빈칸을 잘라 꼬리표를 붙임
-    const sole = c === "sneakers" ? "#f1ede2" : "#1a110b";
-    if (c === "sandals") {
-      art = `<path d="M8,58 L114,58 L114,66 L8,66 Z" fill="${sole}" stroke="rgba(239,230,210,.5)" stroke-width="1.2"/>` +
-        `<g fill="none" stroke="${hex}" stroke-width="8" stroke-linecap="round"><path d="M30,56 Q42,26 58,56"/><path d="M64,56 Q78,34 94,56"/></g>` +
-        `<g fill="none" stroke="rgba(239,230,210,.5)" stroke-width="1"><path d="M26,56 Q42,20 62,56"/><path d="M60,56 Q78,28 98,56"/></g>`;
-    } else {
-      const d = c === "boots" ? BOOT : LOW;
-      art = body(d, "fall") + `<path d="M${c === "boots" ? 14 : 8},60 L114,60 L114,66 L${c === "boots" ? 14 : 8},66 Z" fill="${sole}" stroke="rgba(239,230,210,.5)" stroke-width="1"/>`;
-      if (c === "sneakers") art += detail(lines([[50, 34, 58, 30], [56, 39, 64, 34], [62, 44, 70, 39]]));
-      else if (c === "derby") art += detail('<path d="M46,31 Q52,44 70,44"/>') + btn(dots(56, [35], 1.5) + dots(62, [39], 1.5));
-      else if (c === "loafer") art += detail(lines([[50, 31, 68, 44], [55, 30, 72, 42]]));
-      else if (c === "boots") art += detail('<path d="M27,10 L31,34 L41,34 L43,10"/>');
-    }
-  } else {
-    scale = false; box = "0 0 120 120";
-    if (c === "muffler") {
-      art = solid('<path d="M37,42 L57,42 L55,106 L35,106 Z"/><path d="M63,42 L83,42 L87,98 L67,98 Z"/><path d="M28,18 L92,18 L92,44 L28,44 Z"/>') +
-        detail(lines([[38, 106, 38, 114], [44, 106, 44, 114], [50, 106, 50, 114], [70, 98, 70, 106], [76, 98, 77, 106], [82, 98, 83, 106], [28, 31, 92, 31]]));
-    } else if (c === "cap") {
-      art = solid('<path d="M24,76 Q24,30 62,30 Q98,30 98,76 Z"/><path d="M96,70 Q114,74 118,88 Q104,82 60,82 L60,76 L98,76 Z"/>') +
-        detail('<path d="M62,30 Q50,50 48,76"/><path d="M62,30 Q76,50 78,76"/>') + btn(dots(62, [29], 3));
-    } else if (item.material === "nylon") {
-      art = `<path d="M28,60 Q60,-14 92,60" fill="none" stroke="${hex}" stroke-width="5"/><path d="M28,60 Q60,-14 92,60" fill="none" stroke="rgba(239,230,210,.4)" stroke-width="1"/>` +
-        solid('<rect x="24" y="54" width="72" height="50" rx="10"/>') + detail(lines([[32, 68, 88, 68]]) + '<rect x="40" y="76" width="40" height="18" rx="3"/>');
-    } else {
-      art = `<path d="M42,52 Q42,16 60,16 Q78,16 78,52" fill="none" stroke="${hex}" stroke-width="5"/><path d="M42,52 Q42,16 60,16 Q78,16 78,52" fill="none" stroke="rgba(239,230,210,.4)" stroke-width="1"/>` +
-        solid('<path d="M26,50 L94,50 L100,110 L20,110 Z"/>') + detail(lines([[27, 60, 93, 60]]));
-    }
-  }
-  const w = scale ? (FIT_W[item.fit] || 1) : 1;
-  const g = w === 1 ? art : `<g transform="translate(60 0) scale(${w} 1) translate(-60 0)">${art}</g>`;
-  const hung = item.slot === "top" || item.slot === "outer" || item.slot === "bottom";
-  return `<svg viewBox="${box}" preserveAspectRatio="xMid${hung ? "YMin" : "YMax"} meet" role="img" aria-label="${item.name}"><defs>${defs}</defs>${g}</svg>`;
-}
 
 /* ---------- 소리 ---------- */
 let audio = null;
@@ -516,10 +374,9 @@ function renderOutfit(o) {
   const it = (slot) => o.items[slot] && DATA.items[o.items[slot]];
   let i = 0;
   const caption = (item) => `<b>${KIND[item.category] || item.category}${item.brand ? ":" : ""}</b>` + (item.brand ? " " + DATA.brands[item.brand] : "");
-  const look = (item) => item.photo   // 누끼 사진이 있으면 사진, 없으면 그림
-    ? `<img class="photo" src="assets/${item.photo}" alt="${item.name}" draggable="false">` : garment(item);
-  const behind = (back) => back && back.photo ? `<img class="photo under" src="assets/${back.photo}" alt="${back.name}" draggable="false">` : "";
-  const piece = (item, cls = "", back) => `<figure class="piece ${cls}${item.photo ? " has-photo" : ""}" style="--i:${i++}">` +
+  const look = (item) => `<img class="photo" src="assets/${item.photo}" alt="${item.name}" draggable="false">`;
+  const behind = (back) => `<img class="photo under" src="assets/${back.photo}" alt="${back.name}" draggable="false">`;
+  const piece = (item, cls = "", back) => `<figure class="piece ${cls}" style="--i:${i++}">` +
     (back ? `<div class="stack">${behind(back)}${look(item)}</div>` : look(item)) +
     `<figcaption>${caption(item)}${back ? `<br>${caption(back)}` : ""}</figcaption></figure>`;
   const put = (slot, cls, back) => it(slot) ? piece(it(slot), cls, back) : "";   // back: 그 옷 안에 겹쳐 입는 옷
@@ -717,7 +574,7 @@ function wxWeekday(v) {
   return d.getDay();
 }
 
-/* data/weather.yaml의 규칙(DATA.weather.rules)으로 고른 TPO와 요일에 맞는 체감기온·비. closet/weather.py의 conditions와 같은 규칙입니다 */
+/* data/weather.yaml의 규칙(DATA.weather.rules)으로 고른 TPO와 요일에 맞는 체감기온·비. closet/weather.py의 conditions와 같은 규칙입니다(tests/test_weather.py가 맞댐) */
 function wxConditions(v, tpo) {
   const rules = DATA.weather.rules || {};
   const weekend = [0, 6].includes(wxWeekday(v));
@@ -730,12 +587,17 @@ function wxConditions(v, tpo) {
   return { feel: Math.floor(feel), rain };
 }
 
+/* 그 확률이 비인지 눈인지. closet/weather.py의 fall_word와 같은 규칙입니다 */
+function wxFall(v) {
+  return Math.min(v.rain, v.snow) >= DATA.weather.rain_probability ? "비·눈" : v.snow > v.rain ? "눈" : "비";
+}
+
 function wxStatus() {
   const v = wx.value;
   if (!v) return;
   const at = new Date(v.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   const feel = v.hasNight ? `낮 체감 ${Math.round(v.dayFeel)}℃ · 밤 ${Math.round(v.nightFeel)}℃` : `낮 체감 ${Math.round(v.dayFeel)}℃`;
-  const fall = Math.min(v.rain, v.snow) >= DATA.weather.rain_probability ? "비·눈" : v.snow > v.rain ? "눈" : "비";
+  const fall = wxFall(v);
   const text = `AccuWeather · ${DATA.weather.name} ${v.when} ${feel} · ${fall} ${Math.round(Math.max(v.dayRain, v.nightRain))}% · ${at} 기준`;
   wxShow(text, wx.manual ? { label: "날씨대로", run: wxApply } : null);
 }

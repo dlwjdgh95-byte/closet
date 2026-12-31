@@ -29,7 +29,7 @@ def print_diagnosis(closet, base):
             print(f"  {label}: " + ", ".join(f"{k} {n}" for k, n in row[key]))
 
 
-def print_try(closet, item, result, base):
+def print_try(item, result, base):
     print(f"\n[{item['name']}]")
     print("  느는 좋은 조합: " + (", ".join(f"{name} {base['good'][name]}→{base['good'][name] + n}"
                                      for name, n in result["added"].items() if n) or "없음"))
@@ -56,7 +56,7 @@ def main(argv=None):
     if not items:
         print_diagnosis(closet, base)
     for item in items:
-        print_try(closet, item, curate.try_on(closet, item, base), base)
+        print_try(item, curate.try_on(closet, item, base), base)
     return 0
 
 

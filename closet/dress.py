@@ -25,7 +25,7 @@ class Day:
         self.closet, self.temp, self.outside = closet, temp, outside
         self.table, self.view, self.ctx = degrees.load(), ps.any_tpo(closet), Context(ps.ANY, temp, rain)
         self.pool = wearable(self.view, self.ctx)
-        self.cold = target_warmth(closet, temp) >= layering(closet).get("mid_from", 4)     # 겹쳐 입는 날
+        self.cold = target_warmth(closet, temp) >= layering(closet)["mid_from"]     # 겹쳐 입는 날
         self._cache = {}
 
     def combos(self, outfits, keep=None, shown=None):
@@ -89,7 +89,7 @@ class Day:
             more.append([("mid", it) for it in pool.get("outer", [])
                          if can_go_under(self.closet, outer, it) and easy_ok(outer, it, top, bottom)])
         more = [found for things in more if (found := [(slot, it) for slot, it in things if it])]
-        sleeves = not layering(self.closet).get("four_layers", False)
+        sleeves = not layering(self.closet).get("four_layers")
         for n in range(1, len(more) + 1):
             for kinds in combinations(more, n):
                 for on in product(*kinds):

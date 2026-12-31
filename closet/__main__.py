@@ -4,8 +4,8 @@ import json
 import sys
 
 from . import data, llm, weather
-from .labels import SLOT_LABELS
-from .recommend import AXIS_LABELS, SHOWN_SLOTS, TUCK_LABELS, Context, recommend, target_warmth
+from .labels import SLOT_LABELS, TUCK_LABELS, brand_name
+from .recommend import AXIS_LABELS, SHOWN_SLOTS, Context, recommend, target_warmth
 
 
 def _count(text):
@@ -16,7 +16,6 @@ def _count(text):
     if not 1 <= n <= 50:
         raise argparse.ArgumentTypeError("1~50 사이여야 합니다")
     return n
-
 
 
 def main(argv=None):
@@ -71,7 +70,7 @@ def main(argv=None):
             for slot in SHOWN_SLOTS:
                 it = o.items.get(slot)
                 if it:
-                    brand = closet.brands.get(it.get("brand"), {}).get("name", "")
+                    brand = brand_name(it, closet.brands)
                     print(f"   {SLOT_LABELS[slot]:<7} {it['name']}" + (f" ({brand})" if brand else ""))
             print(f"   - 상의: {TUCK_LABELS[o.tuck]} ({o.reasons['tuck']})")
             if "layer" in o.reasons:
